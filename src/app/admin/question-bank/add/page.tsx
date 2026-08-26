@@ -4,18 +4,58 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createQuestion, ApiError, API_BASE } from "@/lib/api";
+import {
+  ArrowLeft,
+  BookOpen,
+  Layers,
+  FileText,
+  CheckCircle2,
+  Plus,
+  Trash2,
+  HelpCircle,
+  Award,
+  Sparkles,
+  ChevronRight,
+  AlertCircle,
+  Loader2,
+  Check,
+  BarChart3,
+  Sliders,
+  ListOrdered
+} from "lucide-react";
 
 type Course = { course_id: number; course_name: string };
 type Module = { module_id: number; module_name: string };
 type Option = { option_text: string; is_correct: boolean };
 
 const QUESTION_TYPES = [
-  { value: "mcq", label: "Multiple Choice" },
-  { value: "true_false", label: "True/False" },
-  { value: "short_answer", label: "Short Answer" },
+  {
+    value: "mcq" as const,
+    label: "Multiple Choice (SBA)",
+    description: "Single Best Answer with options A-E",
+    icon: ListOrdered,
+  },
+  {
+    value: "true_false" as const,
+    label: "True / False",
+    description: "Binary true or false evaluation statement",
+    icon: CheckCircle2,
+  },
+  {
+    value: "short_answer" as const,
+    label: "Short Answer",
+    description: "Text entry field with keyword evaluation",
+    icon: FileText,
+  },
 ];
 
-const DIFFICULTIES = ["easy", "medium", "hard"] as const;
+const DIFFICULTIES = [
+  { value: "easy", label: "Easy", color: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100" },
+  { value: "medium", label: "Medium", color: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100" },
+  { value: "hard", label: "Hard", color: "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100" },
+] as const;
+
+const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
 export default function AddQuestionPage() {
   const router = useRouter();
@@ -28,7 +68,7 @@ export default function AddQuestionPage() {
   const [questionType, setQuestionType] = useState<"mcq" | "true_false" | "short_answer">("mcq");
   const [questionText, setQuestionText] = useState("");
   const [marks, setMarks] = useState(1);
-  const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number]>("medium");
+  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
   const [options, setOptions] = useState<Option[]>([
     { option_text: "", is_correct: false },
     { option_text: "", is_correct: false },
@@ -69,6 +109,7 @@ export default function AddQuestionPage() {
   }
 
   function addOption() {
+    if (options.length >= 8) return;
     setOptions((prev) => [...prev, { option_text: "", is_correct: false }]);
   }
 
@@ -82,6 +123,25 @@ export default function AddQuestionPage() {
     if (!courseId) {
       setFieldErrors({ course_id: "Course is required" });
       return;
+    }
+    if (category === "modular" && !moduleId) {
+      setFieldErrors({ module_id: "Module is required for modular questions" });
+      return;
+    }
+    if (!questionText.trim()) {
+      setFieldErrors({ question_text: "Question text cannot be empty" });
+      return;
+    }
+    if (questionType === "mcq") {
+      const validOpts = options.filter((o) => o.option_text.trim());
+      if (validOpts.length < 2) {
+        setFieldErrors({ options: "Please provide at least 2 filled options" });
+        return;
+      }
+      if (!options.some((o) => o.is_correct && o.option_text.trim())) {
+        setFieldErrors({ options: "Please select one correct answer" });
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -101,7 +161,6 @@ export default function AddQuestionPage() {
       setTimeout(() => setToast(null), 3000);
 
       if (saveAndAddAnother) {
-        // Reset the form but keep course/module/category selected for fast entry
         setQuestionText("");
         setOptions([
           { option_text: "", is_correct: false },
@@ -126,269 +185,493 @@ export default function AddQuestionPage() {
     }
   }
 
+  // Calculate form completion step count
+  const isCourseSelected = Boolean(courseId);
+  const isModuleSelected = category === "final" || Boolean(moduleId);
+  const isTextEntered = Boolean(questionText.trim());
+  const isOptionValid =
+    questionType !== "mcq" ||
+    (options.filter((o) => o.option_text.trim()).length >= 2 && options.some((o) => o.is_correct));
+  
+  const completedSteps = [isCourseSelected, isModuleSelected, isTextEntered, isOptionValid].filter(Boolean).length;
+  const progressPercent = Math.round((completedSteps / 4) * 100);
+
   return (
-    <main className="flex-1 p-lg md:p-xl bg-background max-w-container-max mx-auto w-full pb-32">
-      {/* Toast */}
+    <main className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-36 transition-colors">
+      {/* Toast Notification */}
       {toast && (
-        <div className="fixed top-6 right-6 bg-primary text-on-primary px-md py-sm rounded-lg shadow-lg font-label-md text-label-md z-50">
-          {toast}
+        <div className="fixed top-6 right-6 flex items-center gap-3 bg-emerald-600 text-white px-5 py-3.5 rounded-xl shadow-xl z-50 animate-in fade-in slide-in-from-top-4 duration-300">
+          <CheckCircle2 className="w-5 h-5" />
+          <span className="font-semibold text-sm">{toast}</span>
         </div>
       )}
 
-      {/* Header */}
-      <div className="mb-xl">
-        <nav aria-label="Breadcrumb" className="flex text-label-md font-label-md text-secondary mb-sm">
-          <ol className="inline-flex items-center space-x-1 md:space-x-2">
-            <li>
-              <Link className="hover:text-primary transition-colors" href="/admin/question-bank">
-                Question Bank
-              </Link>
-            </li>
-            <li className="flex items-center">
-              <span className="material-symbols-outlined text-[16px] mx-1">chevron_right</span>
-              <span className="text-on-surface">Add New</span>
-            </li>
-          </ol>
-        </nav>
-        <h2 className="font-headline-md text-headline-md text-on-surface">Add New Question</h2>
-      </div>
-
-      {fieldErrors._general && (
-        <div className="mb-md p-md bg-error-container text-on-error-container rounded-lg text-body-sm">
-          {fieldErrors._general}
-        </div>
-      )}
-
-      {/* Form Card */}
-      <div className="bg-surface border border-surface-variant rounded-lg p-lg md:p-xl shadow-sm">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-xl mb-xl">
-          {/* Course */}
-          <div className="flex flex-col gap-sm">
-            <label className="font-label-md text-label-md text-on-surface font-semibold">Course</label>
-            <div className="relative">
-              <select
-                className="w-full appearance-none bg-surface border border-surface-variant rounded-lg px-md py-2.5 font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
-                value={courseId}
-                onChange={(e) => setCourseId(e.target.value ? Number(e.target.value) : "")}
-              >
-                <option value="">Select course</option>
-                {courses.map((c) => (
-                  <option key={c.course_id} value={c.course_id}>
-                    {c.course_name}
-                  </option>
-                ))}
-              </select>
-              <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-secondary pointer-events-none">
-                expand_more
-              </span>
-            </div>
-            {fieldErrors.course_id && <p className="text-error text-label-sm">{fieldErrors.course_id}</p>}
-          </div>
-
-          {/* Category Type */}
-          <div className="flex flex-col gap-sm">
-            <label className="font-label-md text-label-md text-on-surface font-semibold">Category Type</label>
-            <div className="flex bg-surface-container-low p-1 rounded-lg border border-surface-variant h-[42px]">
-              <button
-                type="button"
-                onClick={() => setCategory("modular")}
-                className={`flex-1 rounded-md font-label-sm text-label-sm transition-colors ${
-                  category === "modular"
-                    ? "bg-surface shadow-sm text-primary font-semibold border border-surface-variant"
-                    : "text-secondary font-medium hover:bg-surface-container-high"
-                }`}
-              >
-                Modular
-              </button>
-              <button
-                type="button"
-                onClick={() => setCategory("final")}
-                className={`flex-1 rounded-md font-label-sm text-label-sm transition-colors ${
-                  category === "final"
-                    ? "bg-surface shadow-sm text-primary font-semibold border border-surface-variant"
-                    : "text-secondary font-medium hover:bg-surface-container-high"
-                }`}
-              >
-                Final
-              </button>
-            </div>
-          </div>
-
-          {/* Module — only when category is modular */}
-          {category === "modular" && (
-            <div className="flex flex-col gap-sm">
-              <label className="font-label-md text-label-md text-on-surface font-semibold">Module</label>
-              <div className="relative">
-                <select
-                  className="w-full appearance-none bg-surface border border-surface-variant rounded-lg px-md py-2.5 font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
-                  value={moduleId}
-                  onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
-                >
-                  <option value="">Select module</option>
-                  {modules.map((m) => (
-                    <option key={m.module_id} value={m.module_id}>
-                      {m.module_name}
-                    </option>
-                  ))}
-                </select>
-                <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-secondary pointer-events-none">
-                  expand_more
-                </span>
-              </div>
-              {fieldErrors.module_id && <p className="text-error text-label-sm">{fieldErrors.module_id}</p>}
-            </div>
-          )}
-
-          {/* Question Type */}
-          <div className="flex flex-col gap-sm">
-            <label className="font-label-md text-label-md text-on-surface font-semibold">Question Type</label>
-            <div className="relative">
-              <select
-                className="w-full appearance-none bg-surface border border-surface-variant rounded-lg px-md py-2.5 font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
-                value={questionType}
-                onChange={(e) => setQuestionType(e.target.value as typeof questionType)}
-              >
-                {QUESTION_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-              <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-secondary pointer-events-none">
-                expand_more
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <hr className="border-surface-variant my-xl" />
-
-        {/* Question Text */}
-        <div className="flex flex-col gap-sm mb-xl">
-          <label className="font-label-md text-label-md text-on-surface font-semibold">Question Text</label>
-          <textarea
-            className="w-full p-md min-h-[120px] font-body-sm text-body-sm text-on-surface resize-y focus:outline-none bg-surface border border-surface-variant rounded-lg focus:border-primary focus:ring-1 focus:ring-primary transition-all"
-            placeholder="Enter the question text here..."
-            value={questionText}
-            onChange={(e) => setQuestionText(e.target.value)}
-          />
-          {fieldErrors.question_text && (
-            <p className="text-error text-label-sm">{fieldErrors.question_text}</p>
-          )}
-        </div>
-
-        {/* Options — only for MCQ */}
-        {questionType === "mcq" && (
-          <div className="flex flex-col gap-md mb-xl">
-            <label className="font-label-md text-label-md text-on-surface font-semibold">
-              Options (Select Correct Answer)
-            </label>
-            <div className="flex flex-col gap-sm">
-              {options.map((opt, i) => (
-                <div className="flex items-center gap-md group" key={i}>
-                  <input
-                    type="radio"
-                    name="correct_answer"
-                    checked={opt.is_correct}
-                    onChange={() => setCorrectOption(i)}
-                    className="w-4 h-4 text-primary bg-surface border-surface-variant focus:ring-primary focus:ring-2 cursor-pointer"
-                  />
-                  <input
-                    type="text"
-                    value={opt.option_text}
-                    onChange={(e) => updateOption(i, e.target.value)}
-                    placeholder={`Option ${i + 1}`}
-                    className={`flex-1 bg-surface border rounded-lg px-md py-2 font-body-sm text-body-sm text-on-surface focus:outline-none focus:ring-1 focus:ring-primary transition-all ${
-                      opt.is_correct ? "border-primary" : "border-surface-variant"
-                    }`}
-                  />
-                  {options.length > 2 && (
-                    <button
-                      type="button"
-                      onClick={() => removeOption(i)}
-                      className="text-secondary hover:text-error opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <span className="material-symbols-outlined text-[20px]">delete</span>
-                    </button>
-                  )}
+      {/* Top Banner / Navigation Header */}
+      <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">
+                <Link className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-1" href="/admin/question-bank">
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Question Bank
+                </Link>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-slate-900 dark:text-slate-200 font-semibold">New Question</span>
+              </nav>
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 rounded-xl text-blue-600 dark:text-blue-400">
+                  <Sparkles className="w-6 h-6" />
                 </div>
-              ))}
+                <div>
+                  <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                    Add New Question
+                  </h1>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Create single best answer questions, clinical vignettes, and practice items.
+                  </p>
+                </div>
+              </div>
             </div>
-            {fieldErrors.options && <p className="text-error text-label-sm">{fieldErrors.options}</p>}
-            <button
-              type="button"
-              onClick={addOption}
-              className="inline-flex items-center gap-xs text-primary font-label-md text-label-md font-semibold hover:text-on-primary-container transition-colors w-fit"
-            >
-              <span className="material-symbols-outlined text-[18px]">add</span>
-              Add Option
-            </button>
+
+            {/* Form Progress Metric */}
+            <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 min-w-[240px]">
+              <div className="flex justify-between items-center text-xs font-medium mb-1.5">
+                <span className="text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                  <Sliders className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                  Form Completion
+                </span>
+                <span className="text-blue-600 dark:text-blue-400 font-bold">{progressPercent}%</span>
+              </div>
+              <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                <div
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 h-full rounded-full transition-all duration-500 ease-out"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Container */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-8 space-y-8">
+
+        {/* Global Error Banner */}
+        {fieldErrors._general && (
+          <div className="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/80 rounded-2xl flex items-center gap-3 text-rose-700 dark:text-rose-300 text-sm font-medium animate-in fade-in">
+            <AlertCircle className="w-5 h-5 shrink-0 text-rose-600" />
+            <span>{fieldErrors._general}</span>
           </div>
         )}
 
-        <hr className="border-surface-variant my-xl" />
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-xl">
-          {/* Marks */}
-          <div className="flex flex-col gap-sm">
-            <label className="font-label-md text-label-md text-on-surface font-semibold">Marks</label>
-            <input
-              type="number"
-              min={1}
-              value={marks}
-              onChange={(e) => setMarks(Number(e.target.value))}
-              className="w-full bg-surface border border-surface-variant rounded-lg px-md py-2.5 font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
-            />
-            {fieldErrors.marks && <p className="text-error text-label-sm">{fieldErrors.marks}</p>}
-          </div>
-
-          {/* Difficulty */}
-          <div className="flex flex-col gap-sm">
-            <label className="font-label-md text-label-md text-on-surface font-semibold">Difficulty Level</label>
-            <div className="relative">
-              <select
-                className="w-full appearance-none bg-surface border border-surface-variant rounded-lg px-md py-2.5 font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
-                value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value as typeof difficulty)}
-              >
-                {DIFFICULTIES.map((d) => (
-                  <option key={d} value={d}>
-                    {d[0].toUpperCase() + d.slice(1)}
-                  </option>
-                ))}
-              </select>
-              <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-secondary pointer-events-none">
-                expand_more
-              </span>
+        {/* Card 1: Course & Categorization */}
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs transition-all hover:shadow-md">
+          <div className="flex items-center gap-3 pb-6 mb-6 border-b border-slate-100 dark:border-slate-800">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-400">
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">1. Course & Classification</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Assign this question to a course, category type, and target module.</p>
             </div>
           </div>
-        </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Course Selector */}
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                Select Course <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+                <select
+                  value={courseId}
+                  onChange={(e) => setCourseId(e.target.value ? Number(e.target.value) : "")}
+                  className={`w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-slate-100 pr-10 focus:outline-none focus:ring-2 transition-all ${
+                    fieldErrors.course_id
+                      ? "border-rose-400 dark:border-rose-600 focus:ring-rose-500/20"
+                      : "border-slate-200 dark:border-slate-700/80 focus:border-blue-500 focus:ring-blue-500/20"
+                  }`}
+                >
+                  <option value="">Select course...</option>
+                  {courses.map((c) => (
+                    <option key={c.course_id} value={c.course_id}>
+                      {c.course_name}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                  <ChevronRight className="w-4 h-4 rotate-90" />
+                </div>
+              </div>
+              {fieldErrors.course_id && <p className="text-xs font-medium text-rose-500">{fieldErrors.course_id}</p>}
+            </div>
+
+            {/* Category Type Switcher */}
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                Category Type
+              </label>
+              <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+                <button
+                  type="button"
+                  onClick={() => setCategory("modular")}
+                  className={`py-2.5 rounded-lg text-xs font-bold transition-all ${
+                    category === "modular"
+                      ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/80 dark:border-slate-700"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                  }`}
+                >
+                  Modular Exam
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCategory("final")}
+                  className={`py-2.5 rounded-lg text-xs font-bold transition-all ${
+                    category === "final"
+                      ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/80 dark:border-slate-700"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                  }`}
+                >
+                  Final Exam
+                </button>
+              </div>
+            </div>
+
+            {/* Module Selector (only when Modular) */}
+            {category === "modular" && (
+              <div className="space-y-2 md:col-span-2">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  Target Module <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <select
+                    value={moduleId}
+                    onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
+                    disabled={!courseId}
+                    className={`w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-slate-100 pr-10 focus:outline-none focus:ring-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
+                      fieldErrors.module_id
+                        ? "border-rose-400 dark:border-rose-600 focus:ring-rose-500/20"
+                        : "border-slate-200 dark:border-slate-700/80 focus:border-blue-500 focus:ring-blue-500/20"
+                    }`}
+                  >
+                    <option value="">{courseId ? "Select module..." : "First choose a course"}</option>
+                    {modules.map((m) => (
+                      <option key={m.module_id} value={m.module_id}>
+                        {m.module_name}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                    <ChevronRight className="w-4 h-4 rotate-90" />
+                  </div>
+                </div>
+                {fieldErrors.module_id && <p className="text-xs font-medium text-rose-500">{fieldErrors.module_id}</p>}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Card 2: Question Type Selection */}
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs transition-all hover:shadow-md">
+          <div className="flex items-center gap-3 pb-6 mb-6 border-b border-slate-100 dark:border-slate-800">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+              <Layers className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">2. Question Type</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Choose the evaluation format for student assessment.</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {QUESTION_TYPES.map((type) => {
+              const Icon = type.icon;
+              const isSelected = questionType === type.value;
+              return (
+                <button
+                  key={type.value}
+                  type="button"
+                  onClick={() => setQuestionType(type.value)}
+                  className={`p-4 rounded-xl text-left border transition-all relative flex flex-col justify-between ${
+                    isSelected
+                      ? "border-blue-500 bg-blue-50/40 dark:bg-blue-950/30 ring-2 ring-blue-500/20"
+                      : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:border-slate-300 dark:hover:border-slate-700"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <div className={`p-2 rounded-lg ${isSelected ? "bg-blue-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"}`}>
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      {isSelected && <Check className="w-4 h-4 text-blue-600 dark:text-blue-400 font-bold" />}
+                    </div>
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">{type.label}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{type.description}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Card 3: Question Body & Options */}
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs transition-all hover:shadow-md">
+          <div className="flex items-center justify-between pb-6 mb-6 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 border border-purple-100 dark:border-purple-800 flex items-center justify-center text-purple-600 dark:text-purple-400">
+                <FileText className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">3. Question Content</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Enter clinical stem details and construct option choices.</p>
+              </div>
+            </div>
+            <span className="text-xs font-semibold text-slate-400">
+              {questionText.length} characters
+            </span>
+          </div>
+
+          {/* Question Textarea */}
+          <div className="space-y-2 mb-8">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+              Question Text / Clinical Stem <span className="text-rose-500">*</span>
+            </label>
+            <textarea
+              value={questionText}
+              onChange={(e) => setQuestionText(e.target.value)}
+              rows={4}
+              placeholder="Provide clinical details, patient demographics, symptoms, lab values, and the clear prompt..."
+              className={`w-full bg-slate-50 dark:bg-slate-800/60 border rounded-xl p-4 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all resize-y min-h-[120px] ${
+                fieldErrors.question_text
+                  ? "border-rose-400 dark:border-rose-600 focus:ring-rose-500/20"
+                  : "border-slate-200 dark:border-slate-700/80 focus:border-blue-500 focus:ring-blue-500/20"
+              }`}
+            />
+            {fieldErrors.question_text && (
+              <p className="text-xs font-medium text-rose-500">{fieldErrors.question_text}</p>
+            )}
+          </div>
+
+          {/* MCQ Option Builder */}
+          {questionType === "mcq" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    Options List
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400 font-normal">
+                      (Select the radio button next to the correct answer)
+                    </span>
+                  </h3>
+                </div>
+                {options.length < 8 && (
+                  <button
+                    type="button"
+                    onClick={addOption}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 transition-all"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Choice
+                  </button>
+                )}
+              </div>
+
+              {fieldErrors.options && (
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  {fieldErrors.options}
+                </div>
+              )}
+
+              <div className="space-y-3">
+                {options.map((opt, i) => {
+                  const letter = OPTION_LETTERS[i] || `${i + 1}`;
+                  return (
+                    <div
+                      key={i}
+                      className={`flex items-center gap-3 p-2.5 rounded-xl border transition-all ${
+                        opt.is_correct
+                          ? "bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700/80 shadow-xs"
+                          : "bg-slate-50/50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800"
+                      }`}
+                    >
+                      {/* Option Letter Badge */}
+                      <span
+                        className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
+                          opt.is_correct
+                            ? "bg-emerald-600 text-white"
+                            : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                        }`}
+                      >
+                        {letter}
+                      </span>
+
+                      {/* Correct Answer Radio Trigger */}
+                      <label className="flex items-center gap-2 cursor-pointer shrink-0">
+                        <input
+                          type="radio"
+                          name="correct_option"
+                          checked={opt.is_correct}
+                          onChange={() => setCorrectOption(i)}
+                          className="w-4 h-4 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                        />
+                        <span
+                          className={`text-xs font-semibold ${
+                            opt.is_correct ? "text-emerald-700 dark:text-emerald-300" : "text-slate-500"
+                          }`}
+                        >
+                          {opt.is_correct ? "Correct" : "Mark Correct"}
+                        </span>
+                      </label>
+
+                      {/* Text Input */}
+                      <input
+                        type="text"
+                        value={opt.option_text}
+                        onChange={(e) => updateOption(i, e.target.value)}
+                        placeholder={`Option ${letter} text...`}
+                        className={`flex-1 bg-white dark:bg-slate-900 border rounded-lg px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 transition-all ${
+                          opt.is_correct
+                            ? "border-emerald-300 dark:border-emerald-800 focus:ring-emerald-500/20"
+                            : "border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-blue-500/20"
+                        }`}
+                      />
+
+                      {/* Delete Option */}
+                      {options.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => removeOption(i)}
+                          className="p-2 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-all"
+                          title="Remove option"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Card 4: Scoring & Difficulty */}
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs transition-all hover:shadow-md">
+          <div className="flex items-center gap-3 pb-6 mb-6 border-b border-slate-100 dark:border-slate-800">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800 flex items-center justify-center text-amber-600 dark:text-amber-400">
+              <Award className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">4. Marks & Difficulty</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Set scoring allocation and standard difficulty rating.</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Marks Counter */}
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                Allocated Marks
+              </label>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setMarks((m) => Math.max(1, m - 1))}
+                  className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-all text-lg"
+                >
+                  -
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  value={marks}
+                  onChange={(e) => setMarks(Math.max(1, Number(e.target.value)))}
+                  className="w-24 text-center bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 text-base font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                />
+                <button
+                  type="button"
+                  onClick={() => setMarks((m) => m + 1)}
+                  className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-all text-lg"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            {/* Difficulty Level Pills */}
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                Difficulty Level
+              </label>
+              <div className="grid grid-cols-3 gap-2.5">
+                {DIFFICULTIES.map((d) => {
+                  const isSelected = difficulty === d.value;
+                  return (
+                    <button
+                      key={d.value}
+                      type="button"
+                      onClick={() => setDifficulty(d.value)}
+                      className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                        isSelected
+                          ? `${d.color} shadow-xs ring-2 ring-current/20`
+                          : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-slate-600 dark:text-slate-400 hover:border-slate-300"
+                      }`}
+                    >
+                      {isSelected && <Check className="w-3.5 h-3.5" />}
+                      {d.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
       </div>
 
-      {/* Sticky Footer */}
-      <div className="fixed bottom-0 left-0 md:left-64 right-0 bg-surface border-t border-surface-variant p-md px-lg md:px-xl flex justify-between items-center z-30 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-        <Link href="/admin/question-bank" className="font-label-md text-label-md text-secondary hover:text-on-surface font-medium transition-colors">
-          Cancel
-        </Link>
-        <div className="flex gap-md">
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => handleSubmit(true)}
-            className="font-label-md text-label-md text-on-surface font-semibold border border-surface-variant rounded-lg px-lg py-2 hover:bg-surface-container-low transition-colors bg-surface disabled:opacity-50"
+      {/* Glassmorphism Sticky Bottom Action Bar */}
+      <footer className="fixed bottom-0 left-0 right-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 py-4 px-4 sm:px-6 shadow-2xl">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
+          <Link
+            href="/admin/question-bank"
+            className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white px-4 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
           >
-            Save & Add Another
-          </button>
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => handleSubmit(false)}
-            className="font-label-md text-label-md text-white font-semibold bg-primary-container rounded-lg px-lg py-2 hover:bg-on-primary-container transition-colors shadow-sm disabled:opacity-50"
-          >
-            {submitting ? "Saving..." : "Save Question"}
-          </button>
+            <ArrowLeft className="w-4 h-4" />
+            Cancel
+          </Link>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => handleSubmit(true)}
+              className="hidden sm:inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-all disabled:opacity-50"
+            >
+              Save & Add Another
+            </button>
+
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => handleSubmit(false)}
+              className="inline-flex items-center gap-2 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98] px-6 py-2.5 rounded-xl shadow-md shadow-blue-500/20 transition-all disabled:opacity-50"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4" />
+                  Save Question
+                </>
+              )}
+            </button>
+          </div>
         </div>
-      </div>
+      </footer>
     </main>
   );
 }
