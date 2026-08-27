@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createQuestion, ApiError, API_BASE } from "@/lib/api";
+import { createQuestion, ApiError, getCourses, getCourseModules } from "@/lib/api";
 import {
   ArrowLeft,
   BookOpen,
@@ -19,9 +19,8 @@ import {
   AlertCircle,
   Loader2,
   Check,
-  BarChart3,
+  ListOrdered,
   Sliders,
-  ListOrdered
 } from "lucide-react";
 
 type Course = { course_id: number; course_name: string };
@@ -30,9 +29,21 @@ type Option = { option_text: string; is_correct: boolean };
 
 const QUESTION_TYPES = [
   {
+    value: "sba" as const,
+    label: "Single Best Answer (SBA)",
+    description: "Clinical vignette question with options A-E",
+    icon: HelpCircle,
+  },
+  {
+    value: "emq" as const,
+    label: "Extended Matching (EMQ)",
+    description: "Theme-based clinical matching question",
+    icon: Layers,
+  },
+  {
     value: "mcq" as const,
-    label: "Multiple Choice (SBA)",
-    description: "Single Best Answer with options A-E",
+    label: "Multiple Choice (MCQ)",
+    description: "Standard multiple choice option selection",
     icon: ListOrdered,
   },
   {
@@ -65,11 +76,12 @@ export default function AddQuestionPage() {
   const [courseId, setCourseId] = useState<number | "">("");
   const [category, setCategory] = useState<"modular" | "final">("modular");
   const [moduleId, setModuleId] = useState<number | "">("");
-  const [questionType, setQuestionType] = useState<"mcq" | "true_false" | "short_answer">("mcq");
+  const [questionType, setQuestionType] = useState<"mcq" | "sba" | "emq" | "true_false" | "short_answer">("sba");
   const [questionText, setQuestionText] = useState("");
   const [marks, setMarks] = useState(1);
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
   const [options, setOptions] = useState<Option[]>([
+    { option_text: "", is_correct: false },
     { option_text: "", is_correct: false },
     { option_text: "", is_correct: false },
     { option_text: "", is_correct: false },
@@ -82,10 +94,9 @@ export default function AddQuestionPage() {
 
   // Load courses on mount
   useEffect(() => {
-    fetch(`${API_BASE}/courses`)
-      .then((r) => r.json())
-      .then((json) => setCourses(json.data || []))
-      .catch(() => {});
+    getCourses()
+      .then((data) => setCourses(data || []))
+      .catch(() => setCourses([]));
   }, []);
 
   // Load modules when course changes
@@ -94,11 +105,30 @@ export default function AddQuestionPage() {
       setModules([]);
       return;
     }
-    fetch(`${API_BASE}/courses/${courseId}/modules`)
-      .then((r) => r.json())
-      .then((json) => setModules(json.data || []))
-      .catch(() => {});
+    getCourseModules(Number(courseId))
+      .then((data) => setModules(data || []))
+      .catch(() => setModules([]));
   }, [courseId]);
+
+  function handleQuestionTypeChange(newType: "mcq" | "sba" | "emq" | "true_false" | "short_answer") {
+    setQuestionType(newType);
+    if (newType === "true_false") {
+      setOptions([
+        { option_text: "True", is_correct: true },
+        { option_text: "False", is_correct: false },
+      ]);
+    } else if (newType === "mcq" || newType === "sba" || newType === "emq") {
+      if (options.length === 2 && options[0].option_text === "True" && options[1].option_text === "False") {
+        setOptions([
+          { option_text: "", is_correct: false },
+          { option_text: "", is_correct: false },
+          { option_text: "", is_correct: false },
+          { option_text: "", is_correct: false },
+          { option_text: "", is_correct: false },
+        ]);
+      }
+    }
+  }
 
   function updateOption(index: number, text: string) {
     setOptions((prev) => prev.map((o, i) => (i === index ? { ...o, option_text: text } : o)));
@@ -117,6 +147,9 @@ export default function AddQuestionPage() {
     setOptions((prev) => prev.filter((_, i) => i !== index));
   }
 
+  const isOptionBased = questionType === "mcq" || questionType === "sba" || questionType === "emq";
+  const isTrueFalse = questionType === "true_false";
+
   async function handleSubmit(saveAndAddAnother: boolean) {
     setFieldErrors({});
 
@@ -132,7 +165,7 @@ export default function AddQuestionPage() {
       setFieldErrors({ question_text: "Question text cannot be empty" });
       return;
     }
-    if (questionType === "mcq") {
+    if (isOptionBased) {
       const validOpts = options.filter((o) => o.option_text.trim());
       if (validOpts.length < 2) {
         setFieldErrors({ options: "Please provide at least 2 filled options" });
@@ -143,6 +176,18 @@ export default function AddQuestionPage() {
         return;
       }
     }
+    if (isTrueFalse) {
+      if (!options.some((o) => o.is_correct)) {
+        setFieldErrors({ options: "Please select True or False as the correct answer" });
+        return;
+      }
+    }
+
+    const submittedOptions = isOptionBased
+      ? options.filter((o) => o.option_text.trim())
+      : isTrueFalse
+      ? options
+      : [];
 
     setSubmitting(true);
     try {
@@ -154,7 +199,8 @@ export default function AddQuestionPage() {
         question_text: questionText,
         marks,
         difficulty,
-        options: questionType === "mcq" ? options.filter((o) => o.option_text.trim()) : [],
+        created_by: 1,
+        options: submittedOptions,
       });
 
       setToast("Question added successfully");
@@ -162,12 +208,20 @@ export default function AddQuestionPage() {
 
       if (saveAndAddAnother) {
         setQuestionText("");
-        setOptions([
-          { option_text: "", is_correct: false },
-          { option_text: "", is_correct: false },
-          { option_text: "", is_correct: false },
-          { option_text: "", is_correct: false },
-        ]);
+        if (questionType === "true_false") {
+          setOptions([
+            { option_text: "True", is_correct: true },
+            { option_text: "False", is_correct: false },
+          ]);
+        } else {
+          setOptions([
+            { option_text: "", is_correct: false },
+            { option_text: "", is_correct: false },
+            { option_text: "", is_correct: false },
+            { option_text: "", is_correct: false },
+            { option_text: "", is_correct: false },
+          ]);
+        }
         setMarks(1);
       } else {
         router.push("/admin/question-bank");
@@ -190,9 +244,9 @@ export default function AddQuestionPage() {
   const isModuleSelected = category === "final" || Boolean(moduleId);
   const isTextEntered = Boolean(questionText.trim());
   const isOptionValid =
-    questionType !== "mcq" ||
+    (!isOptionBased && !isTrueFalse) ||
     (options.filter((o) => o.option_text.trim()).length >= 2 && options.some((o) => o.is_correct));
-  
+
   const completedSteps = [isCourseSelected, isModuleSelected, isTextEntered, isOptionValid].filter(Boolean).length;
   const progressPercent = Math.round((completedSteps / 4) * 100);
 
@@ -228,7 +282,7 @@ export default function AddQuestionPage() {
                     Add New Question
                   </h1>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Create single best answer questions, clinical vignettes, and practice items.
+                    Create True/False, SBA, EMQ, MCQ, and short answer questions.
                   </p>
                 </div>
               </div>
@@ -287,7 +341,7 @@ export default function AddQuestionPage() {
                 <select
                   value={courseId}
                   onChange={(e) => setCourseId(e.target.value ? Number(e.target.value) : "")}
-                  className={`w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-slate-100 pr-10 focus:outline-none focus:ring-2 transition-all ${
+                  className={`w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-slate-100 pr-10 focus:outline-none focus:ring-2 transition-all cursor-pointer ${
                     fieldErrors.course_id
                       ? "border-rose-400 dark:border-rose-600 focus:ring-rose-500/20"
                       : "border-slate-200 dark:border-slate-700/80 focus:border-blue-500 focus:ring-blue-500/20"
@@ -316,7 +370,7 @@ export default function AddQuestionPage() {
                 <button
                   type="button"
                   onClick={() => setCategory("modular")}
-                  className={`py-2.5 rounded-lg text-xs font-bold transition-all ${
+                  className={`py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     category === "modular"
                       ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/80 dark:border-slate-700"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
@@ -327,7 +381,7 @@ export default function AddQuestionPage() {
                 <button
                   type="button"
                   onClick={() => setCategory("final")}
-                  className={`py-2.5 rounded-lg text-xs font-bold transition-all ${
+                  className={`py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     category === "final"
                       ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/80 dark:border-slate-700"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
@@ -349,7 +403,7 @@ export default function AddQuestionPage() {
                     value={moduleId}
                     onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
                     disabled={!courseId}
-                    className={`w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-slate-100 pr-10 focus:outline-none focus:ring-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
+                    className={`w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-slate-100 pr-10 focus:outline-none focus:ring-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       fieldErrors.module_id
                         ? "border-rose-400 dark:border-rose-600 focus:ring-rose-500/20"
                         : "border-slate-200 dark:border-slate-700/80 focus:border-blue-500 focus:ring-blue-500/20"
@@ -380,7 +434,7 @@ export default function AddQuestionPage() {
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white">2. Question Type</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Choose the evaluation format for student assessment.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Select True/False, SBA, EMQ, MCQ, or Short Answer evaluation formats.</p>
             </div>
           </div>
 
@@ -392,8 +446,8 @@ export default function AddQuestionPage() {
                 <button
                   key={type.value}
                   type="button"
-                  onClick={() => setQuestionType(type.value)}
-                  className={`p-4 rounded-xl text-left border transition-all relative flex flex-col justify-between ${
+                  onClick={() => handleQuestionTypeChange(type.value as any)}
+                  className={`p-4 rounded-xl text-left border transition-all relative flex flex-col justify-between cursor-pointer ${
                     isSelected
                       ? "border-blue-500 bg-blue-50/40 dark:bg-blue-950/30 ring-2 ring-blue-500/20"
                       : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:border-slate-300 dark:hover:border-slate-700"
@@ -424,7 +478,7 @@ export default function AddQuestionPage() {
               </div>
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">3. Question Content</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Enter clinical stem details and construct option choices.</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Enter statement or clinical stem details and mark correct option answer.</p>
               </div>
             </div>
             <span className="text-xs font-semibold text-slate-400">
@@ -435,13 +489,17 @@ export default function AddQuestionPage() {
           {/* Question Textarea */}
           <div className="space-y-2 mb-8">
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-              Question Text / Clinical Stem <span className="text-rose-500">*</span>
+              {isTrueFalse ? "Statement / Question Text" : "Question Text / Clinical Stem"} <span className="text-rose-500">*</span>
             </label>
             <textarea
               value={questionText}
               onChange={(e) => setQuestionText(e.target.value)}
               rows={4}
-              placeholder="Provide clinical details, patient demographics, symptoms, lab values, and the clear prompt..."
+              placeholder={
+                isTrueFalse
+                  ? "Enter the evaluation statement (e.g., 'Metformin is contraindicated in patients with severe renal impairment')..."
+                  : "Provide clinical details, patient demographics, symptoms, lab values, and the clear prompt..."
+              }
               className={`w-full bg-slate-50 dark:bg-slate-800/60 border rounded-xl p-4 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all resize-y min-h-[120px] ${
                 fieldErrors.question_text
                   ? "border-rose-400 dark:border-rose-600 focus:ring-rose-500/20"
@@ -453,8 +511,94 @@ export default function AddQuestionPage() {
             )}
           </div>
 
-          {/* MCQ Option Builder */}
-          {questionType === "mcq" && (
+          {/* True / False Option Selection Cards */}
+          {isTrueFalse && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  True / False Answer Options
+                  <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
+                    (Click the radio button to select which option is the correct answer)
+                  </span>
+                </h3>
+              </div>
+
+              {fieldErrors.options && (
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  {fieldErrors.options}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* True Option */}
+                <label
+                  className={`flex items-center gap-3 p-4 rounded-xl border transition-all cursor-pointer ${
+                    options[0]?.is_correct
+                      ? "bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-600 ring-2 ring-emerald-400/20"
+                      : "bg-slate-50/50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 hover:border-slate-300"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="tf_correct_answer"
+                    checked={options[0]?.is_correct || false}
+                    onChange={() => setCorrectOption(0)}
+                    className="w-4 h-4 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                  <span
+                    className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
+                      options[0]?.is_correct
+                        ? "bg-emerald-600 text-white"
+                        : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                    }`}
+                  >
+                    A
+                  </span>
+                  <div className="flex-1">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">True</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      {options[0]?.is_correct ? "Marked as Correct Answer" : "Click radio button to mark as correct"}
+                    </p>
+                  </div>
+                </label>
+
+                {/* False Option */}
+                <label
+                  className={`flex items-center gap-3 p-4 rounded-xl border transition-all cursor-pointer ${
+                    options[1]?.is_correct
+                      ? "bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-600 ring-2 ring-emerald-400/20"
+                      : "bg-slate-50/50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 hover:border-slate-300"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="tf_correct_answer"
+                    checked={options[1]?.is_correct || false}
+                    onChange={() => setCorrectOption(1)}
+                    className="w-4 h-4 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                  <span
+                    className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
+                      options[1]?.is_correct
+                        ? "bg-emerald-600 text-white"
+                        : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                    }`}
+                  >
+                    B
+                  </span>
+                  <div className="flex-1">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">False</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      {options[1]?.is_correct ? "Marked as Correct Answer" : "Click radio button to mark as correct"}
+                    </p>
+                  </div>
+                </label>
+              </div>
+            </div>
+          )}
+
+          {/* Option Builder for SBA / EMQ / MCQ */}
+          {isOptionBased && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -469,7 +613,7 @@ export default function AddQuestionPage() {
                   <button
                     type="button"
                     onClick={addOption}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 transition-all"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 transition-all cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add Choice
@@ -542,7 +686,7 @@ export default function AddQuestionPage() {
                         <button
                           type="button"
                           onClick={() => removeOption(i)}
-                          className="p-2 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-all"
+                          className="p-2 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-all cursor-pointer"
                           title="Remove option"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -578,7 +722,7 @@ export default function AddQuestionPage() {
                 <button
                   type="button"
                   onClick={() => setMarks((m) => Math.max(1, m - 1))}
-                  className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-all text-lg"
+                  className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-all text-lg cursor-pointer"
                 >
                   -
                 </button>
@@ -592,7 +736,7 @@ export default function AddQuestionPage() {
                 <button
                   type="button"
                   onClick={() => setMarks((m) => m + 1)}
-                  className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-all text-lg"
+                  className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-all text-lg cursor-pointer"
                 >
                   +
                 </button>
@@ -612,7 +756,7 @@ export default function AddQuestionPage() {
                       key={d.value}
                       type="button"
                       onClick={() => setDifficulty(d.value)}
-                      className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                      className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                         isSelected
                           ? `${d.color} shadow-xs ring-2 ring-current/20`
                           : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-slate-600 dark:text-slate-400 hover:border-slate-300"
@@ -646,7 +790,7 @@ export default function AddQuestionPage() {
               type="button"
               disabled={submitting}
               onClick={() => handleSubmit(true)}
-              className="hidden sm:inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-all disabled:opacity-50"
+              className="hidden sm:inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-all disabled:opacity-50 cursor-pointer"
             >
               Save & Add Another
             </button>
@@ -655,7 +799,7 @@ export default function AddQuestionPage() {
               type="button"
               disabled={submitting}
               onClick={() => handleSubmit(false)}
-              className="inline-flex items-center gap-2 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98] px-6 py-2.5 rounded-xl shadow-md shadow-blue-500/20 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-2 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98] px-6 py-2.5 rounded-xl shadow-md shadow-blue-500/20 transition-all disabled:opacity-50 cursor-pointer"
             >
               {submitting ? (
                 <>

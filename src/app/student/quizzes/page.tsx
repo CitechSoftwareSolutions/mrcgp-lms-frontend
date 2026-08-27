@@ -1,0 +1,271 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  getStudentQuizzesApi,
+  startQuizAttemptApi,
+  StudentQuizItem,
+} from "@/lib/studentQuizzes/api";
+import {
+  Calendar,
+  Clock,
+  ListOrdered,
+  Loader2,
+  Sparkles,
+  ArrowRight,
+  Info,
+} from "lucide-react";
+
+export default function StudentQuizzesPage() {
+  const router = useRouter();
+  const [quizzes, setQuizzes] = useState<StudentQuizItem[]>([]);
+  const [activeTab, setActiveTab] = useState<"upcoming" | "ongoing" | "completed">("upcoming");
+  const [loading, setLoading] = useState(true);
+  const [startingQuizId, setStartingQuizId] = useState<number | null>(null);
+
+  useEffect(() => {
+    setLoading(true);
+    getStudentQuizzesApi(1)
+      .then((data) => {
+        const list = data || [];
+        setQuizzes(list);
+
+        // Auto select tab if upcoming is empty but ongoing exists
+        const upcomingCount = list.filter((q) => q.status === "SCHEDULED").length;
+        const ongoingCount = list.filter((q) => q.status === "ONGOING" || (q.attempt && q.attempt.status === "IN_PROGRESS")).length;
+
+        if (upcomingCount === 0 && ongoingCount > 0) {
+          setActiveTab("ongoing");
+        }
+      })
+      .catch(() => setQuizzes([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleStartOrResume = async (quiz: StudentQuizItem) => {
+    setStartingQuizId(quiz.quiz_id);
+    try {
+      if (quiz.attempt?.status === "IN_PROGRESS") {
+        router.push(`/student/quizzes/${quiz.quiz_id}/take`);
+      } else {
+        await startQuizAttemptApi(quiz.quiz_id, 1);
+        router.push(`/student/quizzes/${quiz.quiz_id}/take`);
+      }
+    } catch (err: any) {
+      alert(err.message || "Failed to start quiz");
+      setStartingQuizId(null);
+    }
+  };
+
+  // Filter quizzes by active tab
+  const filteredQuizzes = quizzes.filter((q) => {
+    if (activeTab === "upcoming") {
+      return q.status === "SCHEDULED";
+    }
+    if (activeTab === "ongoing") {
+      return q.status === "ONGOING" || (q.attempt && q.attempt.status === "IN_PROGRESS");
+    }
+    if (activeTab === "completed") {
+      return q.status === "COMPLETED" || (q.attempt && q.attempt.status === "SUBMITTED");
+    }
+    return true;
+  });
+
+  return (
+    <main className="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      {/* Page Header */}
+      <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-xs">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              Quizzes
+            </h1>
+          </div>
+          <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
+            Manage your upcoming clinical assessments and review your past exam performance.
+          </p>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex border-b border-slate-200 dark:border-slate-800 mb-8 overflow-x-auto">
+        <button
+          type="button"
+          onClick={() => setActiveTab("upcoming")}
+          className={`px-5 py-3 font-bold text-xs uppercase tracking-wider transition-all border-b-2 cursor-pointer whitespace-nowrap ${
+            activeTab === "upcoming"
+              ? "text-blue-600 dark:text-blue-400 border-blue-600 dark:border-blue-400"
+              : "text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-800 dark:hover:text-slate-200"
+          }`}
+        >
+          Upcoming ({quizzes.filter((q) => q.status === "SCHEDULED").length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("ongoing")}
+          className={`px-5 py-3 font-bold text-xs uppercase tracking-wider transition-all border-b-2 cursor-pointer whitespace-nowrap ${
+            activeTab === "ongoing"
+              ? "text-emerald-600 dark:text-emerald-400 border-emerald-600 dark:border-emerald-400"
+              : "text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-800 dark:hover:text-slate-200"
+          }`}
+        >
+          Ongoing ({quizzes.filter((q) => q.status === "ONGOING" || (q.attempt && q.attempt.status === "IN_PROGRESS")).length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("completed")}
+          className={`px-5 py-3 font-bold text-xs uppercase tracking-wider transition-all border-b-2 cursor-pointer whitespace-nowrap ${
+            activeTab === "completed"
+              ? "text-purple-600 dark:text-purple-400 border-purple-600 dark:border-purple-400"
+              : "text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-800 dark:hover:text-slate-200"
+          }`}
+        >
+          Completed ({quizzes.filter((q) => q.status === "COMPLETED" || (q.attempt && q.attempt.status === "SUBMITTED")).length})
+        </button>
+      </div>
+
+      {/* Quiz List Container */}
+      <div className="flex flex-col gap-4">
+        {loading ? (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-400">
+            <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-600" />
+            <span>Loading quizzes...</span>
+          </div>
+        ) : filteredQuizzes.length === 0 ? (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-400 text-xs">
+            No {activeTab} quizzes available right now.
+          </div>
+        ) : (
+          filteredQuizzes.map((quiz) => {
+            const isOngoing = quiz.status === "ONGOING" || (quiz.attempt && quiz.attempt.status === "IN_PROGRESS");
+            const isUpcoming = quiz.status === "SCHEDULED";
+            const startDateObj = quiz.start_at ? new Date(quiz.start_at) : null;
+
+            return (
+              <div
+                key={quiz.quiz_id}
+                className={`bg-white dark:bg-slate-900 border rounded-2xl p-5 md:p-6 flex flex-col md:flex-row gap-4 md:items-center justify-between shadow-xs transition-all ${
+                  isOngoing
+                    ? "border-emerald-200 dark:border-emerald-800/80 shadow-md shadow-emerald-500/5"
+                    : "border-slate-200 dark:border-slate-800"
+                }`}
+              >
+                {/* Left Info */}
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    {isOngoing ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] border border-emerald-200 dark:border-emerald-800">
+                        <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+                        Ongoing
+                      </span>
+                    ) : isUpcoming ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold text-[11px] border border-blue-200 dark:border-blue-800">
+                        Upcoming
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold text-[11px] border border-slate-200 dark:border-slate-700">
+                        Completed
+                      </span>
+                    )}
+
+                    <span className="bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      {quiz.module_name}
+                    </span>
+                  </div>
+
+                  <h2 className="text-base md:text-lg font-extrabold text-slate-900 dark:text-white mb-1.5">
+                    {quiz.title}
+                  </h2>
+
+                  <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      {startDateObj
+                        ? startDateObj.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+                        : "TBD"}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                      {quiz.duration_mins}m
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <ListOrdered className="w-3.5 h-3.5 text-slate-400" />
+                      {quiz.questions_count} Questions
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Action */}
+                <div className="flex flex-col md:items-end gap-2 shrink-0 mt-2 md:mt-0">
+                  {isOngoing ? (
+                    <button
+                      type="button"
+                      disabled={startingQuizId === quiz.quiz_id}
+                      onClick={() => handleStartOrResume(quiz)}
+                      className="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white w-full md:w-auto px-6 py-2.5 rounded-xl font-bold text-xs shadow-md shadow-emerald-600/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      {startingQuizId === quiz.quiz_id ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-4 h-4" />
+                      )}
+                      {quiz.attempt?.status === "IN_PROGRESS" ? "Resume Quiz" : "Start Quiz"}
+                    </button>
+                  ) : isUpcoming ? (
+                    <div className="text-right">
+                      <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 mb-1">
+                        {(() => {
+                          if (!startDateObj) return "Starts soon";
+                          const diffMs = startDateObj.getTime() - Date.now();
+                          if (diffMs <= 0) return "Starts now";
+                          const diffHours = Math.floor(diffMs / 3600000);
+                          const diffDays = Math.floor(diffMs / 86400000);
+                          if (diffHours < 24) {
+                            return `Starts in ${Math.max(1, diffHours)} ${diffHours === 1 ? "hour" : "hours"}`;
+                          }
+                          return `Starts in ${diffDays} ${diffDays === 1 ? "day" : "days"}`;
+                        })()}
+                      </p>
+                      <button
+                        type="button"
+                        disabled
+                        className="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 w-full md:w-auto px-6 py-2.5 rounded-xl font-bold text-xs cursor-not-allowed opacity-60"
+                      >
+                        Start Quiz
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-end gap-2">
+                      {quiz.attempt?.score !== null && quiz.attempt?.score !== undefined && (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs text-slate-500">Score:</span>
+                          <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 rounded-lg">
+                            {quiz.attempt.score} / {quiz.total_marks} ({Math.round((quiz.attempt.score / quiz.total_marks) * 100)}%)
+                          </span>
+                        </div>
+                      )}
+                      <Link
+                        href={`/student/quizzes/${quiz.quiz_id}/results`}
+                        className="border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 w-full md:w-auto px-5 py-2 rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
+                      >
+                        View Results
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </main>
+  );
+}

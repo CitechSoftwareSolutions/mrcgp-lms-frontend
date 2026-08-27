@@ -1,4 +1,5 @@
 import { Question, QuestionFilter, QuestionFormData } from './types';
+import { API_BASE } from '@/lib/api';
 
 const STORAGE_KEY = 'mrcgp_lms_questions_v1';
 
@@ -59,11 +60,10 @@ export const INITIAL_SEED_QUESTIONS: Question[] = [
     points: 1,
     negativePoints: 0,
     explanation:
-      'NICE Guidelines (NG136 & NG28) state that for patients with Type 2 Diabetes Mellitus of any age or ethnic background, initial antihypertensive treatment should be an Angiotensin-Converting Enzyme (ACE) inhibitor or an Angiotensin II Receptor Blocker (ARB) if ACE-i is not tolerated (e.g. due to cough). ACE inhibitors offer reno-protective benefits in diabetic nephropathy.',
+      'NICE Guidelines (NG136 & NG28) state that for patients with Type 2 Diabetes Mellitus of any age or ethnic background, initial antihypertensive treatment should be an Angiotensin-Converting Enzyme (ACE) inhibitor or an Angiotensin II Receptor Blocker (ARB) if ACE-i is not tolerated.',
     keyLearningPoints: [
       'First-line antihypertensive in T2DM is ACEi or ARB regardless of age/ethnicity.',
       'Check renal function (U&Es) and potassium before and 1-2 weeks after starting ACE inhibitors.',
-      'Target clinic BP for adults with T2DM without end-organ damage is <140/90 mmHg (<135/85 mmHg for ABPM).',
     ],
     guidelineReferences: [
       {
@@ -72,118 +72,58 @@ export const INITIAL_SEED_QUESTIONS: Question[] = [
         url: 'https://www.nice.org.uk/guidance/ng28',
         organization: 'NICE',
       },
-      {
-        id: 'ref_2',
-        title: 'NICE NG136: Hypertension in adults: diagnosis and management',
-        url: 'https://www.nice.org.uk/guidance/ng136',
-        organization: 'NICE',
-      },
     ],
-    tags: ['Hypertension', 'Diabetes', 'NICE Guidelines', 'Prescribing'],
+    tags: ['Hypertension', 'Diabetes', 'NICE Guidelines'],
     author: 'Dr. Sarah Jenkins MRCGP',
     createdAt: '2026-08-15T10:00:00.000Z',
     updatedAt: '2026-08-20T14:30:00.000Z',
   },
-  {
-    id: 'q_002',
-    title: 'Acute Management of Breathlessness in Primary Care',
-    type: 'emq',
-    clinicalStem:
-      'Select the most appropriate initial management option from the list below for each patient presenting with acute dyspnoea in general practice. Each option may be used once, more than once, or not at all.',
-    emqTheme: 'Management Options for Acute Breathlessness in Primary Care',
-    options: [
-      { id: 'opt_2a', label: 'A', text: 'Oral Prednisolone 40mg daily for 5 days & SABA inhaler', isCorrect: false },
-      { id: 'opt_2b', label: 'B', text: 'Urgent 999 Ambulance Transfer to Hospital Emergency Department', isCorrect: false },
-      { id: 'opt_2c', label: 'C', text: 'Sublingual Glyceryl Trinitrate (GTN) & High-dose Furosemide', isCorrect: false },
-      { id: 'opt_2d', label: 'D', text: 'Immediate Amoxicillin 500mg TDS for 5 days', isCorrect: false },
-      { id: 'opt_2e', label: 'E', text: 'DOAC (Apixaban) & Wells Score Calculation', isCorrect: false },
-      { id: 'opt_2f', label: 'F', text: 'Low Dose Oral Morphine & Anxiolytic Support', isCorrect: false },
-    ],
-    emqScenarios: [
-      {
-        id: 'scen_1',
-        scenarioText:
-          'A 24-year-old woman with known asthma presents with increased wheeze and cough. Peak Expiratory Flow Rate (PEFR) is 65% of her predicted best value. Respiratory rate is 20/min, oxygen saturation is 97% on room air, and she can complete full sentences in one breath.',
-        correctOptionId: 'opt_2a',
-        explanation: 'Moderate asthma exacerbation (PEFR 50-75% predicted, RR <25, pulse <110). Managed in primary care with high dose SABA and 5-day course of oral Prednisolone 40mg.',
-      },
-      {
-        id: 'scen_2',
-        scenarioText:
-          'A 62-year-old male presenting with sudden onset right-sided pleuritic chest pain and shortness of breath following a 10-hour flight yesterday. PEFR is normal. Pulse rate is 118 bpm, blood pressure is 100/65 mmHg, and oxygen saturation is 91% on room air. Hemoptysis noted.',
-        correctOptionId: 'opt_2b',
-        explanation: 'High probability Pulmonary Embolism with hypoxia and tachycardia. Requires emergency 999 transfer to A&E for immediate CTPA and resuscitation.',
-      },
-      {
-        id: 'scen_3',
-        scenarioText:
-          'A 76-year-old female with ischaemic cardiomyopathy presenting with worsening dyspnoea on lying flat (orthopnoea), bilateral lower limb edema, and lung crepitations halfway up both lung fields. BP 164/98 mmHg, HR 92 bpm.',
-        correctOptionId: 'opt_2c',
-        explanation: 'Acute Decompensated Heart Failure (Pulmonary Edema). Initial treatment includes loop diuretics (furosemide) and nitrates to reduce pre-load.',
-      },
-    ],
-    categoryId: 'cat_cardio',
-    subtopic: 'Asthma & BTS/SIGN Guidelines',
-    difficulty: 'hard',
-    examTarget: 'mrcgp_akt',
-    status: 'published',
-    points: 3,
-    negativePoints: 0,
-    explanation:
-      'Distinguishing acute respiratory emergencies in general practice requires rapid risk stratification based on clinical physiological parameters (BTS/SIGN Asthma guidelines, NICE Pulmonary Embolism guidelines, and NICE Heart Failure guidelines).',
-    keyLearningPoints: [
-      'Moderate asthma PEFR is 50-75% best; acute severe PEFR is 33-50%; life-threatening PEFR <33%.',
-      'High-risk PE signs (hypoxia, tachycardia, hypotension) necessitate urgent emergency hospital admission.',
-    ],
-    guidelineReferences: [
-      {
-        id: 'ref_3',
-        title: 'BTS/SIGN British Guideline on the Management of Asthma (2019/2023 update)',
-        url: 'https://www.brit-thoracic.org.uk',
-        organization: 'BTS/SIGN',
-      },
-    ],
-    tags: ['Respiratory', 'Emergency', 'BTS Guidelines', 'EMQ'],
-    author: 'Dr. Michael Chen FRCGP',
-    createdAt: '2026-08-18T14:20:00.000Z',
-    updatedAt: '2026-08-22T09:15:00.000Z',
-  },
-  {
-    id: 'q_003',
-    title: 'Target HbA1c in Type 2 Diabetes on Metformin Monotherapy',
-    type: 'short_answer',
-    clinicalStem:
-      'According to NICE NG28 guidelines, what is the standard target HbA1c level (in mmol/mol) for an adult with Type 2 Diabetes Mellitus whose diabetes is managed by lifestyle advice and Metformin monotherapy, without hypoglycaemia-inducing medication?',
-    acceptedShortAnswers: ['48', '48 mmol/mol', '48mmol/mol'],
-    isCaseSensitive: false,
-    options: [],
-    categoryId: 'cat_endo',
-    subtopic: 'Type 2 Diabetes & NICE NG28',
-    difficulty: 'easy',
-    examTarget: 'mrcgp_akt',
-    status: 'published',
-    points: 1,
-    negativePoints: 0,
-    explanation:
-      'NICE NG28 recommends a target HbA1c of 48 mmol/mol (6.5%) for patients managed by lifestyle and diet, or lifestyle combined with a single antidiabetic drug that does not cause hypoglycaemia (e.g. Metformin, SGLT2 inhibitor, DPP-4 inhibitor, or Pioglitazone). If treatment includes a drug associated with hypoglycaemia (e.g. Sulfonylurea), the target is 53 mmol/mol (7.0%).',
-    keyLearningPoints: [
-      'Standard target HbA1c on non-hypo monotherapy: 48 mmol/mol.',
-      'Target HbA1c when taking sulfonylureas or on dual therapy if initial target missed: 53 mmol/mol.',
-    ],
-    guidelineReferences: [
-      {
-        id: 'ref_4',
-        title: 'NICE NG28: Type 2 diabetes in adults: target HbA1c levels',
-        url: 'https://www.nice.org.uk/guidance/ng28/chapter/Recommendations#hba1c-targets',
-        organization: 'NICE',
-      },
-    ],
-    tags: ['Diabetes', 'HbA1c', 'NICE Guidelines'],
-    author: 'Dr. Sarah Jenkins MRCGP',
-    createdAt: '2026-08-22T11:00:00.000Z',
-    updatedAt: '2026-08-24T16:45:00.000Z',
-  },
 ];
+
+export async function fetchQuestionsFromApi(courseId: number = 1): Promise<Question[]> {
+  try {
+    const res = await fetch(`${API_BASE}/courses/${courseId}/question-bank`);
+    const json = await res.json();
+    if (res.ok && json.success && Array.isArray(json.data) && json.data.length > 0) {
+      return json.data.map((q: any) => normalizeApiQuestion(q));
+    }
+  } catch (err) {
+    console.warn('Backend API fetch failed, falling back to localStorage:', err);
+  }
+  return getQuestions();
+}
+
+function normalizeApiQuestion(q: any): Question {
+  return {
+    id: String(q.question_id || q.id),
+    title: q.title || q.question_text?.substring(0, 60) || `Question #${q.question_id}`,
+    type: (q.question_type || q.type || 'sba').toLowerCase(),
+    clinicalStem: q.question_text || q.clinicalStem || '',
+    options: (q.options || []).map((opt: any, idx: number) => ({
+      id: String(opt.option_id || opt.id || idx),
+      label: opt.label || String.fromCharCode(65 + idx),
+      text: opt.option_text || opt.text || '',
+      isCorrect: !!(opt.is_correct || opt.isCorrect),
+      explanation: opt.explanation || '',
+    })),
+    categoryId: q.category || 'cat_general',
+    subtopic: q.subtopic || 'General Practice',
+    difficulty: q.difficulty || 'medium',
+    examTarget: 'mrcgp_akt',
+    status: q.status === 'ACTIVE' || q.status === 'published' ? 'published' : 'draft',
+    points: q.marks || q.points || 1,
+    negativePoints: 0,
+    explanation: q.explanation || 'Refer to NICE Guidelines for management steps.',
+    keyLearningPoints: q.keyLearningPoints || ['Review clinical guidelines before prescribing.'],
+    guidelineReferences: q.guidelineReferences || [
+      { id: 'ref_default', title: 'NICE Clinical Guidelines', organization: 'NICE' }
+    ],
+    tags: q.tags || ['General Practice', 'MRCGP'],
+    author: 'Dr. Sarah Jenkins MRCGP',
+    createdAt: q.created_at || new Date().toISOString(),
+    updatedAt: q.updated_at || new Date().toISOString(),
+  };
+}
 
 export function getQuestions(): Question[] {
   if (typeof window === 'undefined') return INITIAL_SEED_QUESTIONS;
@@ -209,9 +149,48 @@ export function saveQuestions(questions: Question[]): void {
   }
 }
 
-export function getQuestionById(id: string): Question | undefined {
+export async function deleteQuestionApi(id: string): Promise<void> {
+  try {
+    const numId = Number(id);
+    if (!isNaN(numId)) {
+      await fetch(`${API_BASE}/question-bank/${numId}`, { method: 'DELETE' });
+    }
+  } catch (e) {
+    console.warn('Failed to delete question via API, updating local cache:', e);
+  }
+  deleteQuestion(id);
+}
+
+export function deleteQuestion(id: string): void {
   const questions = getQuestions();
-  return questions.find((q) => q.id === id);
+  const filtered = questions.filter((q) => q.id !== id);
+  saveQuestions(filtered);
+}
+
+export async function createQuestionApi(formData: QuestionFormData, courseId: number = 1): Promise<Question> {
+  try {
+    const res = await fetch(`${API_BASE}/courses/${courseId}/question-bank`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question_text: formData.clinicalStem || formData.title,
+        question_type: formData.type === 'sba' ? 'mcq' : formData.type,
+        marks: formData.points || 1,
+        created_by: 1,
+        options: formData.options.map((opt) => ({
+          option_text: opt.text,
+          is_correct: opt.isCorrect,
+        })),
+      }),
+    });
+    const json = await res.json();
+    if (res.ok && json.success && json.data) {
+      return normalizeApiQuestion(json.data);
+    }
+  } catch (err) {
+    console.warn('API question creation failed, saving to localStorage:', err);
+  }
+  return createQuestion(formData);
 }
 
 export function createQuestion(formData: QuestionFormData): Question {
@@ -227,57 +206,26 @@ export function createQuestion(formData: QuestionFormData): Question {
   return newQuestion;
 }
 
-export function updateQuestion(id: string, formData: QuestionFormData): Question {
-  const questions = getQuestions();
-  const index = questions.findIndex((q) => q.id === id);
-  if (index === -1) {
-    throw new Error(`Question with id ${id} not found.`);
-  }
-
-  const updatedQuestion: Question = {
-    ...questions[index],
-    ...formData,
-    id,
-    updatedAt: new Date().toISOString(),
-  };
-
-  questions[index] = updatedQuestion;
-  saveQuestions(questions);
-  return updatedQuestion;
-}
-
-export function deleteQuestion(id: string): void {
-  const questions = getQuestions();
-  const filtered = questions.filter((q) => q.id !== id);
-  saveQuestions(filtered);
-}
-
 export function filterQuestions(questions: Question[], filter: QuestionFilter): Question[] {
   return questions.filter((q) => {
-    // Search query match
     if (filter.searchQuery && filter.searchQuery.trim()) {
-      const qText = `${q.title} ${q.clinicalStem} ${q.tags.join(' ')} ${q.author}`.toLowerCase();
+      const qText = `${q.title} ${q.clinicalStem} ${q.tags?.join(' ')} ${q.author}`.toLowerCase();
       if (!qText.includes(filter.searchQuery.toLowerCase().trim())) {
         return false;
       }
     }
-    // Type match
     if (filter.type && filter.type !== 'all' && q.type !== filter.type) {
       return false;
     }
-    // Category match
     if (filter.categoryId && filter.categoryId !== 'all' && q.categoryId !== filter.categoryId) {
       return false;
     }
-    // Difficulty match
     if (filter.difficulty && filter.difficulty !== 'all' && q.difficulty !== filter.difficulty) {
       return false;
     }
-    // Status match
     if (filter.status && filter.status !== 'all' && q.status !== filter.status) {
       return false;
     }
-    // Exam target match
     if (filter.examTarget && filter.examTarget !== 'all' && q.examTarget !== filter.examTarget) {
       return false;
     }

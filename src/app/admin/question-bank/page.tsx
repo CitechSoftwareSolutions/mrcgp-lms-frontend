@@ -3,26 +3,34 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Question } from '@/lib/question-bank/types';
-import { deleteQuestion, getQuestions } from '@/lib/question-bank/api';
+import { fetchQuestionsFromApi, deleteQuestionApi } from '@/lib/question-bank/api';
 import { QuestionStats } from '@/components/question-bank/QuestionStats';
 import { QuestionTable } from '@/components/question-bank/QuestionTable';
-import { Plus, BookOpen, Layers, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Plus, BookOpen, RefreshCw } from 'lucide-react';
 
 export default function QuestionBankDashboardPage() {
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
 
-  const refreshQuestions = () => {
-    const data = getQuestions();
-    setQuestions(data);
+  const refreshQuestions = async () => {
+    setLoading(true);
+    try {
+      const data = await fetchQuestionsFromApi(1);
+      setQuestions(data);
+    } catch (e) {
+      console.error('Failed to load questions:', e);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     refreshQuestions();
   }, []);
 
-  const handleDelete = (id: string) => {
-    deleteQuestion(id);
-    refreshQuestions();
+  const handleDelete = async (id: string) => {
+    await deleteQuestionApi(id);
+    await refreshQuestions();
   };
 
   return (
@@ -33,18 +41,26 @@ export default function QuestionBankDashboardPage() {
           <div>
             <div className="flex items-center gap-2">
               <div className="p-2 bg-blue-600 text-white rounded-xl shadow-xs">
-                <BookOpen className="w-5 h-5" />
               </div>
               <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
-                MRCGP Question Bank Repository
+                Question Bank
               </h1>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Author, manage, and curate exam questions for MRCGP AKT & SCA candidates.
+              Author, manage, and curate exam questions.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              onClick={refreshQuestions}
+              disabled={loading}
+              className="flex items-center gap-2 px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 font-bold text-xs rounded-xl transition-all"
+              title="Refresh from Database"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              Refresh DB
+            </button>
             <Link
               href="/admin/question-bank/add"
               className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-500/20 transition-all"
