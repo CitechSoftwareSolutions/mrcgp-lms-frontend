@@ -18,7 +18,8 @@ import {
 
 const STUDENT_NAV_ITEMS = [
   { href: "/student/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/student/practice-questions", label: "Practice Questions", icon: BookOpen },
+  { href: "/student/learn", label: "Learn", icon: BookOpen },
+  { href: "/student/practice-questions", label: "Practice Questions", icon: GraduationCap },
   { href: "/student/quizzes", label: "Quizzes", icon: HelpCircle },
   { href: "/student/assessments", label: "Assessments", icon: Award },
   { href: "/student/my-learning", label: "My Learning", icon: GraduationCap },
