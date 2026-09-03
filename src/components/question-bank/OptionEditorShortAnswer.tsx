@@ -1,13 +1,16 @@
 'use client';
 
 import React from 'react';
-import { Plus, Trash2, Text, AlertCircle } from 'lucide-react';
+import { Plus, Trash2, Text, AlertCircle, Sparkles } from 'lucide-react';
+import { RichTextEditor } from '@/components/common/RichTextEditor';
 
 interface OptionEditorShortAnswerProps {
   acceptedShortAnswers: string[];
   setAcceptedShortAnswers: (answers: string[]) => void;
   isCaseSensitive?: boolean;
   setIsCaseSensitive: (val: boolean) => void;
+  guidanceHtml?: string;
+  setGuidanceHtml?: (val: string) => void;
   errors?: { [key: string]: string };
 }
 
@@ -16,6 +19,8 @@ export const OptionEditorShortAnswer: React.FC<OptionEditorShortAnswerProps> = (
   setAcceptedShortAnswers,
   isCaseSensitive = false,
   setIsCaseSensitive,
+  guidanceHtml = '',
+  setGuidanceHtml,
   errors = {},
 }) => {
   const handleAnswerChange = (index: number, val: string) => {
@@ -38,13 +43,13 @@ export const OptionEditorShortAnswer: React.FC<OptionEditorShortAnswerProps> = (
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            Short Answer / Keyword Matching Builder
+            Short Answer & Essay Authoring
             <span className="text-xs px-2 py-0.5 bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 font-semibold rounded-md border border-amber-200 dark:border-amber-800">
               Free Text Response
             </span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Specify accepted keyword variations for auto-grading (e.g. drug names, dosages, numerical values).
+            Specify accepted keyword variations for auto-grading or compose rich model guidance for long-form answers.
           </p>
         </div>
       </div>
@@ -82,17 +87,33 @@ export const OptionEditorShortAnswer: React.FC<OptionEditorShortAnswerProps> = (
         </button>
       </div>
 
+      {/* Rich Expected Answer / Rubric Guidance */}
+      {setGuidanceHtml && (
+        <div className="space-y-2">
+          <label className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+            Model Answer & Scoring Rubric (Rich Text)
+          </label>
+          <RichTextEditor
+            value={guidanceHtml}
+            onChange={setGuidanceHtml}
+            placeholder="Type comprehensive model answer guidance, bulleted clinical criteria, or scoring rubric..."
+            minHeight="140px"
+          />
+        </div>
+      )}
+
       {/* Accepted Answer Variations List */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <label className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
-            Accepted Answer Variations ({acceptedShortAnswers.length})
+            Accepted Keyword Variations ({acceptedShortAnswers.length})
           </label>
 
           <button
             type="button"
             onClick={handleAddAnswer}
-            className="flex items-center gap-1 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 rounded-lg border border-amber-200 dark:border-amber-800"
+            className="flex items-center gap-1 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 rounded-lg border border-amber-200 dark:border-amber-800 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" /> Add Accepted Variation
           </button>
@@ -109,7 +130,7 @@ export const OptionEditorShortAnswer: React.FC<OptionEditorShortAnswerProps> = (
                   type="text"
                   value={ans}
                   onChange={(e) => handleAnswerChange(idx, e.target.value)}
-                  placeholder={`Accepted answer #${idx + 1} (e.g. 48 mmol/mol)...`}
+                  placeholder={`Accepted keyword/phrase #${idx + 1} (e.g. 48 mmol/mol, Metformin)...`}
                   className="w-full pl-9 pr-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
                 />
               </div>
@@ -118,7 +139,7 @@ export const OptionEditorShortAnswer: React.FC<OptionEditorShortAnswerProps> = (
                 <button
                   type="button"
                   onClick={() => handleRemoveAnswer(idx)}
-                  className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
+                  className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

@@ -18,7 +18,9 @@ import {
   Loader2,
   AlertTriangle,
   HeartPulse,
+  Lock,
 } from "lucide-react";
+import { ProtectedText } from "@/components/common/ProtectedText";
 
 export default function TakeQuizPage({ params }: { params: Promise<{ quizId: string }> }) {
   const resolvedParams = use(params);
@@ -31,6 +33,8 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
 
   // User answers map: { [question_id]: selected_option_id }
   const [selectedAnswers, setSelectedAnswers] = useState<{ [qId: number]: number }>({});
+  // Text answers map for essay / short_answer: { [question_id]: answer_text }
+  const [textAnswers, setTextAnswers] = useState<{ [qId: number]: string }>({});
   // Marked for review map: { [question_id]: boolean }
   const [markedQuestions, setMarkedQuestions] = useState<{ [qId: number]: boolean }>({});
 
@@ -145,18 +149,27 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
           </h1>
         </div>
 
-        {/* Live Timer Badge */}
-        <div
-          className={`flex items-center gap-2 rounded-full px-4 py-1.5 border transition-all ${
-            isLowTime
-              ? "bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-600 font-bold animate-pulse"
-              : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
-          }`}
-        >
-          <Clock className={`w-4 h-4 ${isLowTime ? "text-rose-600" : "text-emerald-600"}`} />
-          <span className="text-xs font-bold tracking-wide tabular-nums">
-            {formatTime(secondsRemaining)} remaining
-          </span>
+        {/* Mode & Live Timer Badges */}
+        <div className="flex items-center gap-2">
+          {attempt.delivery_mode === "sequential" && (
+            <div className="hidden sm:flex items-center gap-1.5 rounded-full px-3 py-1 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 text-xs font-bold">
+              <Lock className="w-3.5 h-3.5" />
+              <span>Sequential Mode</span>
+            </div>
+          )}
+
+          <div
+            className={`flex items-center gap-2 rounded-full px-4 py-1.5 border transition-all ${
+              isLowTime
+                ? "bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-600 font-bold animate-pulse"
+                : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+            }`}
+          >
+            <Clock className={`w-4 h-4 ${isLowTime ? "text-rose-600" : "text-emerald-600"}`} />
+            <span className="text-xs font-bold tracking-wide tabular-nums">
+              {formatTime(secondsRemaining)} remaining
+            </span>
+          </div>
         </div>
       </header>
 
@@ -198,12 +211,12 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
           {/* Question Canvas Card */}
           {currentQ && (
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 lg:p-8 shadow-xs flex-1 flex flex-col justify-between">
-              {/* Question Text */}
-              <div className="mb-8">
+              {/* Question Text with Anti-Copy Protection */}
+              <ProtectedText as="div" className="mb-8">
                 <p className="text-base md:text-lg font-medium text-slate-900 dark:text-slate-100 leading-relaxed">
                   {currentQ.question_text}
                 </p>
-              </div>
+              </ProtectedText>
 
               {/* Options List */}
               <div className="space-y-3">
@@ -228,7 +241,7 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
                         onChange={() => {}}
                         className="w-4 h-4 text-emerald-600 border-slate-300 focus:ring-emerald-500 cursor-pointer mt-1"
                       />
-                      <div className="flex-1">
+                      <ProtectedText as="div" className="flex-1">
                         <span
                           className={`text-xs font-bold mr-2 ${
                             isSelected ? "text-emerald-700 dark:text-emerald-300" : "text-slate-500"
@@ -245,23 +258,58 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
                         >
                           {opt.option_text}
                         </span>
-                      </div>
+                      </ProtectedText>
                     </label>
                   );
                 })}
               </div>
 
+              {/* Long Answer / Essay Text Area */}
+              {(currentQ.question_type === 'essay' || currentQ.question_type === 'ESSAY' ||
+                currentQ.question_type === 'short_answer' || currentQ.question_type === 'SHORT_ANSWER') &&
+                (!currentQ.options || currentQ.options.length === 0) && (
+                <div className="mt-6 space-y-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    {(currentQ.question_type === 'essay' || currentQ.question_type === 'ESSAY')
+                      ? 'Write Your Long Answer Response:'
+                      : 'Type Your Short Answer:'}
+                  </label>
+                  <textarea
+                    value={textAnswers[currentQ.question_id] || ''}
+                    onChange={(e) => {
+                      setTextAnswers((prev) => ({ ...prev, [currentQ.question_id]: e.target.value }));
+                    }}
+                    placeholder={
+                      (currentQ.question_type === 'essay' || currentQ.question_type === 'ESSAY')
+                        ? 'Write a structured clinical response covering differential diagnosis, investigations, management plan, and safety-netting...'
+                        : 'Enter your answer...'
+                    }
+                    rows={(currentQ.question_type === 'essay' || currentQ.question_type === 'ESSAY') ? 10 : 3}
+                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-900 dark:text-slate-100 leading-relaxed resize-y"
+                  />
+                  <p className="text-[11px] text-slate-400">
+                    {(textAnswers[currentQ.question_id] || '').trim().length} characters written
+                  </p>
+                </div>
+              )}
+
               {/* Navigation Controls */}
               <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <button
-                  type="button"
-                  disabled={currentIndex === 0}
-                  onClick={() => setCurrentIndex((prev) => Math.max(prev - 1, 0))}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  Previous
-                </button>
+                {attempt.delivery_mode !== "sequential" ? (
+                  <button
+                    type="button"
+                    disabled={currentIndex === 0}
+                    onClick={() => setCurrentIndex((prev) => Math.max(prev - 1, 0))}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    Previous
+                  </button>
+                ) : (
+                  <div className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                    <Lock className="w-3.5 h-3.5" /> No back navigation in sequential delivery mode
+                  </div>
+                )}
 
                 <button
                   type="button"
@@ -311,12 +359,17 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
                 const isAnswered = !!selectedAnswers[q.question_id];
                 const isMarked = !!markedQuestions[q.question_id];
 
+                const isPastInSequential = attempt.delivery_mode === "sequential" && idx < currentIndex;
+
                 return (
                   <button
                     key={q.question_id}
                     type="button"
+                    disabled={isPastInSequential}
                     onClick={() => setCurrentIndex(idx)}
-                    className={`h-10 rounded-xl text-xs font-bold transition-all cursor-pointer relative ${
+                    className={`h-10 rounded-xl text-xs font-bold transition-all relative ${
+                      isPastInSequential ? "opacity-40 cursor-not-allowed" : "cursor-pointer"
+                    } ${
                       isCurrent
                         ? "border-2 border-emerald-600 bg-white dark:bg-slate-900 text-emerald-600 shadow-sm ring-2 ring-emerald-500/20"
                         : isMarked

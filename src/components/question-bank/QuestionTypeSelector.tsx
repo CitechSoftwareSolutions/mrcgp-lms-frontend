@@ -3,7 +3,7 @@
 import React from 'react';
 import { QuestionType } from '@/lib/question-bank/types';
 import { QUESTION_TYPES } from '@/lib/question-bank/constants';
-import { CheckCircle2, ListFilter, Text, ListChecks, ToggleLeft } from 'lucide-react';
+import { CheckCircle2, ListFilter, Text, ListChecks, ToggleLeft, FileText } from 'lucide-react';
 
 interface QuestionTypeSelectorProps {
   selectedType: QuestionType;
@@ -20,6 +20,8 @@ export const QuestionTypeSelector: React.FC<QuestionTypeSelectorProps> = ({
         return <CheckCircle2 className="w-5 h-5" />;
       case 'ListFilter':
         return <ListFilter className="w-5 h-5" />;
+      case 'FileText':
+        return <FileText className="w-5 h-5" />;
       case 'Text':
         return <Text className="w-5 h-5" />;
       case 'ListChecks':

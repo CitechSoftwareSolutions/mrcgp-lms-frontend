@@ -68,6 +68,12 @@ export default function QuestionBankDashboardPage() {
               <Plus className="w-4 h-4" />
               Add New Question
             </Link>
+            <Link
+              href="/admin/question-bank/bulk-upload"
+              className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-all"
+            >
+              Bulk Upload
+            </Link>
           </div>
         </div>
       </div>

@@ -16,9 +16,11 @@ export type CreateQuestionPayload = {
 
 export class ApiError extends Error {
   errors?: { field: string; message: string }[];
-  constructor(message: string, errors?: { field: string; message: string }[]) {
+  data?: any;
+  constructor(message: string, errors?: { field: string; message: string }[], data?: any) {
     super(message);
     this.errors = errors;
+    this.data = data;
   }
 }
 

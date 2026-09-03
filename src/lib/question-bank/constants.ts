@@ -126,6 +126,14 @@ export const QUESTION_TYPES = [
     icon: 'ListFilter',
   },
   {
+    id: 'essay',
+    name: 'Long Answer / Clinical Essay',
+    shortName: 'Essay / Long Ans',
+    description: 'Extended open-ended clinical scenario, comprehensive management plan, or case discussion.',
+    badgeColor: 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 border-teal-200 dark:border-teal-800',
+    icon: 'FileText',
+  },
+  {
     id: 'short_answer',
     name: 'Short Answer / Fill in Blank',
     shortName: 'Short Ans',

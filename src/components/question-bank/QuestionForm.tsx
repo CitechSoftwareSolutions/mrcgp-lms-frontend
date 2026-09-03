@@ -10,6 +10,7 @@ import { ClinicalStemEditor } from './ClinicalStemEditor';
 import { OptionEditorSBA } from './OptionEditorSBA';
 import { OptionEditorEMQ } from './OptionEditorEMQ';
 import { OptionEditorShortAnswer } from './OptionEditorShortAnswer';
+import { OptionEditorEssay } from './OptionEditorEssay';
 import { ExplanationEditor } from './ExplanationEditor';
 import { MetadataEditor } from './MetadataEditor';
 import { QuestionPreview } from './QuestionPreview';
@@ -215,6 +216,17 @@ export const QuestionForm: React.FC<QuestionFormProps> = ({
                 setOptions={(options) => setFormData({ ...formData, options })}
                 emqScenarios={formData.emqScenarios || []}
                 setEmqScenarios={(emqScenarios) => setFormData({ ...formData, emqScenarios })}
+                errors={errors}
+              />
+            )}
+
+            {formData.type === 'essay' && (
+              <OptionEditorEssay
+                modelAnswer={formData.options[0]?.text || ''}
+                setModelAnswer={(val) => {
+                  const newOpts = [{ id: 'opt_1', label: 'Model Answer', text: val, isCorrect: true }];
+                  setFormData({ ...formData, options: newOpts });
+                }}
                 errors={errors}
               />
             )}

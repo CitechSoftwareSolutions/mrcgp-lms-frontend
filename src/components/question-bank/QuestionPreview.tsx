@@ -24,6 +24,7 @@ export const QuestionPreview: React.FC<QuestionPreviewProps> = ({ formData }) =>
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [emqAnswers, setEmqAnswers] = useState<{ [scenarioId: string]: string }>({});
   const [shortAnswerInput, setShortAnswerInput] = useState('');
+  const [essayInput, setEssayInput] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   const categoryObj = CATEGORIES.find((c) => c.id === formData.categoryId);
@@ -34,6 +35,7 @@ export const QuestionPreview: React.FC<QuestionPreviewProps> = ({ formData }) =>
     setSelectedOptionId(null);
     setEmqAnswers({});
     setShortAnswerInput('');
+    setEssayInput('');
     setIsSubmitted(false);
   };
 
@@ -64,6 +66,9 @@ export const QuestionPreview: React.FC<QuestionPreviewProps> = ({ formData }) =>
       } else {
         isCorrect = validAnswers.some((a) => a.toLowerCase() === userText.toLowerCase());
       }
+    } else if (formData.type === 'essay') {
+      // Essay answers are always "submitted" for manual review — show model answer comparison
+      isCorrect = essayInput.trim().length >= 20;
     }
 
     return (
@@ -361,6 +366,35 @@ export const QuestionPreview: React.FC<QuestionPreviewProps> = ({ formData }) =>
                 placeholder="Enter answer (e.g. 48 mmol/mol)..."
                 className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-900 dark:text-slate-100"
               />
+            </div>
+          )}
+
+          {/* Long Answer / Clinical Essay Format */}
+          {formData.type === 'essay' && (
+            <div className="space-y-3">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                Write Your Long Answer Response:
+              </label>
+              <textarea
+                disabled={isSubmitted}
+                value={essayInput}
+                onChange={(e) => setEssayInput(e.target.value)}
+                placeholder="Write a structured clinical essay response covering differential diagnosis, investigations, initial management, and safety-netting..."
+                rows={8}
+                className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-900 dark:text-slate-100 leading-relaxed resize-y min-h-[180px]"
+              />
+              <p className="text-[11px] text-slate-400">
+                {essayInput.trim().length} characters written
+              </p>
+              {isSubmitted && (
+                <div className="p-4 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 rounded-xl space-y-2">
+                  <h4 className="text-xs font-bold text-teal-800 dark:text-teal-200">Gold-Standard Model Answer:</h4>
+                  <div
+                    className="text-sm text-teal-900 dark:text-teal-100 leading-relaxed prose dark:prose-invert max-w-none"
+                    dangerouslySetInnerHTML={{ __html: formData.options[0]?.text || 'No model answer provided.' }}
+                  />
+                </div>
+              )}
             </div>
           )}
 

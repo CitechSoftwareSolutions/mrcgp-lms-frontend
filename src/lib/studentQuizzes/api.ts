@@ -7,6 +7,8 @@ export type StudentQuizItem = {
   batch_name: string;
   module_name: string;
   category: "modular" | "final";
+  is_eligible?: boolean;
+  delivery_mode?: "free_navigation" | "sequential" | string;
   questions_count: number;
   duration_mins: number;
   total_marks: number;
@@ -47,6 +49,7 @@ export type QuizAttemptData = {
   title: string;
   duration_mins: number;
   total_marks: number;
+  delivery_mode?: "free_navigation" | "sequential" | string;
   started_at: string;
   end_at: string;
   status?: string;

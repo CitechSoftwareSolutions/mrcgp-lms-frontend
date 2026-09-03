@@ -14,15 +14,18 @@ import {
   Menu,
   X,
   Sparkles,
+  Layers,
+  BarChart3,
 } from "lucide-react";
 
 const STUDENT_NAV_ITEMS = [
   { href: "/student/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/student/learn", label: "Learn", icon: BookOpen },
   { href: "/student/practice-questions", label: "Practice Questions", icon: GraduationCap },
+  { href: "/student/mock-exams", label: "Mock Exams", icon: Layers },
   { href: "/student/quizzes", label: "Quizzes", icon: HelpCircle },
+  { href: "/student/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/student/assessments", label: "Assessments", icon: Award },
-  { href: "/student/my-learning", label: "My Learning", icon: GraduationCap },
 ];
 
 export const StudentSidebar: React.FC = () => {

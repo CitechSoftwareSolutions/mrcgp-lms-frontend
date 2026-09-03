@@ -16,6 +16,7 @@ import {
   Sparkles,
   ArrowRight,
   Info,
+  Lock,
 } from "lucide-react";
 
 export default function StudentQuizzesPage() {
@@ -204,7 +205,23 @@ export default function StudentQuizzesPage() {
 
                 {/* Right Action */}
                 <div className="flex flex-col md:items-end gap-2 shrink-0 mt-2 md:mt-0">
-                  {isOngoing ? (
+                  {quiz.is_eligible === false ? (
+                    <div className="text-right max-w-xs">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-3 py-1 rounded-full mb-1">
+                        <Lock className="w-3.5 h-3.5" /> Final Exam Locked
+                      </span>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                        Score above cutoff on your Final Mock Exam to unlock.
+                      </p>
+                      <button
+                        type="button"
+                        disabled
+                        className="mt-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 px-5 py-2 rounded-xl font-bold text-xs cursor-not-allowed opacity-60 w-full"
+                      >
+                        Locked
+                      </button>
+                    </div>
+                  ) : isOngoing ? (
                     <button
                       type="button"
                       disabled={startingQuizId === quiz.quiz_id}

@@ -1,4 +1,4 @@
-export type QuestionType = 'sba' | 'emq' | 'mcq' | 'short_answer' | 'true_false';
+export type QuestionType = 'sba' | 'emq' | 'mcq' | 'short_answer' | 'essay' | 'true_false';
 
 export type DifficultyLevel = 'easy' | 'medium' | 'hard' | 'expert';
 

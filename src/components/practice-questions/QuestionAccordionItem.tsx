@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import { ChevronDown, Loader2, CheckCircle2, FileText } from "lucide-react";
 import { PracticeQuestion, checkPracticeQuestion, CheckAnswerResult } from "@/lib/api";
 import FeedbackBox from "./FeedbackBox";
+import { ProtectedText } from "@/components/common/ProtectedText";
+import { RichTextEditor } from "@/components/common/RichTextEditor";
 
 interface QuestionAccordionItemProps {
   question: PracticeQuestion;
@@ -165,13 +167,15 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
               {qTypeLower.replace("_", " ")}
             </span>
           </div>
-          <p
-            className={`text-sm font-semibold text-on-surface leading-snug ${
-              !isExpanded ? "line-clamp-2" : ""
-            }`}
-          >
-            {question.question_text}
-          </p>
+          <ProtectedText as="div">
+            <p
+              className={`text-sm font-semibold text-on-surface leading-snug ${
+                !isExpanded ? "line-clamp-2" : ""
+              }`}
+            >
+              {question.question_text}
+            </p>
+          </ProtectedText>
         </div>
 
         <div className="shrink-0 flex items-center gap-2">
@@ -197,11 +201,11 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
           className="p-lg pt-2 border-t border-outline-variant/60 space-y-md animate-in fade-in duration-200"
         >
           {/* Full Question Text */}
-          <div className="bg-surface-variant/50 p-4 rounded-xl border border-outline-variant/40">
+          <ProtectedText as="div" className="bg-surface-variant/50 p-4 rounded-xl border border-outline-variant/40">
             <p className="text-sm font-medium text-on-surface leading-relaxed whitespace-pre-line font-body-md">
               {question.question_text}
             </p>
-          </div>
+          </ProtectedText>
 
           {/* Options List for MCQ / SBA / EMQ / TRUE_FALSE */}
           {isOptionType && (
@@ -261,14 +265,14 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
                     >
                       {letter}
                     </span>
-                    <div className="flex-1 text-sm font-bold text-on-surface leading-snug">
+                    <ProtectedText as="div" className="flex-1 text-sm font-bold text-on-surface leading-snug">
                       {opt.option_text}
                       {isCorrectOption && (
                         <span className="ml-2 inline-flex items-center text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-md">
                           Correct Answer
                         </span>
                       )}
-                    </div>
+                    </ProtectedText>
                   </label>
                 );
               })}
@@ -281,12 +285,11 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
                 <FileText className="w-4 h-4 text-primary" /> Your Answer / Key Findings
               </label>
-              <textarea
-                rows={3}
+              <RichTextEditor
                 value={userAnswerText}
-                onChange={(e) => setUserAnswerText(e.target.value)}
-                placeholder="Type your short answer, numerical value, or clinical key phrases here..."
-                className="w-full bg-surface border border-outline-variant rounded-xl p-3.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-y"
+                onChange={setUserAnswerText}
+                placeholder="Type your short answer, clinical findings, numerical values, or diagnostic plan..."
+                minHeight="100px"
               />
             </div>
           )}
