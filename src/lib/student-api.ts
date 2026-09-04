@@ -82,14 +82,71 @@ export async function fetchStudents(params: FetchStudentsParams = {}) {
   };
 }
 
-export async function createStudent(payload: {
+export interface CourseWithBatches {
+  courseId: number;
+  courseName: string;
+  description?: string | null;
+  price: string | number;
+  durationWeeks: number;
+  status: string;
+  batches?: Array<{
+    batchId: number;
+    courseId: number;
+    batchName: string;
+    startDate?: string | null;
+    endDate?: string | null;
+    capacity: number;
+    accessStatus: "OPEN" | "CLOSED";
+    status: "ACTIVE" | "INACTIVE" | "COMPLETED";
+  }>;
+}
+
+export interface CreateStudentPayload {
   fullName: string;
   email: string;
   password?: string;
+  studentCode?: string;
   phone?: string;
   dob?: string;
   address?: string;
-}) {
+  country?: string;
+  courseId?: number | string;
+  batchId?: number | string;
+  enrollmentType?: "INDIVIDUAL" | "BATCH";
+  startDate?: string;
+  endDate?: string;
+  paymentPlan?: {
+    type: "FULL" | "INSTALLMENTS";
+    deadline?: string;
+    applyScope?: "INDIVIDUAL" | "BATCH";
+    installments?: Array<{
+      id?: string;
+      installmentNo: number;
+      amount: number | string;
+      dueDate: string;
+      periodLabel?: string;
+    }>;
+  };
+}
+
+export async function fetchCoursesAndBatches(): Promise<CourseWithBatches[]> {
+  const token = authStorage.getAccessToken();
+  const res = await fetch(`${API_BASE}/courses`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  const json = await res.json();
+  if (!res.ok || json.success === false) {
+    throw new Error(json.message || "Failed to fetch available courses");
+  }
+
+  return (json.data || []) as CourseWithBatches[];
+}
+
+export async function createStudent(payload: CreateStudentPayload) {
   const token = authStorage.getAccessToken();
   const res = await fetch(`${API_BASE}/students/register`, {
     method: "POST",

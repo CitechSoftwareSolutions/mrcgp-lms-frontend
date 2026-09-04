@@ -48,7 +48,6 @@ export default function AdminStudentsListPage() {
   const [statusFilter, setStatusFilter] = useState("");
 
   // Modals
-  const [addModalOpen, setAddModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [viewModalOpen, setViewModalOpen] = useState(false);
@@ -56,14 +55,6 @@ export default function AdminStudentsListPage() {
   const [selectedStudent, setSelectedStudent] = useState<StudentRecord | null>(null);
 
   // Form states
-  const [addFormData, setAddFormData] = useState({
-    fullName: "",
-    email: "",
-    password: "",
-    phone: "",
-    dob: "",
-    address: "",
-  });
 
   const [editFormData, setEditFormData] = useState({
     fullName: "",
@@ -209,13 +200,13 @@ export default function AdminStudentsListPage() {
         </div>
 
         <div>
-          <button
-            onClick={() => setAddModalOpen(true)}
+          <Link
+            href="/admin/students/new"
             className="px-4 py-2 bg-[#006c49] hover:bg-[#00563a] text-white rounded-xl text-xs font-bold transition-all shadow-sm hover:shadow flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Add Student</span>
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -432,138 +423,6 @@ export default function AdminStudentsListPage() {
           </div>
         </div>
       </div>
-
-      {/* ========================================================= */}
-      {/* ADD STUDENT MODAL (UI Present) */}
-      {/* ========================================================= */}
-      {addModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-              <h3 className="text-sm font-bold text-slate-900">Add New Student</h3>
-              <button
-                onClick={() => setAddModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                try {
-                  setActionLoading(true);
-                  await createStudent(addFormData);
-                  showToast("success", "Student registered successfully!");
-                  setAddModalOpen(false);
-                  setAddFormData({
-                    fullName: "",
-                    email: "",
-                    password: "",
-                    phone: "",
-                    dob: "",
-                    address: "",
-                  });
-                  loadStudents();
-                } catch (err: any) {
-                  showToast("error", err.message || "Failed to register student");
-                } finally {
-                  setActionLoading(false);
-                }
-              }}
-              className="p-6 space-y-3.5 text-xs"
-            >
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Full Name</label>
-                <input
-                  type="text"
-                  placeholder="Alexander Wright"
-                  className="w-full bg-[#FAFDFB] border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
-                  value={addFormData.fullName}
-                  onChange={(e) => setAddFormData({ ...addFormData, fullName: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Email</label>
-                  <input
-                    type="email"
-                    placeholder="alex.wright@email.com"
-                    className="w-full bg-[#FAFDFB] border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
-                    value={addFormData.email}
-                    onChange={(e) => setAddFormData({ ...addFormData, email: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Password</label>
-                  <input
-                    type="password"
-                    placeholder="Min. 8 characters"
-                    className="w-full bg-[#FAFDFB] border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
-                    value={addFormData.password}
-                    onChange={(e) => setAddFormData({ ...addFormData, password: e.target.value })}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Phone</label>
-                  <input
-                    type="tel"
-                    placeholder="+44 7700 900123"
-                    className="w-full bg-[#FAFDFB] border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
-                    value={addFormData.phone}
-                    onChange={(e) => setAddFormData({ ...addFormData, phone: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Date of Birth</label>
-                  <input
-                    type="date"
-                    className="w-full bg-[#FAFDFB] border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
-                    value={addFormData.dob}
-                    onChange={(e) => setAddFormData({ ...addFormData, dob: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Address</label>
-                <input
-                  type="text"
-                  placeholder="123 High Street, London"
-                  className="w-full bg-[#FAFDFB] border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
-                  value={addFormData.address}
-                  onChange={(e) => setAddFormData({ ...addFormData, address: e.target.value })}
-                />
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAddModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-4 py-2 rounded-xl bg-[#006c49] hover:bg-[#00563a] text-white font-bold cursor-pointer disabled:opacity-50"
-                >
-                  {actionLoading ? "Saving..." : "Create Student"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* ========================================================= */}
       {/* EDIT STUDENT MODAL */}
