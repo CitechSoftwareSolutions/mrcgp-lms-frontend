@@ -49,7 +49,7 @@ export const OptionEditorEssay: React.FC<OptionEditorEssayProps> = ({
         </div>
 
         <RichTextEditor
-          content={modelAnswer || ''}
+          value={modelAnswer || ''}
           onChange={setModelAnswer}
           placeholder="Type the ideal clinical model answer, bullet points, investigations, and patient safety criteria..."
           minHeight="220px"
