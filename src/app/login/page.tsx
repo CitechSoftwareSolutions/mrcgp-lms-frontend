@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { loginUser } from "@/lib/auth-api";
+import { useAuth } from "@/context/AuthContext";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { login, isAuthenticated, role, isLoading: authLoading } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -14,6 +14,17 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  // Auto-redirect if already logged in
+  useEffect(() => {
+    if (!authLoading && isAuthenticated && role) {
+      if (role === "ADMIN") {
+        router.push("/admin/courses");
+      } else {
+        router.push("/student/learn");
+      }
+    }
+  }, [isAuthenticated, role, authLoading, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,14 +42,8 @@ export default function LoginPage() {
 
     try {
       setLoading(true);
-      const data = await loginUser({ email: email.trim(), password });
-
-      // Redirect based on role
-      if (data.user.role === "STUDENT") {
-        router.push("/student/learn");
-      } else {
-        router.push("/admin/students");
-      }
+      await login({ email: email.trim(), password });
+      // Redirection is handled inside login() based on user.role
     } catch (err: any) {
       if (err.errors) {
         setFieldErrors(err.errors);
