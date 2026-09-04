@@ -1,0 +1,119 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  GraduationCap,
+  Users,
+  Video,
+  HelpCircle,
+  CheckSquare,
+  UserCheck,
+  Settings,
+  Menu,
+  X,
+  Cross,
+} from "lucide-react";
+
+const ADMIN_NAV_ITEMS = [
+  { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/admin/courses", label: "Courses", icon: GraduationCap },
+  { href: "/admin/batches", label: "Batches", icon: Users },
+  { href: "/admin/recordings", label: "Recordings", icon: Video },
+  { href: "/admin/question-bank", label: "Question Bank", icon: HelpCircle },
+  { href: "/admin/quizzes", label: "Quizzes", icon: CheckSquare },
+  { href: "/admin/students", label: "Students", icon: UserCheck },
+  { href: "/admin/settings", label: "Settings", icon: Settings },
+];
+
+export const AdminSidebar: React.FC = () => {
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <>
+      {/* Mobile Hamburger Toggle Button */}
+      <div className="lg:hidden fixed top-4 left-4 z-50">
+        <button
+          type="button"
+          onClick={() => setMobileOpen(!mobileOpen)}
+          className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white shadow-md"
+          aria-label="Toggle Admin Sidebar"
+        >
+          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+      </div>
+
+      {/* Backdrop for mobile view */}
+      {mobileOpen && (
+        <div
+          className="lg:hidden fixed inset-0 bg-black/40 backdrop-blur-xs z-40"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      {/* Admin Sidebar Navigation */}
+      <aside
+        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+          mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
+        }`}
+      >
+        <div className="p-5 space-y-6">
+          {/* Admin Portal Branding */}
+          <Link
+            href="/admin/question-bank"
+            className="flex items-center gap-3 px-2 pt-2"
+            onClick={() => setMobileOpen(false)}
+          >
+            <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-md shadow-emerald-600/20">
+              <Cross className="w-5 h-5 rotate-45" />
+            </div>
+            <div>
+              <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white block leading-snug">
+                MedLMS Admin
+              </span>
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+                Clinical Portal
+              </span>
+            </div>
+          </Link>
+
+          {/* Sidebar Nav Links */}
+          <nav aria-label="Admin Navigation" className="space-y-1">
+            {ADMIN_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                    isActive
+                      ? "bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 border border-slate-200 dark:border-slate-700 shadow-xs"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${isActive ? "text-emerald-600 dark:text-emerald-400" : ""}`} />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Footer info */}
+        <div className="p-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs text-slate-500 dark:text-slate-400">
+            <p className="font-bold text-slate-900 dark:text-white">MRCGP LMS Platform</p>
+            <p className="mt-0.5 text-[11px]">Admin Control Suite</p>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+};
+
+export default AdminSidebar;
