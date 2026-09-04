@@ -1,5 +1,5 @@
 import React from "react";
-import { BatchStatus, AccessStatus } from "../../types/batch.types";
+import { BatchStatus, AccessStatus, BatchType } from "../../types/batch.types";
 
 export interface BadgeProps {
   children: React.ReactNode;
@@ -19,7 +19,7 @@ export function Badge({
   const variantStyles = {
     success: "bg-emerald-50 text-emerald-700 border-emerald-200/80 font-medium",
     warning: "bg-amber-50 text-amber-800 border-amber-200/80 font-medium",
-    neutral: "bg-slate-100 text-slate-700 border-slate-200/90 font-medium",
+    neutral: "bg-slate-100 text-slate-600 border-slate-200/90 font-medium",
     info: "bg-sky-50 text-sky-700 border-sky-200/80 font-medium",
     danger: "bg-rose-50 text-rose-700 border-rose-200/80 font-medium",
     purple: "bg-purple-50 text-purple-700 border-purple-200/80 font-medium",
@@ -92,6 +92,29 @@ export function AccessStatusBadge({ status }: { status: AccessStatus }) {
       return (
         <Badge variant="neutral" size="sm">
           {status}
+        </Badge>
+      );
+  }
+}
+
+export function BatchTypeBadge({ batchType }: { batchType: BatchType | null | undefined }) {
+  switch (batchType) {
+    case "CORE_THEORY":
+      return (
+        <Badge variant="purple" size="sm">
+          Core Theory
+        </Badge>
+      );
+    case "RAPID_REVISION":
+      return (
+        <Badge variant="info" size="sm">
+          Rapid Revision
+        </Badge>
+      );
+    default:
+      return (
+        <Badge variant="neutral" size="sm">
+          Unclassified
         </Badge>
       );
   }

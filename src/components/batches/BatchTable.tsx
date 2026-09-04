@@ -1,7 +1,8 @@
 import React from "react";
 import { Batch } from "../../types/batch.types";
-import { BatchStatusBadge, AccessStatusBadge } from "../ui/Badge";
+import { BatchStatusBadge, AccessStatusBadge, BatchTypeBadge } from "../ui/Badge";
 import { Button } from "../ui/Button";
+import { formatBatchTimeline } from "../../utils/date";
 import {
   UserPlusIcon,
   EyeIcon,
@@ -31,20 +32,6 @@ export function BatchTable({
   onCreateClick,
   isFiltering,
 }: BatchTableProps) {
-  function formatDate(dateString: string | null | undefined) {
-    if (!dateString) return "TBD";
-    try {
-      const d = new Date(dateString);
-      return d.toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-    } catch {
-      return "TBD";
-    }
-  }
-
   if (isLoading) {
     return (
       <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
@@ -111,12 +98,15 @@ export function BatchTable({
                   className="hover:bg-slate-50/70 transition-colors group cursor-pointer"
                   onClick={() => onViewDetails(batch)}
                 >
-                  {/* Batch Name & Course */}
+                  {/* Batch Name, Type & Course */}
                   <td className="py-3.5 px-4">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="font-semibold text-slate-900 group-hover:text-emerald-800 transition-colors text-sm">
-                        {batch.batchName}
-                      </span>
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-slate-900 group-hover:text-emerald-800 transition-colors text-sm">
+                          {batch.batchName}
+                        </span>
+                        <BatchTypeBadge batchType={batch.batchType} />
+                      </div>
                       <span className="text-xs text-slate-500 flex items-center gap-1.5 line-clamp-1">
                         <BookOpenIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         {batch.course?.courseName || `Course #${batch.courseId}`}
@@ -128,9 +118,7 @@ export function BatchTable({
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-1.5 text-slate-600 text-xs">
                       <CalendarIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>
-                        {formatDate(batch.startDate)} &mdash; {formatDate(batch.endDate)}
-                      </span>
+                      <span>{formatBatchTimeline(batch.startDate, batch.endDate)}</span>
                     </div>
                   </td>
 

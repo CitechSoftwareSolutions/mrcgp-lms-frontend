@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { BatchFilters, CourseSummary, BatchStatus, AccessStatus } from "../../types/batch.types";
+import { BatchFilters, CourseSummary, BatchStatus, AccessStatus, BatchType } from "../../types/batch.types";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
@@ -23,6 +23,7 @@ export function BatchToolbar({
   const hasActiveFilters = Boolean(
     filters.search ||
       filters.courseId ||
+      filters.batchType ||
       filters.status ||
       filters.accessStatus ||
       filters.minCapacity ||
@@ -117,7 +118,21 @@ export function BatchToolbar({
 
       {/* Advanced Filter Drawer Section */}
       {showAdvanced && (
-        <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/70 p-3 rounded-lg">
+        <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50/70 p-3 rounded-lg">
+          <div>
+            <Select
+              label="Batch Type"
+              value={filters.batchType || ""}
+              onChange={(e) =>
+                onFilterChange({ ...filters, batchType: (e.target.value as BatchType) || "" })
+              }
+            >
+              <option value="">All Batch Types</option>
+              <option value="CORE_THEORY">Core Theory</option>
+              <option value="RAPID_REVISION">Rapid Revision</option>
+            </Select>
+          </div>
+
           <div>
             <Input
               type="number"
@@ -148,8 +163,21 @@ export function BatchToolbar({
             <Input
               type="date"
               label="Start Date From"
+              min="1970-01-01"
+              max="2099-12-31"
               value={filters.startDateFrom || ""}
-              onChange={(e) => onFilterChange({ ...filters, startDateFrom: e.target.value || undefined })}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (!val) {
+                  onFilterChange({ ...filters, startDateFrom: undefined });
+                  return;
+                }
+                const parts = val.split("-");
+                if (parts[0] && parts[0].length > 4) {
+                  parts[0] = parts[0].slice(0, 4);
+                }
+                onFilterChange({ ...filters, startDateFrom: parts.join("-") });
+              }}
             />
           </div>
 
@@ -196,6 +224,17 @@ export function BatchToolbar({
               <button
                 onClick={() => onFilterChange({ ...filters, courseId: undefined })}
                 className="text-emerald-500 hover:text-emerald-700"
+              >
+                <XIcon className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {filters.batchType && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-purple-50 text-purple-800 border border-purple-200">
+              Type: {filters.batchType === "CORE_THEORY" ? "Core Theory" : "Rapid Revision"}
+              <button
+                onClick={() => onFilterChange({ ...filters, batchType: "" })}
+                className="text-purple-500 hover:text-purple-700"
               >
                 <XIcon className="w-3 h-3" />
               </button>

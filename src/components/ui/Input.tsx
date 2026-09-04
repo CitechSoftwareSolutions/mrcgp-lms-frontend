@@ -9,8 +9,27 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, helperText, error, leftIcon, rightIcon, className = "", id, ...props }, ref) => {
+  (
+    {
+      label,
+      helperText,
+      error,
+      leftIcon,
+      rightIcon,
+      className = "",
+      id,
+      type,
+      min,
+      max,
+      ...props
+    },
+    ref
+  ) => {
     const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
+
+    // Default bounds for date inputs to prevent browser 6-digit year quirks (e.g. 378879)
+    const effectiveMin = type === "date" ? (min ?? "1970-01-01") : min;
+    const effectiveMax = type === "date" ? (max ?? "2099-12-31") : max;
 
     return (
       <div className="w-full flex flex-col gap-1.5">
@@ -29,6 +48,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           <input
             id={inputId}
             ref={ref}
+            type={type}
+            min={effectiveMin}
+            max={effectiveMax}
             className={`w-full text-sm bg-white text-slate-900 border rounded-lg h-9.5 px-3 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
               leftIcon ? "pl-9" : ""
             } ${rightIcon ? "pr-9" : ""} ${

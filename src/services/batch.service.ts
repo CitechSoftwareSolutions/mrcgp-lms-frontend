@@ -17,6 +17,7 @@ export async function getBatches(filters: BatchFilters = {}): Promise<Batch[]> {
   const params = new URLSearchParams();
   if (filters.search) params.append("search", filters.search);
   if (filters.courseId) params.append("courseId", filters.courseId.toString());
+  if (filters.batchType) params.append("batchType", filters.batchType);
   if (filters.status) params.append("status", filters.status);
   if (filters.accessStatus) params.append("accessStatus", filters.accessStatus);
   if (filters.minCapacity) params.append("minCapacity", filters.minCapacity.toString());

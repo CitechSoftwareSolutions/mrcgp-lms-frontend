@@ -160,6 +160,7 @@ export default function BatchManagementPage() {
   const isFiltering = Boolean(
     filters.search ||
       filters.courseId ||
+      filters.batchType ||
       filters.status ||
       filters.accessStatus ||
       filters.minCapacity ||

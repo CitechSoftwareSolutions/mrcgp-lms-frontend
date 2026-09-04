@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { CreateBatchInput, CourseSummary, AccessStatus, BatchStatus } from "../../types/batch.types";
+import { CreateBatchInput, CourseSummary, AccessStatus, BatchStatus, BatchType } from "../../types/batch.types";
+import { getLocalTodayString, getNextDayString } from "../../utils/date";
 import { Modal } from "../ui/Modal";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
@@ -20,6 +21,7 @@ export function CreateBatchModal({
 }: CreateBatchModalProps) {
   const [courseId, setCourseId] = useState<number | "">("");
   const [batchName, setBatchName] = useState("");
+  const [batchType, setBatchType] = useState<BatchType | "">("");
   const [capacity, setCapacity] = useState<number | "">(30);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -28,6 +30,24 @@ export function CreateBatchModal({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Clamp date input to prevent runaway >4-digit years (e.g. 378879)
+  function handleDateInput(
+    val: string,
+    setter: React.Dispatch<React.SetStateAction<string>>
+  ) {
+    if (!val) {
+      setter("");
+      return;
+    }
+    const parts = val.split("-");
+    if (parts[0] && parts[0].length > 4) {
+      parts[0] = parts[0].slice(0, 4);
+      setter(parts.join("-"));
+      return;
+    }
+    setter(val);
+  }
 
   function validate() {
     const errs: Record<string, string> = {};
@@ -42,14 +62,42 @@ export function CreateBatchModal({
       errs.batchName = "Batch name must be at least 3 characters.";
     }
 
+    if (!batchType) {
+      errs.batchType = "Batch type is required.";
+    }
+
     if (!capacity || Number(capacity) < 1) {
       errs.capacity = "Intake capacity must be at least 1 student.";
     }
 
-    if (startDate && endDate) {
+    const todayStr = getLocalTodayString();
+
+    if (startDate) {
       const start = new Date(startDate);
+      const year = start.getFullYear();
+      if (isNaN(start.getTime()) || isNaN(year) || year < 1970 || year > 2099) {
+        errs.startDate = "Start date must have a valid 4-digit year (1970 – 2099).";
+      } else if (startDate.slice(0, 10) < todayStr) {
+        errs.startDate = "Start date cannot be in the past.";
+      }
+    }
+
+    if (endDate) {
       const end = new Date(endDate);
-      if (end < start) {
+      const year = end.getFullYear();
+      if (isNaN(end.getTime()) || isNaN(year) || year < 1970 || year > 2099) {
+        errs.endDate = "End date must have a valid 4-digit year (1970 – 2099).";
+      } else if (endDate.slice(0, 10) < todayStr) {
+        errs.endDate = "End date cannot be in the past.";
+      }
+    }
+
+    if (startDate && endDate && !errs.startDate && !errs.endDate) {
+      const startDay = startDate.slice(0, 10);
+      const endDay = endDate.slice(0, 10);
+      if (endDay === startDay) {
+        errs.endDate = "End date cannot be the same as start date.";
+      } else if (endDay < startDay) {
         errs.endDate = "End date cannot be earlier than start date.";
       }
     }
@@ -67,6 +115,7 @@ export function CreateBatchModal({
       await onSubmit({
         courseId: Number(courseId),
         batchName: batchName.trim(),
+        batchType: batchType as BatchType,
         capacity: Number(capacity),
         startDate: startDate ? new Date(startDate).toISOString() : null,
         endDate: endDate ? new Date(endDate).toISOString() : null,
@@ -77,6 +126,7 @@ export function CreateBatchModal({
       // Reset form
       setCourseId("");
       setBatchName("");
+      setBatchType("");
       setCapacity(30);
       setStartDate("");
       setEndDate("");
@@ -91,6 +141,9 @@ export function CreateBatchModal({
       setIsSubmitting(false);
     }
   }
+
+  const todayStr = getLocalTodayString();
+  const minEndDate = startDate ? getNextDayString(startDate) : todayStr;
 
   return (
     <Modal
@@ -136,12 +189,28 @@ export function CreateBatchModal({
           helperText="A clear, distinctive name recognized by instructors and candidates."
         />
 
-        {/* Capacity */}
+        {/* Batch Type */}
+        <Select
+          label="Batch Type"
+          required
+          value={batchType}
+          onChange={(e) => setBatchType(e.target.value as BatchType)}
+          error={errors.batchType}
+          helperText="Select curriculum delivery model."
+        >
+          <option value="" disabled>
+            Select batch type...
+          </option>
+          <option value="CORE_THEORY">Core Theory</option>
+          <option value="RAPID_REVISION">Rapid Revision</option>
+        </Select>
+
+        {/* Capacity & Access Status */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
             type="number"
             min={1}
-            label="Intake Capacity (Max Students)"
+            label="Capacity"
             required
             placeholder="30"
             value={capacity}
@@ -150,7 +219,7 @@ export function CreateBatchModal({
           />
 
           <Select
-            label="Enrollment Access Status"
+            label="Access Status"
             value={accessStatus}
             onChange={(e) => setAccessStatus(e.target.value as AccessStatus)}
             helperText="Open allows admissions; Closed halts new assignments."
@@ -165,15 +234,20 @@ export function CreateBatchModal({
           <Input
             type="date"
             label="Start Date"
+            min={todayStr}
+            max="2099-12-31"
             value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
+            onChange={(e) => handleDateInput(e.target.value, setStartDate)}
+            error={errors.startDate}
           />
 
           <Input
             type="date"
             label="End Date"
+            min={minEndDate}
+            max="2099-12-31"
             value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
+            onChange={(e) => handleDateInput(e.target.value, setEndDate)}
             error={errors.endDate}
           />
         </div>

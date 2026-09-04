@@ -1,7 +1,8 @@
 import React from "react";
 import { Batch } from "../../types/batch.types";
-import { BatchStatusBadge, AccessStatusBadge } from "../ui/Badge";
+import { BatchStatusBadge, AccessStatusBadge, BatchTypeBadge } from "../ui/Badge";
 import { Button } from "../ui/Button";
+import { formatBatchTimeline } from "../../utils/date";
 import { UserPlusIcon, EyeIcon, Trash2Icon, CalendarIcon, BookOpenIcon, UsersIcon } from "../ui/Icons";
 
 interface BatchCardsMobileProps {
@@ -17,19 +18,6 @@ export function BatchCardsMobile({
   onAssignStudent,
   onDeleteClick,
 }: BatchCardsMobileProps) {
-  function formatDate(dateString: string | null | undefined) {
-    if (!dateString) return "TBD";
-    try {
-      const d = new Date(dateString);
-      return d.toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-      });
-    } catch {
-      return "TBD";
-    }
-  }
-
   return (
     <div className="grid grid-cols-1 gap-3 md:hidden">
       {batches.map((batch) => {
@@ -41,8 +29,11 @@ export function BatchCardsMobile({
           >
             {/* Header: Title & Badges */}
             <div className="flex items-start justify-between gap-2">
-              <div className="flex flex-col gap-0.5">
-                <h3 className="text-sm font-semibold text-slate-900 leading-snug">{batch.batchName}</h3>
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h3 className="text-sm font-semibold text-slate-900 leading-snug">{batch.batchName}</h3>
+                  <BatchTypeBadge batchType={batch.batchType} />
+                </div>
                 <span className="text-xs text-slate-500 flex items-center gap-1">
                   <BookOpenIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   {batch.course?.courseName || `Course #${batch.courseId}`}
@@ -60,7 +51,7 @@ export function BatchCardsMobile({
                 <span className="text-slate-400 text-[11px] block">Timeline</span>
                 <span className="text-slate-700 font-medium flex items-center gap-1 mt-0.5">
                   <CalendarIcon className="w-3.5 h-3.5 text-slate-400" />
-                  {formatDate(batch.startDate)} - {formatDate(batch.endDate)}
+                  {formatBatchTimeline(batch.startDate, batch.endDate)}
                 </span>
               </div>
               <div>
