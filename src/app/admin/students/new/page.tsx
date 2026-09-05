@@ -29,6 +29,7 @@ import {
   Clock,
   DollarSign,
   Building,
+  Info,
 } from "lucide-react";
 
 interface InstallmentRow {
@@ -86,17 +87,17 @@ export default function AddNewStudentPage() {
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  // Section 1: Enrollment Mode
+  // Section 1: Course (First) & Enrollment Mode
+  const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [enrollmentType, setEnrollmentType] = useState<"INDIVIDUAL" | "BATCH">("INDIVIDUAL");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [selectedBatchId, setSelectedBatchId] = useState<string>("");
 
-  // Section 2: Personal & Academic Details
+  // Section 2: Personal Details
   const [fullName, setFullName] = useState("");
   const [studentCode, setStudentCode] = useState(generateRandomCode());
   const [email, setEmail] = useState("");
-  const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [phone, setPhone] = useState("");
   const [dob, setDob] = useState("");
   const [address, setAddress] = useState("");
@@ -142,7 +143,14 @@ export default function AddNewStudentPage() {
         const data = await fetchCoursesAndBatches();
         setCourses(data);
         if (data.length > 0) {
-          setSelectedCourseId(String(data[0].courseId));
+          const firstCourse = data[0];
+          setSelectedCourseId(String(firstCourse.courseId));
+          const firstBatch = firstCourse.batches?.find(
+            (b) => b.status === "ACTIVE" || b.accessStatus === "OPEN"
+          );
+          if (firstBatch) {
+            setSelectedBatchId(String(firstBatch.batchId));
+          }
         }
       } catch (err: any) {
         showToast("error", err.message || "Failed to load courses");
@@ -153,43 +161,28 @@ export default function AddNewStudentPage() {
     loadData();
   }, []);
 
-  // Filter available batches based on selected course or all active ongoing batches
-  const availableBatches = React.useMemo(() => {
-    const list: Array<{
-      batchId: number;
-      batchName: string;
-      courseName: string;
-      courseId: number;
-      startDate?: string | null;
-      endDate?: string | null;
-      status: string;
-    }> = [];
+  // Selected Course details
+  const selectedCourse = courses.find((c) => String(c.courseId) === String(selectedCourseId));
 
-    courses.forEach((c) => {
-      c.batches?.forEach((b) => {
-        if (b.status === "ACTIVE") {
-          list.push({
-            batchId: b.batchId,
-            batchName: b.batchName,
-            courseName: c.courseName,
-            courseId: c.courseId,
-            startDate: b.startDate,
-            endDate: b.endDate,
-            status: b.status,
-          });
-        }
-      });
-    });
+  // Filter available batches specifically for the selected course
+  const batchesForSelectedCourse = React.useMemo(() => {
+    if (!selectedCourse || !selectedCourse.batches) return [];
+    return selectedCourse.batches.filter(
+      (b) => b.status === "ACTIVE" || b.accessStatus === "OPEN"
+    );
+  }, [selectedCourse]);
 
-    return list;
-  }, [courses]);
-
-  // When a batch is selected in Mass Batch mode, auto-align course
-  const handleBatchSelect = (batchIdStr: string) => {
-    setSelectedBatchId(batchIdStr);
-    const found = availableBatches.find((b) => String(b.batchId) === batchIdStr);
-    if (found) {
-      setSelectedCourseId(String(found.courseId));
+  // Handle Course Selection Change
+  const handleCourseChange = (courseIdStr: string) => {
+    setSelectedCourseId(courseIdStr);
+    const targetCourse = courses.find((c) => String(c.courseId) === courseIdStr);
+    const firstActiveBatch = targetCourse?.batches?.find(
+      (b) => b.status === "ACTIVE" || b.accessStatus === "OPEN"
+    );
+    if (firstActiveBatch) {
+      setSelectedBatchId(String(firstActiveBatch.batchId));
+    } else {
+      setSelectedBatchId("");
     }
   };
 
@@ -229,6 +222,10 @@ export default function AddNewStudentPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!selectedCourseId) {
+      showToast("error", "Please select a course first");
+      return;
+    }
     if (!fullName.trim()) {
       showToast("error", "Please enter the student's full name");
       return;
@@ -242,11 +239,11 @@ export default function AddNewStudentPage() {
       return;
     }
     if (enrollmentType === "INDIVIDUAL" && (!startDate || !endDate)) {
-      showToast("error", "Please select both Start Date and End Date for individual student time period");
+      showToast("error", "Please select both Start Date and End Date for individual student access period");
       return;
     }
     if (enrollmentType === "BATCH" && !selectedBatchId) {
-      showToast("error", "Please select an active ongoing batch for mass batch enrollment");
+      showToast("error", "Please select an ongoing batch for the chosen course");
       return;
     }
 
@@ -268,7 +265,7 @@ export default function AddNewStudentPage() {
         dob: dob || undefined,
         address: address.trim() || undefined,
         country: country.trim() || undefined,
-        courseId: selectedCourseId || undefined,
+        courseId: selectedCourseId,
         batchId: enrollmentType === "BATCH" ? selectedBatchId : undefined,
         enrollmentType,
         startDate: enrollmentType === "INDIVIDUAL" ? startDate : undefined,
@@ -336,7 +333,7 @@ export default function AddNewStudentPage() {
               Add New Student
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Configure enrollment cohort, personal information, course assignment, and payment plan schedule.
+              Select course & enrollment cohort first, then enter personal details and customize payment plan.
             </p>
           </div>
         </div>
@@ -344,7 +341,7 @@ export default function AddNewStudentPage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* ==================================================================== */}
-        {/* SECTION 1: ENROLLMENT & COHORT MODE */}
+        {/* SECTION 1: COURSE & ENROLLMENT COHORT (COURSE FIRST) */}
         {/* ==================================================================== */}
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
@@ -353,7 +350,7 @@ export default function AddNewStudentPage() {
                 1
               </div>
               <h2 className="text-sm font-bold text-slate-900">
-                Enrollment & Cohort Mode
+                Course & Enrollment Cohort
               </h2>
             </div>
             <span className="text-[11px] font-semibold text-slate-400">
@@ -361,172 +358,229 @@ export default function AddNewStudentPage() {
             </span>
           </div>
 
-          <div className="p-6 space-y-5">
-            {/* Enrollment Type Selector Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Individual Student Card */}
-              <label
-                onClick={() => setEnrollmentType("INDIVIDUAL")}
-                className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
-                  enrollmentType === "INDIVIDUAL"
-                    ? "border-[#006c49] bg-emerald-50/40 ring-2 ring-emerald-50"
-                    : "border-slate-200 hover:border-slate-300 bg-white"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className={`p-2 rounded-xl ${
-                        enrollmentType === "INDIVIDUAL"
-                          ? "bg-[#006c49] text-white"
-                          : "bg-slate-100 text-slate-500"
-                      }`}
-                    >
-                      <User className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-xs font-bold text-slate-900">
-                        Individual Student
-                      </h3>
-                      <p className="text-[11px] text-slate-500">
-                        Custom independent schedule
-                      </p>
-                    </div>
-                  </div>
-                  <input
-                    type="radio"
-                    name="enrollmentType"
-                    checked={enrollmentType === "INDIVIDUAL"}
-                    onChange={() => setEnrollmentType("INDIVIDUAL")}
-                    className="accent-[#006c49] mt-1"
-                  />
-                </div>
-                <p className="text-[11px] text-slate-600">
-                  Select a tailored access time period with specific start and end dates for this student.
-                </p>
-              </label>
+          <div className="p-6 space-y-6">
+            {/* 1. First: Course Selection */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block font-bold text-slate-900 text-xs">
+                  Select Course <span className="text-rose-500">*</span>
+                </label>
+                {selectedCourse && (
+                  <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                    Fee: ${Number(selectedCourse.price).toFixed(2)} • {selectedCourse.durationWeeks} Weeks
+                  </span>
+                )}
+              </div>
 
-              {/* Mass Batch Card */}
-              <label
-                onClick={() => setEnrollmentType("BATCH")}
-                className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
-                  enrollmentType === "BATCH"
-                    ? "border-[#006c49] bg-emerald-50/40 ring-2 ring-emerald-50"
-                    : "border-slate-200 hover:border-slate-300 bg-white"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className={`p-2 rounded-xl ${
-                        enrollmentType === "BATCH"
-                          ? "bg-[#006c49] text-white"
-                          : "bg-slate-100 text-slate-500"
-                      }`}
-                    >
-                      <Users className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-xs font-bold text-slate-900">
-                        Mass Batch (Ongoing)
-                      </h3>
-                      <p className="text-[11px] text-slate-500">
-                        Join established cohort
-                      </p>
-                    </div>
-                  </div>
-                  <input
-                    type="radio"
-                    name="enrollmentType"
-                    checked={enrollmentType === "BATCH"}
-                    onChange={() => setEnrollmentType("BATCH")}
-                    className="accent-[#006c49] mt-1"
-                  />
-                </div>
-                <p className="text-[11px] text-slate-600">
-                  Enroll directly into an active, ongoing batch. Batch schedule and timeline automatically apply.
+              <div className="relative">
+                <BookOpen className="w-4 h-4 text-[#006c49] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  className="w-full bg-[#FAFDFB] border border-slate-200/90 rounded-xl py-3 pl-10 pr-4 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#006c49] focus:ring-2 focus:ring-emerald-100 shadow-2xs cursor-pointer transition-colors"
+                  value={selectedCourseId}
+                  onChange={(e) => handleCourseChange(e.target.value)}
+                  required
+                >
+                  <option value="">-- Choose Course to Enroll In --</option>
+                  {courses.map((c) => (
+                    <option key={c.courseId} value={c.courseId}>
+                      {c.courseName} — ${Number(c.price).toFixed(2)} ({c.durationWeeks} weeks)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {selectedCourse?.description && (
+                <p className="text-[11px] text-slate-500 mt-1.5 line-clamp-2">
+                  {selectedCourse.description}
                 </p>
-              </label>
+              )}
             </div>
 
-            {/* Individual Student Date Picker Section */}
-            {enrollmentType === "INDIVIDUAL" && (
-              <div className="p-4 rounded-xl bg-[#FAFDFB] border border-emerald-100 space-y-3 animate-in fade-in duration-150">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#006c49]">
-                  <Clock className="w-4 h-4" />
-                  <span>Select Individual Access Time Period</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Start Date <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="date"
-                        className="w-full bg-white border border-slate-200 rounded-xl py-2 pl-9 pr-3 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
-                        value={startDate}
-                        onChange={(e) => setStartDate(e.target.value)}
-                        required={enrollmentType === "INDIVIDUAL"}
-                      />
-                    </div>
-                  </div>
+            {/* 2. Second: Enrollment Type Selector (Individual vs Mass Batch for this course) */}
+            <div className="pt-4 border-t border-slate-100 space-y-4">
+              <label className="block font-bold text-slate-900 text-xs">
+                Select Enrollment Mode for {selectedCourse ? `"${selectedCourse.courseName}"` : "Course"}
+              </label>
 
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      End Date <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="date"
-                        className="w-full bg-white border border-slate-200 rounded-xl py-2 pl-9 pr-3 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
-                        value={endDate}
-                        onChange={(e) => setEndDate(e.target.value)}
-                        required={enrollmentType === "INDIVIDUAL"}
-                      />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Individual Student Card */}
+                <label
+                  onClick={() => setEnrollmentType("INDIVIDUAL")}
+                  className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
+                    enrollmentType === "INDIVIDUAL"
+                      ? "border-[#006c49] bg-emerald-50/40 ring-2 ring-emerald-50"
+                      : "border-slate-200 hover:border-slate-300 bg-white"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3 mb-2">
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className={`p-2 rounded-xl ${
+                          enrollmentType === "INDIVIDUAL"
+                            ? "bg-[#006c49] text-white"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        <User className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-slate-900">
+                          Individual Student
+                        </h3>
+                        <p className="text-[11px] text-slate-500">
+                          Custom access period
+                        </p>
+                      </div>
                     </div>
+                    <input
+                      type="radio"
+                      name="enrollmentType"
+                      checked={enrollmentType === "INDIVIDUAL"}
+                      onChange={() => setEnrollmentType("INDIVIDUAL")}
+                      className="accent-[#006c49] mt-1"
+                    />
                   </div>
-                </div>
-              </div>
-            )}
-
-            {/* Mass Batch Selector Dropdown */}
-            {enrollmentType === "BATCH" && (
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 animate-in fade-in duration-150">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                  <Layers className="w-4 h-4 text-[#006c49]" />
-                  <span>Select Active Ongoing Batch</span>
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 text-xs mb-1">
-                    Ongoing Batch Cohort <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    className="w-full bg-white border border-slate-200 rounded-xl py-2.5 px-3 text-xs text-slate-800 focus:outline-none focus:border-[#006c49] cursor-pointer shadow-2xs"
-                    value={selectedBatchId}
-                    onChange={(e) => handleBatchSelect(e.target.value)}
-                    required={enrollmentType === "BATCH"}
-                  >
-                    <option value="">-- Choose an Ongoing Active Batch --</option>
-                    {availableBatches.map((b) => (
-                      <option key={b.batchId} value={b.batchId}>
-                        {b.batchName} — {b.courseName}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-[11px] text-slate-400 mt-1.5">
-                    Start and End dates are automatically synchronized with the chosen cohort schedule.
+                  <p className="text-[11px] text-slate-600">
+                    Set a customized start and end date for this student on the selected course.
                   </p>
-                </div>
+                </label>
+
+                {/* Mass Batch Card */}
+                <label
+                  onClick={() => setEnrollmentType("BATCH")}
+                  className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
+                    enrollmentType === "BATCH"
+                      ? "border-[#006c49] bg-emerald-50/40 ring-2 ring-emerald-50"
+                      : "border-slate-200 hover:border-slate-300 bg-white"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3 mb-2">
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className={`p-2 rounded-xl ${
+                          enrollmentType === "BATCH"
+                            ? "bg-[#006c49] text-white"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        <Users className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-slate-900">
+                          Mass Batch (Ongoing)
+                        </h3>
+                        <p className="text-[11px] text-slate-500">
+                          Join active course cohort
+                        </p>
+                      </div>
+                    </div>
+                    <input
+                      type="radio"
+                      name="enrollmentType"
+                      checked={enrollmentType === "BATCH"}
+                      onChange={() => setEnrollmentType("BATCH")}
+                      className="accent-[#006c49] mt-1"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-600">
+                    Enroll student into an active ongoing batch of this course. Batch schedule applies automatically.
+                  </p>
+                </label>
               </div>
-            )}
+
+              {/* Individual Student Custom Date Pickers */}
+              {enrollmentType === "INDIVIDUAL" && (
+                <div className="p-4 rounded-xl bg-[#FAFDFB] border border-emerald-100 space-y-3 animate-in fade-in duration-150">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#006c49]">
+                    <Clock className="w-4 h-4" />
+                    <span>Select Individual Time Period for {selectedCourse?.courseName || "Course"}</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        Start Date <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="date"
+                          className="w-full bg-white border border-slate-200 rounded-xl py-2 pl-9 pr-3 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
+                          value={startDate}
+                          onChange={(e) => setStartDate(e.target.value)}
+                          required={enrollmentType === "INDIVIDUAL"}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">
+                        End Date <span className="text-rose-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="date"
+                          className="w-full bg-white border border-slate-200 rounded-xl py-2 pl-9 pr-3 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
+                          value={endDate}
+                          onChange={(e) => setEndDate(e.target.value)}
+                          required={enrollmentType === "INDIVIDUAL"}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Mass Batch Dropdown for the Selected Course */}
+              {enrollmentType === "BATCH" && (
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 animate-in fade-in duration-150">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                    <Layers className="w-4 h-4 text-[#006c49]" />
+                    <span>Active Ongoing Batches for {selectedCourse?.courseName || "Selected Course"}</span>
+                  </div>
+                  <div>
+                    {batchesForSelectedCourse.length > 0 ? (
+                      <>
+                        <label className="block font-semibold text-slate-700 text-xs mb-1">
+                          Select Ongoing Batch <span className="text-rose-500">*</span>
+                        </label>
+                        <select
+                          className="w-full bg-white border border-slate-200 rounded-xl py-2.5 px-3 text-xs text-slate-800 focus:outline-none focus:border-[#006c49] cursor-pointer shadow-2xs"
+                          value={selectedBatchId}
+                          onChange={(e) => setSelectedBatchId(e.target.value)}
+                          required={enrollmentType === "BATCH"}
+                        >
+                          <option value="">-- Choose an Ongoing Batch --</option>
+                          {batchesForSelectedCourse.map((b) => (
+                            <option key={b.batchId} value={b.batchId}>
+                              {b.batchName} (Capacity: {b.capacity} | Status: {b.status})
+                            </option>
+                          ))}
+                        </select>
+                        <p className="text-[11px] text-slate-400 mt-1.5">
+                          The student will be automatically assigned to this ongoing cohort schedule.
+                        </p>
+                      </>
+                    ) : (
+                      <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-amber-800">
+                        <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <div className="text-xs">
+                          <p className="font-bold">No active ongoing batches found for this course</p>
+                          <p className="text-amber-700 mt-0.5">
+                            You can enroll as an <strong>Individual Student</strong> with custom dates or create a new batch in Course Management.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {/* ==================================================================== */}
-        {/* SECTION 2: PERSONAL & ACADEMIC DETAILS */}
+        {/* SECTION 2: PERSONAL DETAILS */}
         {/* ==================================================================== */}
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
@@ -535,7 +589,7 @@ export default function AddNewStudentPage() {
                 2
               </div>
               <h2 className="text-sm font-bold text-slate-900">
-                Personal & Academic Details
+                Student Personal Details
               </h2>
             </div>
             <span className="text-[11px] font-semibold text-slate-400">
@@ -608,32 +662,7 @@ export default function AddNewStudentPage() {
                 </div>
               </div>
 
-              {/* Course Selection */}
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Enrolled Course <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <BookOpen className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <select
-                    className="w-full bg-[#FAFDFB] border border-slate-200 rounded-xl py-2.5 pl-9 pr-3 text-xs text-slate-800 focus:outline-none focus:border-[#006c49] cursor-pointer shadow-2xs"
-                    value={selectedCourseId}
-                    onChange={(e) => setSelectedCourseId(e.target.value)}
-                    required
-                  >
-                    <option value="">-- Choose Course --</option>
-                    {courses.map((c) => (
-                      <option key={c.courseId} value={c.courseId}>
-                        {c.courseName} (${Number(c.price).toFixed(2)})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {/* Phone */}
+              {/* Phone Number */}
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
                   Phone Number
@@ -649,7 +678,9 @@ export default function AddNewStudentPage() {
                   />
                 </div>
               </div>
+            </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Date of Birth */}
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
@@ -707,7 +738,7 @@ export default function AddNewStudentPage() {
                 </div>
               </div>
 
-              {/* Password */}
+              {/* Initial Password */}
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
                   Initial Login Password <span className="text-rose-500">*</span>
@@ -766,7 +797,7 @@ export default function AddNewStudentPage() {
             {/* Payment Plan Type Selection */}
             <div>
               <label className="block font-bold text-slate-800 mb-2">
-                Choose Payment Structure
+                Choose Payment Structure {selectedCourse && `(Total: $${Number(selectedCourse.price).toFixed(2)})`}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label
