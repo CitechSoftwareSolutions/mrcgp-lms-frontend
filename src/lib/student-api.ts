@@ -55,11 +55,15 @@ export async function fetchStudents(params: FetchStudentsParams = {}) {
   if (params.batchId) query.set("batchId", String(params.batchId));
   if (params.page) query.set("page", String(params.page));
   if (params.limit) query.set("limit", String(params.limit || 10));
+  query.set("_t", String(Date.now()));
 
   const token = authStorage.getAccessToken();
   const res = await fetch(`${API_BASE}/students?${query.toString()}`, {
+    cache: "no-store",
     headers: {
       "Content-Type": "application/json",
+      "Cache-Control": "no-cache, no-store, must-revalidate",
+      Pragma: "no-cache",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
@@ -118,7 +122,7 @@ export interface CreateStudentPayload {
   paymentPlan?: {
     type: "FULL" | "INSTALLMENTS";
     deadline?: string;
-    applyScope?: "INDIVIDUAL" | "BATCH";
+    applyScope?: "INDIVIDUAL" | "BATCH" | "COURSE";
     installments?: Array<{
       id?: string;
       installmentNo: number;

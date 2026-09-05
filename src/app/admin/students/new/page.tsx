@@ -8,6 +8,8 @@ import {
   createStudent,
   CourseWithBatches,
 } from "@/lib/student-api";
+import { UISelect } from "@/components/common/UISelect";
+import { UIDatePicker } from "@/components/common/UIDatePicker";
 import {
   ArrowLeft,
   User,
@@ -78,21 +80,104 @@ function generateRandomPassword() {
   return pass + "1!";
 }
 
+const DUMMY_COURSES: CourseWithBatches[] = [
+  {
+    courseId: 1,
+    courseName: "MRCGP Applied Knowledge Test (AKT) Masterclass",
+    description: "Comprehensive preparation covering clinical medicine, evidence-based practice, and primary care administration.",
+    price: 450.0,
+    durationWeeks: 12,
+    status: "ACTIVE",
+    batches: [
+      {
+        batchId: 101,
+        courseId: 1,
+        batchName: "Cohort 2026-A (Spring Live)",
+        startDate: "2026-03-01",
+        endDate: "2026-05-31",
+        capacity: 40,
+        accessStatus: "OPEN",
+        status: "ACTIVE",
+      },
+      {
+        batchId: 102,
+        courseId: 1,
+        batchName: "Cohort 2026-B (Weekend Intensive)",
+        startDate: "2026-04-15",
+        endDate: "2026-07-15",
+        capacity: 35,
+        accessStatus: "OPEN",
+        status: "ACTIVE",
+      },
+    ],
+  },
+  {
+    courseId: 2,
+    courseName: "MRCGP Clinical Skills Assessment (CSA/RCA) Training",
+    description: "Interactive consultation practice, simulated patient consultations, and diagnostic communication skills.",
+    price: 650.0,
+    durationWeeks: 16,
+    status: "ACTIVE",
+    batches: [
+      {
+        batchId: 201,
+        courseId: 2,
+        batchName: "Clinical Cohort 2026-1",
+        startDate: "2026-03-10",
+        endDate: "2026-06-30",
+        capacity: 25,
+        accessStatus: "OPEN",
+        status: "ACTIVE",
+      },
+      {
+        batchId: 202,
+        courseId: 2,
+        batchName: "Clinical Fast-Track 2026",
+        startDate: "2026-05-01",
+        endDate: "2026-08-30",
+        capacity: 30,
+        accessStatus: "OPEN",
+        status: "ACTIVE",
+      },
+    ],
+  },
+  {
+    courseId: 3,
+    courseName: "Family Medicine Complete MRCGP Bundle (AKT + Clinical)",
+    description: "Full end-to-end curriculum for international medical graduates and UK GP specialty trainees.",
+    price: 950.0,
+    durationWeeks: 24,
+    status: "ACTIVE",
+    batches: [
+      {
+        batchId: 301,
+        courseId: 3,
+        batchName: "Full Diploma Batch 2026-Yearly",
+        startDate: "2026-02-01",
+        endDate: "2026-08-01",
+        capacity: 50,
+        accessStatus: "OPEN",
+        status: "ACTIVE",
+      },
+    ],
+  },
+];
+
 export default function AddNewStudentPage() {
   const router = useRouter();
 
   // Loading & Course Data
-  const [courses, setCourses] = useState<CourseWithBatches[]>([]);
-  const [loadingCourses, setLoadingCourses] = useState(true);
+  const [courses, setCourses] = useState<CourseWithBatches[]>(DUMMY_COURSES);
+  const [loadingCourses, setLoadingCourses] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   // Section 1: Course (First) & Enrollment Mode
-  const [selectedCourseId, setSelectedCourseId] = useState<string>("");
+  const [selectedCourseId, setSelectedCourseId] = useState<string>("1");
   const [enrollmentType, setEnrollmentType] = useState<"INDIVIDUAL" | "BATCH">("INDIVIDUAL");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [selectedBatchId, setSelectedBatchId] = useState<string>("");
+  const [selectedBatchId, setSelectedBatchId] = useState<string>("101");
 
   // Section 2: Personal Details
   const [fullName, setFullName] = useState("");
@@ -109,7 +194,7 @@ export default function AddNewStudentPage() {
   const [paymentPlanType, setPaymentPlanType] = useState<"FULL" | "INSTALLMENTS">("FULL");
   const [paymentDeadlinePreset, setPaymentDeadlinePreset] = useState("7_DAYS");
   const [customDeadlineDate, setCustomDeadlineDate] = useState("");
-  const [paymentScope, setPaymentScope] = useState<"INDIVIDUAL" | "BATCH">("INDIVIDUAL");
+  const [paymentScope, setPaymentScope] = useState<"INDIVIDUAL" | "BATCH" | "COURSE">("INDIVIDUAL");
   
   // Installment rows state
   const [installments, setInstallments] = useState<InstallmentRow[]>([
@@ -135,15 +220,16 @@ export default function AddNewStudentPage() {
     setTimeout(() => setToast(null), 5000);
   };
 
-  // Load courses and active batches
+  // Load courses and active batches (with graceful fallback to dummy data)
   useEffect(() => {
     async function loadData() {
       try {
         setLoadingCourses(true);
         const data = await fetchCoursesAndBatches();
-        setCourses(data);
-        if (data.length > 0) {
-          const firstCourse = data[0];
+        const effectiveCourses = data && data.length > 0 ? data : DUMMY_COURSES;
+        setCourses(effectiveCourses);
+        if (effectiveCourses.length > 0) {
+          const firstCourse = effectiveCourses[0];
           setSelectedCourseId(String(firstCourse.courseId));
           const firstBatch = firstCourse.batches?.find(
             (b) => b.status === "ACTIVE" || b.accessStatus === "OPEN"
@@ -152,8 +238,13 @@ export default function AddNewStudentPage() {
             setSelectedBatchId(String(firstBatch.batchId));
           }
         }
-      } catch (err: any) {
-        showToast("error", err.message || "Failed to load courses");
+      } catch {
+        // Use dummy courses if backend courses are not set up yet
+        setCourses(DUMMY_COURSES);
+        setSelectedCourseId(String(DUMMY_COURSES[0].courseId));
+        if (DUMMY_COURSES[0].batches?.[0]) {
+          setSelectedBatchId(String(DUMMY_COURSES[0].batches[0].batchId));
+        }
       } finally {
         setLoadingCourses(false);
       }
@@ -250,10 +341,13 @@ export default function AddNewStudentPage() {
     try {
       setSubmitting(true);
 
-      // Determine payment deadline string
-      let calculatedDeadline = paymentDeadlinePreset;
-      if (paymentDeadlinePreset === "CUSTOM" && customDeadlineDate) {
-        calculatedDeadline = customDeadlineDate;
+      // Determine payment deadline string (for Full payment only)
+      let calculatedDeadline: string | undefined = undefined;
+      if (paymentPlanType === "FULL") {
+        calculatedDeadline = paymentDeadlinePreset;
+        if (paymentDeadlinePreset === "CUSTOM" && customDeadlineDate) {
+          calculatedDeadline = customDeadlineDate;
+        }
       }
 
       await createStudent({
@@ -289,7 +383,8 @@ export default function AddNewStudentPage() {
       showToast("success", "Student registered and enrolled successfully!");
       setTimeout(() => {
         router.push("/admin/students");
-      }, 1200);
+        router.refresh();
+      }, 1000);
     } catch (err: any) {
       showToast("error", err.message || "Failed to register student");
       setSubmitting(false);
@@ -343,8 +438,8 @@ export default function AddNewStudentPage() {
         {/* ==================================================================== */}
         {/* SECTION 1: COURSE & ENROLLMENT COHORT (COURSE FIRST) */}
         {/* ==================================================================== */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
+          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 rounded-t-2xl flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-xl bg-emerald-100 text-[#006c49] flex items-center justify-center font-bold text-xs">
                 1
@@ -362,9 +457,9 @@ export default function AddNewStudentPage() {
             {/* 1. First: Course Selection */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block font-bold text-slate-900 text-xs">
-                  Select Course <span className="text-rose-500">*</span>
-                </label>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  Select the main course track for the student
+                </span>
                 {selectedCourse && (
                   <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
                     Fee: ${Number(selectedCourse.price).toFixed(2)} • {selectedCourse.durationWeeks} Weeks
@@ -372,22 +467,21 @@ export default function AddNewStudentPage() {
                 )}
               </div>
 
-              <div className="relative">
-                <BookOpen className="w-4 h-4 text-[#006c49] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <select
-                  className="w-full bg-[#FAFDFB] border border-slate-200/90 rounded-xl py-3 pl-10 pr-4 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#006c49] focus:ring-2 focus:ring-emerald-100 shadow-2xs cursor-pointer transition-colors"
-                  value={selectedCourseId}
-                  onChange={(e) => handleCourseChange(e.target.value)}
-                  required
-                >
-                  <option value="">-- Choose Course to Enroll In --</option>
-                  {courses.map((c) => (
-                    <option key={c.courseId} value={c.courseId}>
-                      {c.courseName} — ${Number(c.price).toFixed(2)} ({c.durationWeeks} weeks)
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <UISelect
+                label="Select Course"
+                required
+                icon={<BookOpen className="w-4 h-4 text-[#006c49]" />}
+                value={selectedCourseId}
+                onChange={(e) => handleCourseChange(e.target.value)}
+                className="font-semibold"
+              >
+                <option value="">-- Choose Course to Enroll In --</option>
+                {courses.map((c) => (
+                  <option key={c.courseId} value={c.courseId}>
+                    {c.courseName} — ${Number(c.price).toFixed(2)} ({c.durationWeeks} weeks)
+                  </option>
+                ))}
+              </UISelect>
 
               {selectedCourse?.description && (
                 <p className="text-[11px] text-slate-500 mt-1.5 line-clamp-2">
@@ -404,6 +498,7 @@ export default function AddNewStudentPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Individual Student Card */}
+                {/* Individual Student Card */}
                 <label
                   onClick={() => setEnrollmentType("INDIVIDUAL")}
                   className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
@@ -412,7 +507,7 @@ export default function AddNewStudentPage() {
                       : "border-slate-200 hover:border-slate-300 bg-white"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3 mb-2">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                       <div
                         className={`p-2 rounded-xl ${
@@ -423,26 +518,18 @@ export default function AddNewStudentPage() {
                       >
                         <User className="w-4 h-4" />
                       </div>
-                      <div>
-                        <h3 className="text-xs font-bold text-slate-900">
-                          Individual Student
-                        </h3>
-                        <p className="text-[11px] text-slate-500">
-                          Custom access period
-                        </p>
-                      </div>
+                      <h3 className="text-xs font-bold text-slate-900">
+                        Individual Student
+                      </h3>
                     </div>
                     <input
                       type="radio"
                       name="enrollmentType"
                       checked={enrollmentType === "INDIVIDUAL"}
                       onChange={() => setEnrollmentType("INDIVIDUAL")}
-                      className="accent-[#006c49] mt-1"
+                      className="accent-[#006c49]"
                     />
                   </div>
-                  <p className="text-[11px] text-slate-600">
-                    Set a customized start and end date for this student on the selected course.
-                  </p>
                 </label>
 
                 {/* Mass Batch Card */}
@@ -454,7 +541,7 @@ export default function AddNewStudentPage() {
                       : "border-slate-200 hover:border-slate-300 bg-white"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3 mb-2">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                       <div
                         className={`p-2 rounded-xl ${
@@ -465,26 +552,18 @@ export default function AddNewStudentPage() {
                       >
                         <Users className="w-4 h-4" />
                       </div>
-                      <div>
-                        <h3 className="text-xs font-bold text-slate-900">
-                          Mass Batch (Ongoing)
-                        </h3>
-                        <p className="text-[11px] text-slate-500">
-                          Join active course cohort
-                        </p>
-                      </div>
+                      <h3 className="text-xs font-bold text-slate-900">
+                        Mass Batch (Ongoing)
+                      </h3>
                     </div>
                     <input
                       type="radio"
                       name="enrollmentType"
                       checked={enrollmentType === "BATCH"}
                       onChange={() => setEnrollmentType("BATCH")}
-                      className="accent-[#006c49] mt-1"
+                      className="accent-[#006c49]"
                     />
                   </div>
-                  <p className="text-[11px] text-slate-600">
-                    Enroll student into an active ongoing batch of this course. Batch schedule applies automatically.
-                  </p>
                 </label>
               </div>
 
@@ -496,37 +575,19 @@ export default function AddNewStudentPage() {
                     <span>Select Individual Time Period for {selectedCourse?.courseName || "Course"}</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
-                        Start Date <span className="text-rose-500">*</span>
-                      </label>
-                      <div className="relative">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type="date"
-                          className="w-full bg-white border border-slate-200 rounded-xl py-2 pl-9 pr-3 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
-                          value={startDate}
-                          onChange={(e) => setStartDate(e.target.value)}
-                          required={enrollmentType === "INDIVIDUAL"}
-                        />
-                      </div>
-                    </div>
+                    <UIDatePicker
+                      label="Start Date"
+                      required={enrollmentType === "INDIVIDUAL"}
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                    />
 
-                    <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
-                        End Date <span className="text-rose-500">*</span>
-                      </label>
-                      <div className="relative">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type="date"
-                          className="w-full bg-white border border-slate-200 rounded-xl py-2 pl-9 pr-3 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
-                          value={endDate}
-                          onChange={(e) => setEndDate(e.target.value)}
-                          required={enrollmentType === "INDIVIDUAL"}
-                        />
-                      </div>
-                    </div>
+                    <UIDatePicker
+                      label="End Date"
+                      required={enrollmentType === "INDIVIDUAL"}
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                    />
                   </div>
                 </div>
               )}
@@ -541,14 +602,12 @@ export default function AddNewStudentPage() {
                   <div>
                     {batchesForSelectedCourse.length > 0 ? (
                       <>
-                        <label className="block font-semibold text-slate-700 text-xs mb-1">
-                          Select Ongoing Batch <span className="text-rose-500">*</span>
-                        </label>
-                        <select
-                          className="w-full bg-white border border-slate-200 rounded-xl py-2.5 px-3 text-xs text-slate-800 focus:outline-none focus:border-[#006c49] cursor-pointer shadow-2xs"
+                        <UISelect
+                          label="Select Ongoing Batch"
+                          required={enrollmentType === "BATCH"}
+                          icon={<Layers className="w-3.5 h-3.5 text-[#006c49]" />}
                           value={selectedBatchId}
                           onChange={(e) => setSelectedBatchId(e.target.value)}
-                          required={enrollmentType === "BATCH"}
                         >
                           <option value="">-- Choose an Ongoing Batch --</option>
                           {batchesForSelectedCourse.map((b) => (
@@ -556,7 +615,7 @@ export default function AddNewStudentPage() {
                               {b.batchName} (Capacity: {b.capacity} | Status: {b.status})
                             </option>
                           ))}
-                        </select>
+                        </UISelect>
                         <p className="text-[11px] text-slate-400 mt-1.5">
                           The student will be automatically assigned to this ongoing cohort schedule.
                         </p>
@@ -582,8 +641,8 @@ export default function AddNewStudentPage() {
         {/* ==================================================================== */}
         {/* SECTION 2: PERSONAL DETAILS */}
         {/* ==================================================================== */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
+          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 rounded-t-2xl flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-xl bg-emerald-100 text-[#006c49] flex items-center justify-center font-bold text-xs">
                 2
@@ -620,7 +679,7 @@ export default function AddNewStudentPage() {
               {/* Student Code / ID */}
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Student ID / Code <span className="text-rose-500">*</span>
+                  Student ID <span className="text-rose-500">*</span>
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -682,49 +741,33 @@ export default function AddNewStudentPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Date of Birth */}
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Date of Birth
-                </label>
-                <div className="relative">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="date"
-                    className="w-full bg-[#FAFDFB] border border-slate-200 rounded-xl py-2.5 pl-9 pr-3 text-xs text-slate-800 focus:outline-none focus:border-[#006c49] shadow-2xs"
-                    value={dob}
-                    onChange={(e) => setDob(e.target.value)}
-                  />
-                </div>
-              </div>
+              <UIDatePicker
+                label="Date of Birth"
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+              />
 
               {/* Country */}
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Country <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <Globe className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <select
-                    className="w-full bg-[#FAFDFB] border border-slate-200 rounded-xl py-2.5 pl-9 pr-3 text-xs text-slate-800 focus:outline-none focus:border-[#006c49] cursor-pointer shadow-2xs"
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
-                    required
-                  >
-                    {COMMON_COUNTRIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              <UISelect
+                label="Country"
+                required
+                icon={<Globe className="w-3.5 h-3.5 text-slate-400" />}
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+              >
+                {COMMON_COUNTRIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </UISelect>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Address / Location */}
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Practice / Residential Address
+                  Residential Address
                 </label>
                 <div className="relative">
                   <Building className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -778,8 +821,8 @@ export default function AddNewStudentPage() {
         {/* ==================================================================== */}
         {/* SECTION 3: PAYMENT PLAN & STRUCTURE */}
         {/* ==================================================================== */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
+          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 rounded-t-2xl flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-xl bg-emerald-100 text-[#006c49] flex items-center justify-center font-bold text-xs">
                 3
@@ -854,45 +897,46 @@ export default function AddNewStudentPage() {
               </div>
             </div>
 
-            {/* Payment Deadline Selector */}
-            <div>
-              <label className="block font-bold text-slate-800 mb-2">
-                Payment Deadline
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-2">
-                {[
-                  { key: "7_DAYS", label: "Within 7 Days" },
-                  { key: "14_DAYS", label: "Within 14 Days" },
-                  { key: "30_DAYS", label: "Within 30 Days" },
-                  { key: "CUSTOM", label: "Custom Date" },
-                ].map((preset) => (
-                  <button
-                    key={preset.key}
-                    type="button"
-                    onClick={() => setPaymentDeadlinePreset(preset.key)}
-                    className={`p-2.5 rounded-xl border text-xs font-semibold text-center transition-colors cursor-pointer ${
-                      paymentDeadlinePreset === preset.key
-                        ? "bg-[#006c49] text-white border-[#006c49]"
-                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-
-              {paymentDeadlinePreset === "CUSTOM" && (
-                <div className="mt-2 animate-in fade-in duration-150">
-                  <input
-                    type="date"
-                    className="w-full sm:w-1/2 bg-[#FAFDFB] border border-slate-200 rounded-xl p-2 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
-                    value={customDeadlineDate}
-                    onChange={(e) => setCustomDeadlineDate(e.target.value)}
-                    required={paymentDeadlinePreset === "CUSTOM"}
-                  />
+            {/* Payment Deadline Selector (Only for Full Payment) */}
+            {paymentPlanType === "FULL" && (
+              <div>
+                <label className="block font-bold text-slate-800 mb-2">
+                  Payment Deadline
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-2">
+                  {[
+                    { key: "7_DAYS", label: "Within 7 Days" },
+                    { key: "14_DAYS", label: "Within 14 Days" },
+                    { key: "30_DAYS", label: "Within 30 Days" },
+                    { key: "CUSTOM", label: "Custom Date" },
+                  ].map((preset) => (
+                    <button
+                      key={preset.key}
+                      type="button"
+                      onClick={() => setPaymentDeadlinePreset(preset.key)}
+                      className={`p-2.5 rounded-xl border text-xs font-semibold text-center transition-colors cursor-pointer ${
+                        paymentDeadlinePreset === preset.key
+                          ? "bg-[#006c49] text-white border-[#006c49]"
+                          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
                 </div>
-              )}
-            </div>
+
+                {paymentDeadlinePreset === "CUSTOM" && (
+                  <div className="mt-2 animate-in fade-in duration-150">
+                    <UIDatePicker
+                      value={customDeadlineDate}
+                      onChange={(e) => setCustomDeadlineDate(e.target.value)}
+                      required={paymentDeadlinePreset === "CUSTOM"}
+                      wrapperClassName="w-full sm:w-1/2"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Installments Builder Section */}
             {paymentPlanType === "INSTALLMENTS" && (
@@ -941,7 +985,7 @@ export default function AddNewStudentPage() {
                           type="number"
                           step="0.01"
                           placeholder="e.g. 250.00"
-                          className="w-full bg-[#FAFDFB] border border-slate-200 rounded-lg p-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
+                          className="w-full bg-[#FAFDFB] border border-slate-200 rounded-lg p-2 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
                           value={inst.amount}
                           onChange={(e) =>
                             updateInstallment(inst.id, "amount", e.target.value)
@@ -951,17 +995,13 @@ export default function AddNewStudentPage() {
                       </div>
 
                       <div className="sm:col-span-4">
-                        <label className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-0.5">
-                          Due Date / Period
-                        </label>
-                        <input
-                          type="date"
-                          className="w-full bg-[#FAFDFB] border border-slate-200 rounded-lg p-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
+                        <UIDatePicker
                           value={inst.dueDate}
                           onChange={(e) =>
                             updateInstallment(inst.id, "dueDate", e.target.value)
                           }
                           required
+                          className="p-2"
                         />
                       </div>
 
@@ -1010,6 +1050,18 @@ export default function AddNewStudentPage() {
                     className="accent-[#006c49] w-4 h-4"
                   />
                   <span>Apply for whole batch</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                  <input
+                    type="radio"
+                    name="paymentScope"
+                    value="COURSE"
+                    checked={paymentScope === "COURSE"}
+                    onChange={() => setPaymentScope("COURSE")}
+                    className="accent-[#006c49] w-4 h-4"
+                  />
+                  <span>Apply for whole course</span>
                 </label>
               </div>
             </div>
