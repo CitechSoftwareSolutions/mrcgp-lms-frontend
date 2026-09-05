@@ -1,59 +1,699 @@
+
+
 "use client";
 
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { User, ArrowRight, UserCheck } from "lucide-react";
+import {
+  fetchStudents,
+  createStudent,
+  updateStudent,
+  deleteStudent,
+  StudentRecord,
+  StudentPagination,
+} from "@/lib/student-api";
+import { UISelect } from "@/components/common/UISelect";
+import { UIDatePicker } from "@/components/common/UIDatePicker";
+import {
+  UserCheck,
+  Search,
+  Plus,
+  Mail,
+  Phone,
+  Layers,
+  BookOpen,
+  Edit2,
+  Eye,
+  X,
+  CheckCircle2,
+  AlertCircle,
+  Calendar,
+  MapPin,
+  ChevronLeft,
+  ChevronRight,
+  ShieldAlert,
+  Trash2,
+} from "lucide-react";
 
 export default function AdminStudentsListPage() {
-  const students = [
-    { student_id: 1, name: "Dr. Alex Taylor", code: "STU-1001", email: "alex.taylor@medlms.uk" },
-    { student_id: 2, name: "Dr. Sarah Jenkins", code: "STU-1002", email: "sarah.j@medlms.uk" },
-    { student_id: 3, name: "Dr. David Patel", code: "STU-1003", email: "david.patel@medlms.uk" },
-  ];
+  const [students, setStudents] = useState<StudentRecord[]>([]);
+  const [pagination, setPagination] = useState<StudentPagination>({
+    total: 0,
+    page: 1,
+    limit: 10,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPrevPage: false,
+  });
+  const [loading, setLoading] = useState(true);
+
+  // Filters
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+
+  // Modals
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [viewModalOpen, setViewModalOpen] = useState(false);
+
+  const [selectedStudent, setSelectedStudent] = useState<StudentRecord | null>(null);
+
+  // Form states
+
+  const [editFormData, setEditFormData] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    dob: "",
+    address: "",
+    status: "ACTIVE",
+  });
+
+  const [actionLoading, setActionLoading] = useState(false);
+  const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 4000);
+  };
+
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Load students from database
+  const loadStudents = useCallback(async () => {
+    try {
+      setLoading(true);
+      setLoadError(null);
+      const res = await fetchStudents({
+        search: search.trim() || undefined,
+        status: statusFilter || undefined,
+        page: pagination.page,
+        limit: pagination.limit,
+      });
+      setStudents(res.students || []);
+      if (res.pagination) {
+        setPagination(res.pagination);
+      }
+    } catch (err: any) {
+      const errMsg = err.message || "Could not load students";
+      setLoadError(errMsg);
+      showToast("error", errMsg);
+    } finally {
+      setLoading(false);
+    }
+  }, [search, statusFilter, pagination.page, pagination.limit]);
+
+  useEffect(() => {
+    loadStudents();
+  }, [loadStudents]);
+
+  // Open Edit Modal with Student Data
+  const openEditModal = (student: StudentRecord) => {
+    setSelectedStudent(student);
+    setEditFormData({
+      fullName: student.user?.fullName || "",
+      email: student.user?.email || "",
+      phone: student.user?.phone || "",
+      dob: student.dob ? new Date(student.dob).toISOString().split("T")[0] : "",
+      address: student.address || "",
+      status: student.user?.status || "ACTIVE",
+    });
+    setEditModalOpen(true);
+  };
+
+  // Handle Edit Submit
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedStudent) return;
+
+    try {
+      setActionLoading(true);
+      await updateStudent(selectedStudent.studentId, editFormData);
+      showToast("success", "Student profile updated successfully");
+      setEditModalOpen(false);
+      loadStudents();
+    } catch (err: any) {
+      showToast("error", err.message || "Failed to update student");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Handle Delete Submit
+  const handleDeleteSubmit = async () => {
+    if (!selectedStudent) return;
+
+    try {
+      setActionLoading(true);
+      await deleteStudent(selectedStudent.studentId);
+      showToast("success", `Student ${selectedStudent.user?.fullName} deleted successfully`);
+      setDeleteModalOpen(false);
+      loadStudents();
+    } catch (err: any) {
+      showToast("error", err.message || "Failed to delete student");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Status Badge Helper
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "ACTIVE":
+        return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      case "PENDING":
+        return "bg-amber-50 text-amber-700 border-amber-200";
+      case "INACTIVE":
+      default:
+        return "bg-rose-50 text-rose-700 border-rose-200";
+    }
+  };
 
   return (
-    <main className="flex-1 p-6 md:p-10 max-w-6xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans">
-      <div className="mb-8">
-        <div className="flex items-center gap-2.5 mb-1">
-          <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-xs">
-            <UserCheck className="w-5 h-5" />
+    <main className="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full min-h-screen bg-[#f8f9fa] text-slate-800 font-sans">
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200">
+          <div
+            className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold ${
+              toast.type === "success"
+                ? "bg-emerald-900 text-white border-emerald-700"
+                : "bg-rose-900 text-white border-rose-700"
+            }`}
+          >
+            {toast.type === "success" ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-300" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-rose-300" />
+            )}
+            <span>{toast.message}</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Student Management & Profiles
-          </h1>
         </div>
-        <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
-          View enrolled trainee profiles, final mock eligibility, and manage assessment access attempts.
-        </p>
+      )}
+
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <div className="flex items-center gap-2.5 mb-1">
+            <div className="p-2 bg-[#006c49] text-white rounded-xl shadow-xs">
+              <UserCheck className="w-5 h-5" />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
+              Student Directory
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+                {pagination.total} Students
+              </span>
+            </h1>
+          </div>
+          <p className="text-xs text-slate-500">
+            View and manage students, cohort batch allocations, and student records.
+          </p>
+        </div>
+
+        <div>
+          <Link
+            href="/admin/students/new"
+            className="px-4 py-2.5 bg-[#006c49] hover:bg-[#00563a] text-white rounded-xl text-xs font-bold transition-all shadow-sm hover:shadow flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Student</span>
+          </Link>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {students.map((stu) => (
-          <div
-            key={stu.student_id}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-5 hover:shadow-md transition-all"
+      {/* Search & Filter Bar */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+        {/* Search */}
+        <div className="sm:col-span-2 relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Search by student name, STU code, email, phone..."
+            className="w-full bg-white border border-slate-200/90 rounded-xl text-xs py-2.5 pl-9 pr-8 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#006c49] focus:ring-2 focus:ring-emerald-100 shadow-2xs transition-colors"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPagination((p) => ({ ...p, page: 1 }));
+            }}
+          />
+          {search && (
+            <button
+              onClick={() => {
+                setSearch("");
+                setPagination((p) => ({ ...p, page: 1 }));
+              }}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-md cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Status Filter */}
+        <div>
+          <UISelect
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPagination((p) => ({ ...p, page: 1 }));
+            }}
           >
-            <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center font-bold text-sm">
-                <User className="w-5 h-5" />
+            <option value="">All Account Statuses</option>
+            <option value="ACTIVE">ACTIVE — Full Access</option>
+            <option value="INACTIVE">INACTIVE — Suspended</option>
+            <option value="PENDING">PENDING — Awaiting Review</option>
+          </UISelect>
+        </div>
+      </div>
+
+      {/* Students Data Table */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+        {loading ? (
+          <div className="p-16 text-center space-y-3">
+            <div className="w-8 h-8 border-3 border-[#006c49] border-t-transparent rounded-full animate-spin mx-auto" />
+            <p className="text-xs font-semibold text-slate-500">Loading student records...</p>
+          </div>
+        ) : loadError ? (
+          <div className="p-12 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <h3 className="text-sm font-bold text-slate-900">Failed to load student directory</h3>
+            <p className="text-xs text-rose-600 max-w-sm mx-auto font-medium">
+              {loadError}
+            </p>
+            <div className="pt-2 flex items-center justify-center gap-2.5">
+              <button
+                onClick={() => loadStudents()}
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all cursor-pointer"
+              >
+                Retry Loading
+              </button>
+              {(loadError.toLowerCase().includes("token") ||
+                loadError.toLowerCase().includes("expired") ||
+                loadError.toLowerCase().includes("access") ||
+                loadError.toLowerCase().includes("auth")) && (
+                <Link
+                  href="/login"
+                  className="px-4 py-2 bg-[#006c49] text-white text-xs font-semibold rounded-xl hover:bg-[#00563a] transition-all cursor-pointer shadow-xs inline-flex items-center gap-1.5"
+                >
+                  Log In Again
+                </Link>
+              )}
+            </div>
+          </div>
+        ) : students.length === 0 ? (
+          <div className="p-16 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              <UserCheck className="w-6 h-6" />
+            </div>
+            <h3 className="text-sm font-bold text-slate-800">
+              {search || statusFilter ? "No matching students found" : "No student records found"}
+            </h3>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto">
+              {search || statusFilter
+                ? "Try clearing your search query or status filter to view all students."
+                : "No students are currently registered in the system."}
+            </p>
+            {(search || statusFilter) && (
+              <div className="pt-2">
+                <button
+                  onClick={() => {
+                    setSearch("");
+                    setStatusFilter("");
+                    setPagination((p) => ({ ...p, page: 1 }));
+                  }}
+                  className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all cursor-pointer"
+                >
+                  Clear Filters
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+                <tr>
+                  <th className="p-4">Student Id</th>
+                  <th className="p-4">Student Name</th>
+                  <th className="p-4">Email Address</th>
+                  <th className="p-4">Course & batch</th>
+                  <th className="p-4">status</th>
+                  <th className="p-4 text-right">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-100">
+                {students.map((student) => {
+                  const firstEnrollment = student.enrollments?.[0];
+                  const batch = firstEnrollment?.batch;
+
+                  return (
+                    <tr key={student.studentId} className="hover:bg-slate-50/70 transition-colors">
+                      {/* Student Id */}
+                      <td className="p-4 font-mono font-bold text-emerald-800">
+                        {student.studentCode || `STU-${student.studentId}`}
+                      </td>
+
+                      {/* Student Name (No Profile Avatar) */}
+                      <td className="p-4">
+                        <div>
+                          <span className="font-bold text-slate-900 block">
+                            {student.user?.fullName || "Student"}
+                          </span>
+                          {student.address && (
+                            <span className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
+                              <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                              {student.address}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Email Address */}
+                      <td className="p-4">
+                        <div className="flex items-center gap-1.5 text-slate-700">
+                          <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <span className="truncate max-w-[200px]">{student.user?.email}</span>
+                        </div>
+                        {student.user?.phone && (
+                          <div className="flex items-center gap-1.5 text-slate-400 text-[11px] mt-0.5">
+                            <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                            <span>{student.user?.phone}</span>
+                          </div>
+                        )}
+                      </td>
+
+                      {/* Course & batch */}
+                      <td className="p-4">
+                        {batch ? (
+                          <div className="space-y-0.5">
+                            {batch.course && (
+                              <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                                <BookOpen className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                <span>{batch.course.courseName}</span>
+                              </div>
+                            )}
+                            <div className="text-[11px] text-slate-500 flex items-center gap-1">
+                              <Layers className="w-3 h-3 text-slate-400 shrink-0" />
+                              <span>{batch.batchName}</span>
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 italic">No active enrollment</span>
+                        )}
+                      </td>
+
+                      {/* status */}
+                      <td className="p-4">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${getStatusBadge(
+                            student.user?.status || "ACTIVE"
+                          )}`}
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
+                          {student.user?.status || "ACTIVE"}
+                        </span>
+                      </td>
+
+                      {/* Actions */}
+                      <td className="p-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {/* View */}
+                          <Link
+                            href={`/admin/students/${student.studentId}`}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer inline-flex items-center justify-center"
+                            title="View Full Student Profile & Details"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Link>
+
+                          {/* Edit */}
+                          <Link
+                            href={`/admin/students/${student.studentId}/edit`}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer inline-flex items-center justify-center"
+                            title="Edit Student Details"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </Link>
+
+                          {/* Delete */}
+                          <button
+                            onClick={() => {
+                              setSelectedStudent(student);
+                              setDeleteModalOpen(true);
+                            }}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer inline-flex items-center justify-center"
+                            title="Delete Student"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Pagination Footer */}
+        <div className="p-4 border-t border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <div>
+            Showing page <span className="font-bold text-slate-900">{pagination.page}</span> of{" "}
+            <span className="font-bold text-slate-900">{pagination.totalPages || 1}</span> (Total{" "}
+            <span className="font-bold text-slate-900">{pagination.total}</span> students)
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              disabled={!pagination.hasPrevPage}
+              onClick={() => setPagination((p) => ({ ...p, page: p.page - 1 }))}
+              className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-semibold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Previous</span>
+            </button>
+
+            <button
+              disabled={!pagination.hasNextPage}
+              onClick={() => setPagination((p) => ({ ...p, page: p.page + 1 }))}
+              className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-semibold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+            >
+              <span>Next</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================= */}
+      {/* EDIT STUDENT MODAL */}
+      {/* ========================================================= */}
+      {editModalOpen && selectedStudent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+              <h3 className="text-sm font-bold text-slate-900">
+                Edit Profile — {selectedStudent.studentCode || `STU-${selectedStudent.studentId}`}
+              </h3>
+              <button
+                onClick={() => setEditModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditSubmit} className="p-6 space-y-3.5 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Full Name</label>
+                <input
+                  type="text"
+                  className="w-full bg-[#FAFDFB] border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
+                  value={editFormData.fullName}
+                  onChange={(e) => setEditFormData({ ...editFormData, fullName: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Email</label>
+                  <input
+                    type="email"
+                    className="w-full bg-[#FAFDFB] border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
+                    value={editFormData.email}
+                    onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="flex-1">
+                  <UISelect
+                    label="Account Status"
+                    value={editFormData.status}
+                    onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value })}
+                  >
+                    <option value="ACTIVE">ACTIVE</option>
+                    <option value="INACTIVE">INACTIVE</option>
+                    <option value="PENDING">PENDING</option>
+                  </UISelect>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1 text-xs">Phone</label>
+                  <input
+                    type="tel"
+                    className="w-full bg-[#FAFDFB] border border-slate-200 rounded-xl py-2.5 px-3 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
+                    value={editFormData.phone}
+                    onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <UIDatePicker
+                    label="Date of Birth"
+                    value={editFormData.dob}
+                    onChange={(e) => setEditFormData({ ...editFormData, dob: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Address</label>
+                <input
+                  type="text"
+                  className="w-full bg-[#FAFDFB] border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
+                  value={editFormData.address}
+                  onChange={(e) => setEditFormData({ ...editFormData, address: e.target.value })}
+                />
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={actionLoading}
+                  className="px-4 py-2 rounded-xl bg-[#006c49] hover:bg-[#00563a] text-white font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {actionLoading ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* DELETE CONFIRMATION MODAL */}
+      {/* ========================================================= */}
+      {deleteModalOpen && selectedStudent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-150 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#006c49] border border-emerald-200 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">{stu.name}</h2>
-                <p className="text-xs text-slate-400">{stu.code}</p>
-                <p className="text-xs text-slate-500 mt-0.5">{stu.email}</p>
+                <h3 className="text-base font-black text-slate-900">Delete Student Account?</h3>
+                <p className="text-xs text-slate-500">{selectedStudent.user?.fullName} ({selectedStudent.studentCode || `STU-${selectedStudent.studentId}`})</p>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-              <Link
-                href={`/admin/students/${stu.student_id}`}
-                className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+            <div className="p-3.5 bg-emerald-50/60 rounded-2xl border border-emerald-200 text-emerald-950 text-xs leading-relaxed">
+              <p className="font-bold text-[#006c49] mb-1">Confirm Permanent Deletion</p>
+              <p className="text-slate-600">
+                Are you sure you want to delete student{" "}
+                <span className="font-bold text-slate-900">{selectedStudent.user?.fullName}</span>? All enrolled courses, cohort batches, and user login credentials will be permanently removed.
+              </p>
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteModalOpen(false)}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer"
               >
-                Inspect & Manage Mock Access <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteSubmit}
+                disabled={actionLoading}
+                className="px-5 py-2.5 rounded-xl bg-[#006c49] hover:bg-[#005a3c] text-white text-xs font-bold shadow-md shadow-emerald-900/15 cursor-pointer disabled:opacity-50 transition-all flex items-center gap-2"
+              >
+                {actionLoading ? "Deleting..." : "Confirm Delete"}
+              </button>
             </div>
           </div>
-        ))}
-      </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* VIEW DETAILS MODAL */}
+      {/* ========================================================= */}
+      {viewModalOpen && selectedStudent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 animate-in fade-in zoom-in-95 duration-150 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">{selectedStudent.user?.fullName}</h3>
+                <p className="text-xs font-mono font-semibold text-[#006c49]">
+                  {selectedStudent.studentCode || `STU-${selectedStudent.studentId}`}
+                </p>
+              </div>
+              <button
+                onClick={() => setViewModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-xs text-slate-700">
+              <div className="flex items-center gap-2">
+                <Mail className="w-4 h-4 text-slate-400" />
+                <span className="font-semibold">{selectedStudent.user?.email}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Phone className="w-4 h-4 text-slate-400" />
+                <span>{selectedStudent.user?.phone || "No phone provided"}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-slate-400" />
+                <span>
+                  DOB:{" "}
+                  {selectedStudent.dob
+                    ? new Date(selectedStudent.dob).toLocaleDateString()
+                    : "Not provided"}
+                </span>
+              </div>
+              <div className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-slate-400 mt-0.5" />
+                <span>{selectedStudent.address || "No address provided"}</span>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 flex justify-end">
+              <button
+                onClick={() => setViewModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-[#006c49] text-white text-xs font-semibold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

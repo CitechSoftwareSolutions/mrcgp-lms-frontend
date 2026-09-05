@@ -18,6 +18,8 @@ import {
   BarChart3,
 } from "lucide-react";
 
+import { useAuth } from "@/context/AuthContext";
+
 const STUDENT_NAV_ITEMS = [
   { href: "/student/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/student/learn", label: "Learn", icon: BookOpen },
@@ -31,6 +33,7 @@ const STUDENT_NAV_ITEMS = [
 export const StudentSidebar: React.FC = () => {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { logout } = useAuth();
 
   return (
     <>
@@ -122,10 +125,10 @@ export const StudentSidebar: React.FC = () => {
               <li>
                 <button
                   type="button"
-                  onClick={() => alert("Logged out")}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all text-left cursor-pointer"
+                  onClick={() => logout()}
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-[#006c49] dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-all text-left cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-4 h-4 text-[#006c49] dark:text-emerald-400" />
                   <span>Logout</span>
                 </button>
               </li>

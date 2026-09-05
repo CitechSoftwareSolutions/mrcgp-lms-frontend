@@ -80,7 +80,7 @@ export const QuestionHeader: React.FC<QuestionHeaderProps> = ({
               onClick={() => setActiveMode('editor')}
               className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
                 activeMode === 'editor'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-[#006c49] dark:text-emerald-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
@@ -92,7 +92,7 @@ export const QuestionHeader: React.FC<QuestionHeaderProps> = ({
               onClick={() => setActiveMode('preview')}
               className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
                 activeMode === 'preview'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-[#006c49] dark:text-emerald-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
@@ -110,7 +110,7 @@ export const QuestionHeader: React.FC<QuestionHeaderProps> = ({
               </>
             ) : (
               <>
-                <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
+                <AlertCircle className="w-3.5 h-3.5 text-slate-500" />
                 <span className="text-slate-600 dark:text-slate-400 font-medium">Draft Pending</span>
               </>
             )}
@@ -144,7 +144,7 @@ export const QuestionHeader: React.FC<QuestionHeaderProps> = ({
             type="button"
             onClick={onPublish}
             disabled={isSaving}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl transition-all shadow-sm shadow-blue-500/20 disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#006c49] hover:bg-[#005a3c] active:bg-emerald-900 rounded-xl transition-all shadow-sm shadow-emerald-900/20 disabled:opacity-50"
           >
             <FileCheck className="w-4 h-4" />
             {isEditing ? 'Update & Publish' : 'Save & Publish'}

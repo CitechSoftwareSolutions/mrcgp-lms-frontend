@@ -91,7 +91,7 @@ export const OptionEditorEMQ: React.FC<OptionEditorEMQProps> = ({
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             Extended Matching Question (EMQ) Builder
-            <span className="text-xs px-2 py-0.5 bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-semibold rounded-md border border-indigo-200 dark:border-indigo-800">
+            <span className="text-xs px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950 text-[#006c49] dark:text-emerald-300 font-semibold rounded-md border border-emerald-300 dark:border-emerald-800">
               Theme & Multi-Scenario
             </span>
           </h2>
@@ -104,7 +104,7 @@ export const OptionEditorEMQ: React.FC<OptionEditorEMQProps> = ({
       {/* EMQ Theme Lead-In */}
       <div>
         <label className="block text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1.5">
-          EMQ Theme / Lead-In Directive <span className="text-rose-500">*</span>
+          EMQ Theme / Lead-In Directive <span className="text-[#006c49]">*</span>
         </label>
         <input
           type="text"
@@ -112,11 +112,11 @@ export const OptionEditorEMQ: React.FC<OptionEditorEMQProps> = ({
           onChange={(e) => setEmqTheme(e.target.value)}
           placeholder="e.g. Select the most appropriate management option for each patient presenting with acute dyspnoea..."
           className={`w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/60 border ${
-            errors.emqTheme ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-200 dark:border-slate-700 focus:ring-blue-500'
+            errors.emqTheme ? 'border-emerald-500 focus:ring-emerald-500' : 'border-slate-200 dark:border-slate-700 focus:ring-[#006c49]'
           } rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2`}
         />
         {errors.emqTheme && (
-          <p className="text-xs text-rose-500 mt-1 flex items-center gap-1">
+          <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-1 flex items-center gap-1">
             <AlertCircle className="w-3.5 h-3.5" /> {errors.emqTheme}
           </p>
         )}
@@ -126,13 +126,13 @@ export const OptionEditorEMQ: React.FC<OptionEditorEMQProps> = ({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <label className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            Candidate Options Pool ({options.length} items) <span className="text-rose-500">*</span>
+            Candidate Options Pool ({options.length} items) <span className="text-[#006c49]">*</span>
           </label>
           <button
             type="button"
             onClick={handleAddOption}
             disabled={options.length >= 10}
-            className="flex items-center gap-1 px-3 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-lg border border-indigo-200 dark:border-indigo-800 disabled:opacity-40"
+            className="flex items-center gap-1 px-3 py-1 text-xs font-semibold text-[#006c49] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-lg border border-emerald-200 dark:border-emerald-800 disabled:opacity-40"
           >
             <Plus className="w-3.5 h-3.5" /> Add Option
           </button>
@@ -144,7 +144,7 @@ export const OptionEditorEMQ: React.FC<OptionEditorEMQProps> = ({
               key={opt.id || idx}
               className="flex items-center gap-2 p-2 bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl"
             >
-              <span className="w-6 h-6 flex items-center justify-center bg-indigo-600 text-white rounded-lg text-xs font-bold shrink-0">
+              <span className="w-6 h-6 flex items-center justify-center bg-[#006c49] text-white rounded-lg text-xs font-bold shrink-0">
                 {opt.label}
               </span>
               <input
@@ -152,13 +152,13 @@ export const OptionEditorEMQ: React.FC<OptionEditorEMQProps> = ({
                 value={opt.text}
                 onChange={(e) => handleOptionTextChange(idx, e.target.value)}
                 placeholder={`Option ${opt.label} text...`}
-                className="flex-1 px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                className="flex-1 px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
               />
               {options.length > 3 && (
                 <button
                   type="button"
                   onClick={() => handleRemoveOption(idx)}
-                  className="p-1 text-slate-400 hover:text-rose-500 rounded-md"
+                  className="p-1 text-slate-400 hover:text-[#006c49] rounded-md"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -183,7 +183,7 @@ export const OptionEditorEMQ: React.FC<OptionEditorEMQProps> = ({
           <button
             type="button"
             onClick={handleAddScenario}
-            className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors shadow-xs"
+            className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#006c49] hover:bg-[#005a3c] rounded-xl transition-colors shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" /> Add Clinical Scenario
           </button>
@@ -193,18 +193,18 @@ export const OptionEditorEMQ: React.FC<OptionEditorEMQProps> = ({
           {emqScenarios.map((scenario, idx) => (
             <div
               key={scenario.id || idx}
-              className="p-4 bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-900/60 rounded-xl space-y-3"
+              className="p-4 bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/60 rounded-xl space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
-                  <ListFilter className="w-4 h-4 text-indigo-600" />
+                <span className="text-xs font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
+                  <ListFilter className="w-4 h-4 text-[#006c49]" />
                   Scenario #{idx + 1}
                 </span>
                 {emqScenarios.length > 1 && (
                   <button
                     type="button"
                     onClick={() => handleRemoveScenario(idx)}
-                    className="p-1 text-slate-400 hover:text-rose-500 rounded-md"
+                    className="p-1 text-slate-400 hover:text-[#006c49] rounded-md"
                     title="Remove scenario"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -222,7 +222,7 @@ export const OptionEditorEMQ: React.FC<OptionEditorEMQProps> = ({
                   value={scenario.scenarioText}
                   onChange={(e) => handleScenarioChange(idx, 'scenarioText', e.target.value)}
                   placeholder={`Write scenario #${idx + 1} patient vignette...`}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
                 />
               </div>
 
@@ -234,7 +234,7 @@ export const OptionEditorEMQ: React.FC<OptionEditorEMQProps> = ({
                 <select
                   value={scenario.correctOptionId}
                   onChange={(e) => handleScenarioChange(idx, 'correctOptionId', e.target.value)}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
                 >
                   {options.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -251,7 +251,7 @@ export const OptionEditorEMQ: React.FC<OptionEditorEMQProps> = ({
                   value={scenario.explanation || ''}
                   onChange={(e) => handleScenarioChange(idx, 'explanation', e.target.value)}
                   placeholder="Rationale for this specific scenario (Optional)..."
-                  className="w-full px-3 py-1.5 bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-700 dark:text-slate-300 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-1.5 bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-700 dark:text-slate-300 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
                 />
               </div>
             </div>

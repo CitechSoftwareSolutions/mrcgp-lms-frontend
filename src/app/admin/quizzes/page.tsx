@@ -155,7 +155,7 @@ export default function QuizzesManagementPage() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <div className="p-2 bg-blue-600 text-white rounded-xl shadow-xs">
+              <div className="p-2 bg-[#006c49] text-white rounded-xl shadow-xs">
                 <Sparkles className="w-5 h-5" />
               </div>
               <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -169,7 +169,7 @@ export default function QuizzesManagementPage() {
 
           <Link
             href="/admin/quizzes/create"
-            className="inline-flex items-center justify-center gap-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.98] px-5 py-2.5 rounded-xl shadow-md shadow-blue-500/20 transition-all cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 text-xs font-bold text-white bg-[#006c49] hover:bg-[#005a3c] active:scale-[0.98] px-5 py-2.5 rounded-xl shadow-md shadow-emerald-900/20 transition-all cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             Create Quiz
@@ -189,7 +189,7 @@ export default function QuizzesManagementPage() {
                   setSelectedBatch(e.target.value);
                   setPage(1);
                 }}
-                className="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 pr-8 focus:outline-none focus:border-blue-500 transition-all cursor-pointer"
+                className="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 pr-8 focus:outline-none focus:border-[#006c49] transition-all cursor-pointer"
               >
                 <option value="">All Batches</option>
                 {batches.map((b) => (
@@ -209,7 +209,7 @@ export default function QuizzesManagementPage() {
                   setSelectedModule(e.target.value);
                   setPage(1);
                 }}
-                className="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 pr-8 focus:outline-none focus:border-blue-500 transition-all cursor-pointer"
+                className="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 pr-8 focus:outline-none focus:border-[#006c49] transition-all cursor-pointer"
               >
                 <option value="">All Modules</option>
                 {modules.map((m) => (
@@ -229,7 +229,7 @@ export default function QuizzesManagementPage() {
                   setSelectedStatus(e.target.value);
                   setPage(1);
                 }}
-                className="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 pr-8 focus:outline-none focus:border-blue-500 transition-all cursor-pointer"
+                className="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 pr-8 focus:outline-none focus:border-[#006c49] transition-all cursor-pointer"
               >
                 <option value="">All Statuses</option>
                 <option value="scheduled">Scheduled</option>
@@ -252,7 +252,7 @@ export default function QuizzesManagementPage() {
                 setPage(1);
               }}
               placeholder="Search quizzes..."
-              className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl pl-9 pr-3.5 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-all"
+              className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl pl-9 pr-3.5 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-[#006c49] transition-all"
             />
           </div>
         </div>
@@ -280,7 +280,7 @@ export default function QuizzesManagementPage() {
                   <tr>
                     <td colSpan={8} className="py-12 text-center text-slate-400">
                       <div className="flex items-center justify-center gap-2">
-                        <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                        <Loader2 className="w-5 h-5 animate-spin text-[#006c49]" />
                         <span>Loading quizzes data...</span>
                       </div>
                     </td>
@@ -300,7 +300,7 @@ export default function QuizzesManagementPage() {
                       <tr
                         key={q.quiz_id}
                         className={`transition-colors hover:bg-slate-50/60 dark:hover:bg-slate-800/40 ${
-                          isSelectedForReschedule ? "bg-blue-50/60 dark:bg-blue-950/30 font-medium" : ""
+                          isSelectedForReschedule ? "bg-emerald-50/60 dark:bg-emerald-950/30 font-medium" : ""
                         }`}
                       >
                         {/* Title & Code */}
@@ -322,7 +322,7 @@ export default function QuizzesManagementPage() {
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider ${
                               q.category === "final"
-                                ? "bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800"
+                                ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
                                 : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                             }`}
                           >
@@ -364,8 +364,8 @@ export default function QuizzesManagementPage() {
                               Ongoing
                             </span>
                           ) : q.status === "SCHEDULED" ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                              <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-[#006c49] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#006c49]" />
                               Scheduled
                             </span>
                           ) : q.status === "COMPLETED" ? (
@@ -373,7 +373,7 @@ export default function QuizzesManagementPage() {
                               Completed
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50/50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                               Draft
                             </span>
                           )}
@@ -385,7 +385,7 @@ export default function QuizzesManagementPage() {
                             <button
                               type="button"
                               onClick={() => handleOpenReschedule(q)}
-                              className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-all cursor-pointer"
+                              className="p-1.5 text-slate-500 hover:text-[#006c49] hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-lg transition-all cursor-pointer"
                               title="Reschedule Quiz"
                             >
                               <Calendar className="w-4 h-4" />
@@ -393,7 +393,7 @@ export default function QuizzesManagementPage() {
                             <button
                               type="button"
                               onClick={() => setDeleteQuizItem(q)}
-                              className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-all cursor-pointer"
+                              className="p-1.5 text-slate-500 hover:text-[#006c49] hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-lg transition-all cursor-pointer"
                               title="Delete Quiz"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -422,7 +422,7 @@ export default function QuizzesManagementPage() {
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="text-xs font-bold px-2 py-1 bg-blue-600 text-white rounded-lg">
+              <span className="text-xs font-bold px-2 py-1 bg-[#006c49] text-white rounded-lg">
                 {page}
               </span>
               <button
@@ -460,11 +460,11 @@ export default function QuizzesManagementPage() {
             {/* Body */}
             <div className="p-6 space-y-4">
               {/* Alert Banner */}
-              <div className="bg-blue-50/80 dark:bg-blue-950/40 border-l-4 border-blue-600 p-3.5 rounded-r-xl flex items-start gap-3">
-                <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+              <div className="bg-emerald-50/80 dark:bg-emerald-950/40 border-l-4 border-[#006c49] p-3.5 rounded-r-xl flex items-start gap-3">
+                <Info className="w-5 h-5 text-[#006c49] shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs font-bold text-blue-900 dark:text-blue-200">Current Schedule</p>
-                  <p className="text-xs text-blue-700 dark:text-blue-300 mt-0.5">
+                  <p className="text-xs font-bold text-emerald-950 dark:text-emerald-200">Current Schedule</p>
+                  <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5">
                     {rescheduleQuizItem.start_at
                       ? new Date(rescheduleQuizItem.start_at).toLocaleString("en-US", {
                           dateStyle: "medium",
@@ -483,7 +483,7 @@ export default function QuizzesManagementPage() {
                     type="datetime-local"
                     value={newStart}
                     onChange={(e) => setNewStart(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#006c49]"
                   />
                 </div>
                 <div className="space-y-1">
@@ -492,7 +492,7 @@ export default function QuizzesManagementPage() {
                     type="datetime-local"
                     value={newEnd}
                     onChange={(e) => setNewEnd(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#006c49]"
                   />
                 </div>
               </div>
@@ -505,7 +505,7 @@ export default function QuizzesManagementPage() {
                   value={rescheduleReason}
                   onChange={(e) => setRescheduleReason(e.target.value)}
                   placeholder="Provide context for the batch..."
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 resize-none"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#006c49] resize-none"
                 />
               </div>
 
@@ -515,7 +515,7 @@ export default function QuizzesManagementPage() {
                   type="checkbox"
                   checked={notifyStudents}
                   onChange={(e) => setNotifyStudents(e.target.checked)}
-                  className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 mt-0.5"
+                  className="w-4 h-4 text-[#006c49] rounded border-slate-300 focus:ring-[#006c49] mt-0.5"
                 />
                 <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
                   Notify enrolled students about this change.
@@ -536,7 +536,7 @@ export default function QuizzesManagementPage() {
                 type="button"
                 disabled={rescheduling}
                 onClick={handleConfirmReschedule}
-                className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md shadow-blue-500/20 transition-all disabled:opacity-50 cursor-pointer flex items-center gap-2"
+                className="px-5 py-2 text-xs font-bold text-white bg-[#006c49] hover:bg-[#005a3c] rounded-xl shadow-md shadow-emerald-900/20 transition-all disabled:opacity-50 cursor-pointer flex items-center gap-2"
               >
                 {rescheduling && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Confirm Reschedule
@@ -551,7 +551,7 @@ export default function QuizzesManagementPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md overflow-hidden text-center p-6 sm:p-8">
             {/* Warning Icon Container */}
-            <div className="w-16 h-16 rounded-full bg-rose-100 dark:bg-rose-950/60 border-4 border-rose-200 dark:border-rose-800 flex items-center justify-center mx-auto mb-4 text-rose-600 dark:text-rose-400">
+            <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 border-4 border-emerald-200 dark:border-emerald-800 flex items-center justify-center mx-auto mb-4 text-[#006c49] dark:text-emerald-400">
               <AlertTriangle className="w-8 h-8" />
             </div>
 
@@ -563,9 +563,9 @@ export default function QuizzesManagementPage() {
             </p>
 
             {/* Affected Student Notice Badge */}
-            <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/80 rounded-xl p-3 mb-6">
-              <p className="text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center justify-center gap-1.5">
-                <Info className="w-4 h-4 text-rose-600" />
+            <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 rounded-xl p-3 mb-6">
+              <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center justify-center gap-1.5">
+                <Info className="w-4 h-4 text-[#006c49]" />
                 This affects {deleteQuizItem.attempts_count} student records.
               </p>
             </div>
@@ -583,7 +583,7 @@ export default function QuizzesManagementPage() {
                 type="button"
                 disabled={deleting}
                 onClick={handleConfirmDelete}
-                className="flex-1 py-2.5 px-4 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-md shadow-rose-600/20 transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+                className="flex-1 py-2.5 px-4 text-xs font-bold text-white bg-[#006c49] hover:bg-[#005a3c] rounded-xl shadow-md shadow-emerald-900/20 transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
               >
                 {deleting && <Loader2 className="w-4 h-4 animate-spin" />}
                 Delete Quiz

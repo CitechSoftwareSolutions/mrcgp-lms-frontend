@@ -236,7 +236,7 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
                   }
                 } else if (isSelected) {
                   optionRowStyle =
-                    "bg-blue-50/50 dark:bg-blue-950/30 border-primary ring-2 ring-primary/20";
+                    "bg-emerald-50/50 dark:bg-emerald-950/30 border-primary ring-2 ring-primary/20";
                 }
 
                 return (
@@ -310,7 +310,7 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
                 isChecking
               }
               onClick={handleCheckAnswer}
-              className="inline-flex items-center justify-center gap-2 text-sm font-bold text-white bg-primary hover:bg-blue-700 active:scale-[0.99] px-6 py-2.5 rounded-xl shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 text-sm font-bold text-white bg-[#006c49] hover:bg-[#005a3c] active:scale-[0.99] px-6 py-2.5 rounded-xl shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {isChecking ? (
                 <>

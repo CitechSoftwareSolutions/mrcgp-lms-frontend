@@ -266,7 +266,7 @@ export default function AddQuestionPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">
-                <Link className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-1" href="/admin/question-bank">
+                <Link className="hover:text-[#006c49] dark:hover:text-emerald-400 transition-colors flex items-center gap-1" href="/admin/question-bank">
                   <ArrowLeft className="w-3.5 h-3.5" />
                   Question Bank
                 </Link>
@@ -274,7 +274,7 @@ export default function AddQuestionPage() {
                 <span className="text-slate-900 dark:text-slate-200 font-semibold">New Question</span>
               </nav>
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 rounded-xl text-blue-600 dark:text-blue-400">
+                <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-[#006c49] dark:text-emerald-400">
                   <Sparkles className="w-6 h-6" />
                 </div>
                 <div>
@@ -292,14 +292,14 @@ export default function AddQuestionPage() {
             <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 min-w-[240px]">
               <div className="flex justify-between items-center text-xs font-medium mb-1.5">
                 <span className="text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                  <Sliders className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                  <Sliders className="w-3.5 h-3.5 text-[#006c49] dark:text-emerald-400" />
                   Form Completion
                 </span>
-                <span className="text-blue-600 dark:text-blue-400 font-bold">{progressPercent}%</span>
+                <span className="text-[#006c49] dark:text-emerald-400 font-bold">{progressPercent}%</span>
               </div>
               <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-gradient-to-r from-blue-600 to-indigo-600 h-full rounded-full transition-all duration-500 ease-out"
+                  className="bg-gradient-to-r from-[#006c49] to-emerald-600 h-full rounded-full transition-all duration-500 ease-out"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
@@ -322,7 +322,7 @@ export default function AddQuestionPage() {
         {/* Card 1: Course & Categorization */}
         <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs transition-all hover:shadow-md">
           <div className="flex items-center gap-3 pb-6 mb-6 border-b border-slate-100 dark:border-slate-800">
-            <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-400">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800 flex items-center justify-center text-[#006c49] dark:text-emerald-400">
               <BookOpen className="w-5 h-5" />
             </div>
             <div>
@@ -344,7 +344,7 @@ export default function AddQuestionPage() {
                   className={`w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-slate-100 pr-10 focus:outline-none focus:ring-2 transition-all cursor-pointer ${
                     fieldErrors.course_id
                       ? "border-rose-400 dark:border-rose-600 focus:ring-rose-500/20"
-                      : "border-slate-200 dark:border-slate-700/80 focus:border-blue-500 focus:ring-blue-500/20"
+                      : "border-slate-200 dark:border-slate-700/80 focus:border-[#006c49] focus:ring-[#006c49]/20"
                   }`}
                 >
                   <option value="">Select course...</option>
@@ -372,7 +372,7 @@ export default function AddQuestionPage() {
                   onClick={() => setCategory("modular")}
                   className={`py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     category === "modular"
-                      ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/80 dark:border-slate-700"
+                      ? "bg-white dark:bg-slate-900 text-[#006c49] dark:text-emerald-400 shadow-sm border border-slate-200/80 dark:border-slate-700"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                   }`}
                 >
@@ -383,7 +383,7 @@ export default function AddQuestionPage() {
                   onClick={() => setCategory("final")}
                   className={`py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     category === "final"
-                      ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/80 dark:border-slate-700"
+                      ? "bg-white dark:bg-slate-900 text-[#006c49] dark:text-emerald-400 shadow-sm border border-slate-200/80 dark:border-slate-700"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                   }`}
                 >
@@ -406,7 +406,7 @@ export default function AddQuestionPage() {
                     className={`w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-slate-100 pr-10 focus:outline-none focus:ring-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       fieldErrors.module_id
                         ? "border-rose-400 dark:border-rose-600 focus:ring-rose-500/20"
-                        : "border-slate-200 dark:border-slate-700/80 focus:border-blue-500 focus:ring-blue-500/20"
+                        : "border-slate-200 dark:border-slate-700/80 focus:border-[#006c49] focus:ring-[#006c49]/20"
                     }`}
                   >
                     <option value="">{courseId ? "Select module..." : "First choose a course"}</option>
@@ -429,7 +429,7 @@ export default function AddQuestionPage() {
         {/* Card 2: Question Type Selection */}
         <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs transition-all hover:shadow-md">
           <div className="flex items-center gap-3 pb-6 mb-6 border-b border-slate-100 dark:border-slate-800">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800 flex items-center justify-center text-[#006c49] dark:text-emerald-400">
               <Layers className="w-5 h-5" />
             </div>
             <div>
@@ -449,16 +449,16 @@ export default function AddQuestionPage() {
                   onClick={() => handleQuestionTypeChange(type.value as any)}
                   className={`p-4 rounded-xl text-left border transition-all relative flex flex-col justify-between cursor-pointer ${
                     isSelected
-                      ? "border-blue-500 bg-blue-50/40 dark:bg-blue-950/30 ring-2 ring-blue-500/20"
+                      ? "border-[#006c49] bg-emerald-50/40 dark:bg-emerald-950/30 ring-2 ring-[#006c49]/20"
                       : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:border-slate-300 dark:hover:border-slate-700"
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <div className={`p-2 rounded-lg ${isSelected ? "bg-blue-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"}`}>
+                      <div className={`p-2 rounded-lg ${isSelected ? "bg-[#006c49] text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"}`}>
                         <Icon className="w-4 h-4" />
                       </div>
-                      {isSelected && <Check className="w-4 h-4 text-blue-600 dark:text-blue-400 font-bold" />}
+                      {isSelected && <Check className="w-4 h-4 text-[#006c49] dark:text-emerald-400 font-bold" />}
                     </div>
                     <p className="text-sm font-bold text-slate-900 dark:text-white">{type.label}</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{type.description}</p>
@@ -473,7 +473,7 @@ export default function AddQuestionPage() {
         <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs transition-all hover:shadow-md">
           <div className="flex items-center justify-between pb-6 mb-6 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 border border-purple-100 dark:border-purple-800 flex items-center justify-center text-purple-600 dark:text-purple-400">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800 flex items-center justify-center text-[#006c49] dark:text-emerald-400">
                 <FileText className="w-5 h-5" />
               </div>
               <div>
@@ -503,7 +503,7 @@ export default function AddQuestionPage() {
               className={`w-full bg-slate-50 dark:bg-slate-800/60 border rounded-xl p-4 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all resize-y min-h-[120px] ${
                 fieldErrors.question_text
                   ? "border-rose-400 dark:border-rose-600 focus:ring-rose-500/20"
-                  : "border-slate-200 dark:border-slate-700/80 focus:border-blue-500 focus:ring-blue-500/20"
+                  : "border-slate-200 dark:border-slate-700/80 focus:border-[#006c49] focus:ring-[#006c49]/20"
               }`}
             />
             {fieldErrors.question_text && (
@@ -613,7 +613,7 @@ export default function AddQuestionPage() {
                   <button
                     type="button"
                     onClick={addOption}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#006c49] dark:text-emerald-400 hover:text-[#005a3c] dark:hover:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 transition-all cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add Choice
@@ -677,7 +677,7 @@ export default function AddQuestionPage() {
                         className={`flex-1 bg-white dark:bg-slate-900 border rounded-lg px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 transition-all ${
                           opt.is_correct
                             ? "border-emerald-300 dark:border-emerald-800 focus:ring-emerald-500/20"
-                            : "border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-blue-500/20"
+                            : "border-slate-200 dark:border-slate-700 focus:border-[#006c49] focus:ring-[#006c49]/20"
                         }`}
                       />
 
@@ -686,7 +686,7 @@ export default function AddQuestionPage() {
                         <button
                           type="button"
                           onClick={() => removeOption(i)}
-                          className="p-2 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-all cursor-pointer"
+                          className="p-2 text-slate-400 hover:text-[#006c49] dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-lg transition-all cursor-pointer"
                           title="Remove option"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -731,7 +731,7 @@ export default function AddQuestionPage() {
                   min={1}
                   value={marks}
                   onChange={(e) => setMarks(Math.max(1, Number(e.target.value)))}
-                  className="w-24 text-center bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 text-base font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  className="w-24 text-center bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 text-base font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#006c49]/20"
                 />
                 <button
                   type="button"
@@ -799,7 +799,7 @@ export default function AddQuestionPage() {
               type="button"
               disabled={submitting}
               onClick={() => handleSubmit(false)}
-              className="inline-flex items-center gap-2 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.98] px-6 py-2.5 rounded-xl shadow-md shadow-blue-500/20 transition-all disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 text-xs font-bold text-white bg-gradient-to-r from-[#006c49] to-emerald-600 hover:from-[#005a3c] hover:to-emerald-700 active:scale-[0.98] px-6 py-2.5 rounded-xl shadow-md shadow-emerald-700/20 transition-all disabled:opacity-50 cursor-pointer"
             >
               {submitting ? (
                 <>
