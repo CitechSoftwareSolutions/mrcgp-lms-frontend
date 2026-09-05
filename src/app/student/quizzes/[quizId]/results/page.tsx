@@ -172,7 +172,7 @@ export default function QuizResultsPage({ params }: { params: Promise<{ quizId: 
 
             {/* Total Marks */}
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-center shadow-xs">
-              <div className="flex items-center gap-2 mb-2 text-blue-600">
+              <div className="flex items-center gap-2 mb-2 text-[#006c49]">
                 <Award className="w-5 h-5" />
                 <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Marks</h3>
               </div>
@@ -183,7 +183,7 @@ export default function QuizResultsPage({ params }: { params: Promise<{ quizId: 
 
             {/* Time Taken */}
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-center shadow-xs">
-              <div className="flex items-center gap-2 mb-2 text-purple-600">
+              <div className="flex items-center gap-2 mb-2 text-teal-700">
                 <Clock className="w-5 h-5" />
                 <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Time Taken</h3>
               </div>

@@ -20,7 +20,7 @@ export const FeedbackBox: React.FC<FeedbackBoxProps> = ({ isCorrect, explanation
           ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-900 dark:text-emerald-200"
           : isFalse
           ? "bg-rose-500/10 border-rose-500/30 text-rose-900 dark:text-rose-200"
-          : "bg-blue-500/10 border-blue-500/30 text-blue-900 dark:text-blue-200"
+          : "bg-emerald-500/10 border-emerald-500/30 text-emerald-950 dark:text-emerald-200"
       }`}
       role="alert"
       aria-live="polite"
@@ -33,7 +33,7 @@ export const FeedbackBox: React.FC<FeedbackBoxProps> = ({ isCorrect, explanation
             className={`w-5 h-5 shrink-0 mt-0.5 ${
               isTrue
                 ? "text-emerald-600 dark:text-emerald-400"
-                : "text-blue-600 dark:text-blue-400"
+                : "text-[#006c49] dark:text-emerald-400"
             }`}
           />
         )}

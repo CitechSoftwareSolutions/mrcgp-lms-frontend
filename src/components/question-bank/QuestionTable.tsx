@@ -85,7 +85,7 @@ export const QuestionTable: React.FC<QuestionTableProps> = ({
               value={filter.searchQuery || ''}
               onChange={(e) => setFilter({ ...filter, searchQuery: e.target.value })}
               placeholder="Search by stem text, title, tags, or author..."
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
             />
             {filter.searchQuery && (
               <button
@@ -101,7 +101,7 @@ export const QuestionTable: React.FC<QuestionTableProps> = ({
           {/* Quick Add Button */}
           <Link
             href="/admin/question-bank/add"
-            className="flex items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm shadow-blue-500/20 transition-all shrink-0"
+            className="flex items-center justify-center gap-1.5 px-4 py-2 bg-[#006c49] hover:bg-[#005a3c] text-white rounded-xl text-xs font-bold shadow-sm shadow-emerald-900/20 transition-all shrink-0"
           >
             <Plus className="w-4 h-4" /> Add New Question
           </Link>
@@ -256,7 +256,7 @@ export const QuestionTable: React.FC<QuestionTableProps> = ({
                           <button
                             type="button"
                             onClick={() => setPreviewQuestion(q)}
-                            className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-lg transition-colors"
+                            className="p-1.5 text-slate-500 hover:text-[#006c49] hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-lg transition-colors"
                             title="Preview question"
                           >
                             <Eye className="w-4 h-4" />
@@ -265,7 +265,7 @@ export const QuestionTable: React.FC<QuestionTableProps> = ({
                           {/* Edit Link */}
                           <Link
                             href={`/admin/question-bank/add?id=${q.id}`}
-                            className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 rounded-lg transition-colors"
+                            className="p-1.5 text-slate-500 hover:text-[#006c49] hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-lg transition-colors"
                             title="Edit question"
                           >
                             <Edit className="w-4 h-4" />
@@ -279,7 +279,7 @@ export const QuestionTable: React.FC<QuestionTableProps> = ({
                                 onDeleteQuestion(q.id);
                               }
                             }}
-                            className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-lg transition-colors"
+                            className="p-1.5 text-slate-500 hover:text-[#006c49] hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-lg transition-colors"
                             title="Delete question"
                           >
                             <Trash2 className="w-4 h-4" />

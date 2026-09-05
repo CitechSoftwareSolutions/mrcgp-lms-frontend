@@ -21,7 +21,7 @@ export const QuestionStats: React.FC<QuestionStatsProps> = ({ questions }) => {
       value: total,
       subtext: `${publishedCount} Published, ${draftCount} Drafts`,
       icon: HelpCircle,
-      color: 'bg-blue-600 text-white',
+      color: 'bg-[#006c49] text-white',
       badge: 'All Items',
     },
     {
@@ -37,7 +37,7 @@ export const QuestionStats: React.FC<QuestionStatsProps> = ({ questions }) => {
       value: emqCount,
       subtext: 'Theme & multi-scenario stems',
       icon: Layers,
-      color: 'bg-indigo-600 text-white',
+      color: 'bg-teal-700 text-white',
       badge: 'High Yield',
     },
     {
@@ -45,7 +45,7 @@ export const QuestionStats: React.FC<QuestionStatsProps> = ({ questions }) => {
       value: `${total > 0 ? Math.round((publishedCount / total) * 100) : 0}%`,
       subtext: 'Active in Student QB Tests',
       icon: CheckCircle2,
-      color: 'bg-purple-600 text-white',
+      color: 'bg-emerald-800 text-white',
       badge: 'Quality Score',
     },
   ];

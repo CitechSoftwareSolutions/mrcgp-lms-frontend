@@ -84,7 +84,7 @@ export const MetadataEditor: React.FC<MetadataEditorProps> = ({
   return (
     <div className="space-y-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
       <div className="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-4">
-        <div className="p-2 bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 rounded-lg">
+        <div className="p-2 bg-emerald-100 dark:bg-emerald-950/60 text-[#006c49] dark:text-emerald-400 rounded-lg">
           <Sliders className="w-5 h-5" />
         </div>
         <div>
@@ -101,14 +101,14 @@ export const MetadataEditor: React.FC<MetadataEditorProps> = ({
         {/* Category Selection */}
         <div>
           <label className="block text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1.5 flex items-center gap-1.5">
-            <Layers className="w-4 h-4 text-purple-600" />
-            Curriculum Category Domain <span className="text-rose-500">*</span>
+            <Layers className="w-4 h-4 text-[#006c49]" />
+            Curriculum Category Domain <span className="text-[#006c49]">*</span>
           </label>
           <select
             value={categoryId}
             onChange={(e) => handleCategoryChange(e.target.value)}
             className={`w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/60 border ${
-              errors.categoryId ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-200 dark:border-slate-700 focus:ring-purple-500'
+              errors.categoryId ? 'border-emerald-500 focus:ring-emerald-500' : 'border-slate-200 dark:border-slate-700 focus:ring-[#006c49]'
             } rounded-xl text-sm text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2`}
           >
             {CATEGORIES.map((cat) => (
@@ -118,7 +118,7 @@ export const MetadataEditor: React.FC<MetadataEditorProps> = ({
             ))}
           </select>
           {errors.categoryId && (
-            <p className="text-xs text-rose-500 mt-1 flex items-center gap-1">
+            <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-1 flex items-center gap-1">
               <AlertCircle className="w-3.5 h-3.5" /> {errors.categoryId}
             </p>
           )}
@@ -132,7 +132,7 @@ export const MetadataEditor: React.FC<MetadataEditorProps> = ({
           <select
             value={subtopic}
             onChange={(e) => setSubtopic(e.target.value)}
-            className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-purple-500"
+            className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
           >
             {subtopicOptions.map((sub, idx) => (
               <option key={idx} value={sub}>
@@ -152,7 +152,7 @@ export const MetadataEditor: React.FC<MetadataEditorProps> = ({
           <select
             value={examTarget}
             onChange={(e) => setExamTarget(e.target.value as ExamTarget)}
-            className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-purple-500"
+            className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
           >
             {EXAM_TARGETS.map((t) => (
               <option key={t.id} value={t.id}>
@@ -170,7 +170,7 @@ export const MetadataEditor: React.FC<MetadataEditorProps> = ({
           <select
             value={difficulty}
             onChange={(e) => setDifficulty(e.target.value as DifficultyLevel)}
-            className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-purple-500"
+            className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
           >
             {DIFFICULTY_LEVELS.map((d) => (
               <option key={d.id} value={d.id}>
@@ -188,7 +188,7 @@ export const MetadataEditor: React.FC<MetadataEditorProps> = ({
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as QuestionStatus)}
-            className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-purple-500"
+            className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
           >
             {STATUS_OPTIONS.map((s) => (
               <option key={s.id} value={s.id}>
@@ -203,7 +203,7 @@ export const MetadataEditor: React.FC<MetadataEditorProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-200 dark:border-slate-800">
         <div>
           <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-            <Award className="w-3.5 h-3.5 text-amber-500" /> Score Marks / Points
+            <Award className="w-3.5 h-3.5 text-[#006c49]" /> Score Marks / Points
           </label>
           <input
             type="number"
@@ -217,7 +217,7 @@ export const MetadataEditor: React.FC<MetadataEditorProps> = ({
 
         <div>
           <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1">
-            <ShieldAlert className="w-3.5 h-3.5 text-rose-500" /> Negative Marking Weight
+            <ShieldAlert className="w-3.5 h-3.5 text-emerald-600" /> Negative Marking Weight
           </label>
           <input
             type="number"
@@ -246,7 +246,7 @@ export const MetadataEditor: React.FC<MetadataEditorProps> = ({
       {/* Tags Manager */}
       <div className="space-y-3 pt-2">
         <label className="block text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
-          <Tag className="w-3.5 h-3.5 text-blue-600" /> Question Keywords & Tags
+          <Tag className="w-3.5 h-3.5 text-[#006c49]" /> Question Keywords & Tags
         </label>
 
         <div className="flex items-center gap-2">
@@ -261,12 +261,12 @@ export const MetadataEditor: React.FC<MetadataEditorProps> = ({
               }
             }}
             placeholder="Type tag (e.g. NICE Guidelines, Prescribing, ECG) and press Enter..."
-            className="flex-1 px-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-purple-500"
+            className="flex-1 px-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
           />
           <button
             type="button"
             onClick={handleAddTag}
-            className="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-semibold transition-colors flex items-center gap-1"
+            className="px-3.5 py-2 bg-[#006c49] hover:bg-[#005a3c] text-white rounded-xl text-xs font-semibold transition-colors flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" /> Add
           </button>
@@ -277,13 +277,13 @@ export const MetadataEditor: React.FC<MetadataEditorProps> = ({
           {tags.map((t, idx) => (
             <span
               key={idx}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 rounded-lg text-xs font-semibold"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-lg text-xs font-semibold"
             >
               #{t}
               <button
                 type="button"
                 onClick={() => handleRemoveTag(t)}
-                className="hover:text-rose-500 rounded-full"
+                className="hover:text-[#006c49] rounded-full"
               >
                 <X className="w-3 h-3" />
               </button>

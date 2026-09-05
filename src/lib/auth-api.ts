@@ -85,6 +85,64 @@ export async function loginUser(payload: LoginPayload): Promise<LoginResponseDat
   return json.data;
 }
 
+let refreshPromise: Promise<string | null> | null = null;
+
+export async function refreshAccessToken(): Promise<string | null> {
+  if (refreshPromise) return refreshPromise;
+
+  refreshPromise = (async () => {
+    try {
+      const refreshToken = authStorage.getRefreshToken();
+      if (!refreshToken) return null;
+
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken }),
+      });
+
+      const json = await res.json();
+      if (!res.ok || json.success === false || !json.data?.accessToken) {
+        return null;
+      }
+
+      authStorage.setAuth(json.data);
+      return json.data.accessToken as string;
+    } catch {
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
+export async function authFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  let token = authStorage.getAccessToken();
+
+  const headers = new Headers(options.headers || {});
+  if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  let response = await fetch(url, { ...options, headers });
+
+  // If 401 Unauthorized, automatically attempt refresh token renewal
+  if (response.status === 401) {
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      headers.set("Authorization", `Bearer ${newToken}`);
+      response = await fetch(url, { ...options, headers });
+    }
+  }
+
+  return response;
+}
+
 export async function logoutUser(): Promise<void> {
   try {
     const token = authStorage.getAccessToken();
@@ -102,3 +160,4 @@ export async function logoutUser(): Promise<void> {
     authStorage.clearAuth();
   }
 }
+

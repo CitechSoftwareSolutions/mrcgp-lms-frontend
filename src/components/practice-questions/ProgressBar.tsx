@@ -37,7 +37,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({ reviewed, total }) => 
         aria-label="Practice questions progress"
       >
         <div
-          className="bg-gradient-to-r from-blue-600 to-indigo-600 h-full rounded-full transition-all duration-500 ease-out"
+          className="bg-gradient-to-r from-[#006c49] to-emerald-600 h-full rounded-full transition-all duration-500 ease-out"
           style={{ width: `${percentage}%` }}
         />
       </div>

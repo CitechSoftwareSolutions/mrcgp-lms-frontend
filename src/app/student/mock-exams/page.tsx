@@ -167,13 +167,13 @@ export default function MockExamsLandingPage() {
         {/* Card 1: Lesson-wise Exam */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 lg:p-7 shadow-xs hover:shadow-md transition-all flex flex-col justify-between relative group">
           <div className="space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900 flex items-center justify-center text-blue-600 dark:text-blue-400">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900 flex items-center justify-center text-[#006c49] dark:text-emerald-400">
               <BookOpen className="w-6 h-6" />
             </div>
 
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-0.5 rounded-full">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#006c49] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full">
                   Topic-Focused
                 </span>
               </div>
@@ -198,7 +198,7 @@ export default function MockExamsLandingPage() {
           <button
             type="button"
             onClick={() => handleOpenSetup("lesson")}
-            className="mt-6 w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-md shadow-blue-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="mt-6 w-full py-3 px-4 bg-[#006c49] hover:bg-[#005a3c] active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-900/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             Configure & Start <ArrowRight className="w-4 h-4" />
           </button>
@@ -207,13 +207,13 @@ export default function MockExamsLandingPage() {
         {/* Card 2: Mixed Mock Exam */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 lg:p-7 shadow-xs hover:shadow-md transition-all flex flex-col justify-between relative group">
           <div className="space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-900 flex items-center justify-center text-purple-600 dark:text-purple-400">
+            <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-900 flex items-center justify-center text-teal-700 dark:text-teal-400">
               <Layers className="w-6 h-6" />
             </div>
 
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/60 px-2.5 py-0.5 rounded-full">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 px-2.5 py-0.5 rounded-full">
                   All Modules
                 </span>
               </div>
@@ -238,7 +238,7 @@ export default function MockExamsLandingPage() {
           <button
             type="button"
             onClick={() => handleOpenSetup("mixed_mock")}
-            className="mt-6 w-full py-3 px-4 bg-purple-600 hover:bg-purple-700 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-md shadow-purple-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="mt-6 w-full py-3 px-4 bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-md shadow-teal-700/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             Configure & Start <ArrowRight className="w-4 h-4" />
           </button>

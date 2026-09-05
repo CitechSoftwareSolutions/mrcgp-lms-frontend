@@ -79,7 +79,7 @@ export const ExplanationEditor: React.FC<ExplanationEditorProps> = ({
       {/* Main Rationale Textarea */}
       <div>
         <label className="block text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1.5">
-          Detailed Explanation / Rationale <span className="text-rose-500">*</span>
+          Detailed Explanation / Rationale <span className="text-[#006c49]">*</span>
         </label>
         <textarea
           rows={5}
@@ -87,11 +87,11 @@ export const ExplanationEditor: React.FC<ExplanationEditorProps> = ({
           onChange={(e) => setExplanation(e.target.value)}
           placeholder="Explain why the correct answer is right and why distractors are incorrect according to current evidence-based guidelines..."
           className={`w-full px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border ${
-            errors.explanation ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-200 dark:border-slate-700 focus:ring-emerald-500'
+            errors.explanation ? 'border-emerald-500 focus:ring-emerald-500' : 'border-slate-200 dark:border-slate-700 focus:ring-[#006c49]'
           } rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 leading-relaxed`}
         />
         {errors.explanation && (
-          <p className="text-xs text-rose-500 mt-1 flex items-center gap-1">
+          <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-1 flex items-center gap-1">
             <AlertCircle className="w-3.5 h-3.5" /> {errors.explanation}
           </p>
         )}
@@ -101,13 +101,13 @@ export const ExplanationEditor: React.FC<ExplanationEditorProps> = ({
       <div className="space-y-3 pt-2">
         <div className="flex items-center justify-between">
           <label className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <CheckCircle2 className="w-4 h-4 text-[#006c49]" />
             Key Learning Takeaways (Bullet Points)
           </label>
           <button
             type="button"
             onClick={handleAddPoint}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 rounded-lg border border-emerald-200 dark:border-emerald-800"
+            className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#006c49] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 rounded-lg border border-emerald-200 dark:border-emerald-800"
           >
             <Plus className="w-3.5 h-3.5" /> Add Point
           </button>
@@ -116,7 +116,7 @@ export const ExplanationEditor: React.FC<ExplanationEditorProps> = ({
         <div className="space-y-2">
           {keyLearningPoints.map((point, idx) => (
             <div key={idx} className="flex items-center gap-2">
-              <span className="w-5 h-5 flex items-center justify-center text-xs font-bold text-emerald-700 bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 rounded-full shrink-0">
+              <span className="w-5 h-5 flex items-center justify-center text-xs font-bold text-[#006c49] bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 rounded-full shrink-0">
                 {idx + 1}
               </span>
               <input
@@ -124,13 +124,13 @@ export const ExplanationEditor: React.FC<ExplanationEditorProps> = ({
                 value={point}
                 onChange={(e) => handlePointChange(idx, e.target.value)}
                 placeholder={`Key takeaway point #${idx + 1}...`}
-                className="flex-1 px-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                className="flex-1 px-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
               />
               {keyLearningPoints.length > 1 && (
                 <button
                   type="button"
                   onClick={() => handleRemovePoint(idx)}
-                  className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg"
+                  className="p-2 text-slate-400 hover:text-[#006c49] hover:bg-emerald-50 rounded-lg"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -144,13 +144,13 @@ export const ExplanationEditor: React.FC<ExplanationEditorProps> = ({
       <div className="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-800">
         <div className="flex items-center justify-between">
           <label className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
-            <LinkIcon className="w-4 h-4 text-blue-600" />
+            <LinkIcon className="w-4 h-4 text-[#006c49]" />
             Guideline Citations & References ({guidelineReferences.length})
           </label>
           <button
             type="button"
             onClick={handleAddRef}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 rounded-lg border border-blue-200 dark:border-blue-800"
+            className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#006c49] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 rounded-lg border border-emerald-200 dark:border-emerald-800"
           >
             <Plus className="w-3.5 h-3.5" /> Add Citation
           </button>
@@ -189,7 +189,7 @@ export const ExplanationEditor: React.FC<ExplanationEditorProps> = ({
                 <button
                   type="button"
                   onClick={() => handleRemoveRef(idx)}
-                  className="p-1 text-slate-400 hover:text-rose-500 rounded-md"
+                  className="p-1 text-slate-400 hover:text-[#006c49] rounded-md"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

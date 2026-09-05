@@ -54,7 +54,7 @@ export const QuestionTypeSelector: React.FC<QuestionTypeSelectorProps> = ({
               onClick={() => onChangeType(qt.id as QuestionType)}
               className={`text-left p-4 rounded-xl border transition-all duration-200 relative flex flex-col justify-between ${
                 isSelected
-                  ? 'border-blue-600 dark:border-blue-500 bg-blue-50/60 dark:bg-blue-950/40 ring-2 ring-blue-500/20 shadow-xs'
+                  ? 'border-[#006c49] dark:border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 shadow-xs'
                   : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50/50 dark:hover:bg-slate-800/50'
               }`}
             >
@@ -63,7 +63,7 @@ export const QuestionTypeSelector: React.FC<QuestionTypeSelectorProps> = ({
                   <div
                     className={`p-2 rounded-lg ${
                       isSelected
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-[#006c49] text-white'
                         : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                     }`}
                   >
@@ -75,7 +75,7 @@ export const QuestionTypeSelector: React.FC<QuestionTypeSelectorProps> = ({
                 </div>
                 <h3
                   className={`text-sm font-bold ${
-                    isSelected ? 'text-blue-900 dark:text-blue-200' : 'text-slate-900 dark:text-slate-100'
+                    isSelected ? 'text-[#006c49] dark:text-emerald-200' : 'text-slate-900 dark:text-slate-100'
                   }`}
                 >
                   {qt.name}
@@ -86,8 +86,8 @@ export const QuestionTypeSelector: React.FC<QuestionTypeSelectorProps> = ({
               </div>
 
               {isSelected && (
-                <div className="mt-3 pt-2 border-t border-blue-200 dark:border-blue-900/60 flex items-center justify-end">
-                  <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                <div className="mt-3 pt-2 border-t border-emerald-200 dark:border-emerald-900/60 flex items-center justify-end">
+                  <span className="text-xs font-semibold text-[#006c49] dark:text-emerald-400 flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Selected
                   </span>
                 </div>

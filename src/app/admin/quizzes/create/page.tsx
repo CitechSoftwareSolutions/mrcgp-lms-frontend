@@ -186,7 +186,7 @@ export default function CreateQuizPage() {
       <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">
-            <Link className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-1" href="/admin/quizzes">
+            <Link className="hover:text-[#006c49] dark:hover:text-emerald-400 transition-colors flex items-center gap-1" href="/admin/quizzes">
               <ArrowLeft className="w-3.5 h-3.5" />
               Quizzes
             </Link>
@@ -194,7 +194,7 @@ export default function CreateQuizPage() {
             <span className="text-slate-900 dark:text-slate-200 font-semibold">Create New</span>
           </nav>
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 rounded-xl text-blue-600 dark:text-blue-400">
+            <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-[#006c49] dark:text-emerald-400">
               <Sparkles className="w-6 h-6" />
             </div>
             <div>
@@ -217,8 +217,8 @@ export default function CreateQuizPage() {
             onClick={() => setSetupMode("manual")}
             className={`px-5 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               setupMode === "manual"
-                ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200 dark:border-slate-700"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-white dark:bg-slate-900 text-[#006c49] dark:text-emerald-400 shadow-sm border border-slate-200 dark:border-slate-700"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:white"
             }`}
           >
             Manual Setup
@@ -228,11 +228,11 @@ export default function CreateQuizPage() {
             onClick={() => setSetupMode("automatic")}
             className={`px-5 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               setupMode === "automatic"
-                ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200 dark:border-slate-700"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-white dark:bg-slate-900 text-[#006c49] dark:text-emerald-400 shadow-sm border border-slate-200 dark:border-slate-700"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:white"
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+            <Sparkles className="w-3.5 h-3.5 text-[#006c49]" />
             Automatic Random Selection
           </button>
         </div>
@@ -249,14 +249,14 @@ export default function CreateQuizPage() {
                 {/* Title */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                    Quiz Title <span className="text-rose-500">*</span>
+                    Quiz Title <span className="text-[#006c49]">*</span>
                   </label>
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g., Cardiology Final Assessment"
-                    className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                    className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#006c49] focus:ring-2 focus:ring-emerald-500/20 transition-all"
                   />
                 </div>
 
@@ -264,12 +264,12 @@ export default function CreateQuizPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                      Batch <span className="text-rose-500">*</span>
+                      Batch <span className="text-[#006c49]">*</span>
                     </label>
                     <select
                       value={batchId}
                       onChange={(e) => setBatchId(e.target.value ? Number(e.target.value) : "")}
-                      className="w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 pr-8 focus:outline-none focus:border-blue-500 transition-all cursor-pointer"
+                      className="w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 pr-8 focus:outline-none focus:border-[#006c49] transition-all cursor-pointer"
                     >
                       <option value="">Select Batch</option>
                       {batches.map((b) => (
@@ -287,7 +287,7 @@ export default function CreateQuizPage() {
                     <select
                       value={moduleId}
                       onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
-                      className="w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 pr-8 focus:outline-none focus:border-blue-500 transition-all cursor-pointer"
+                      className="w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 pr-8 focus:outline-none focus:border-[#006c49] transition-all cursor-pointer"
                     >
                       <option value="">Select Module</option>
                       {modules.map((m) => (
@@ -311,7 +311,7 @@ export default function CreateQuizPage() {
                         onClick={() => setCategory("modular")}
                         className={`py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           category === "modular"
-                            ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs"
+                            ? "bg-white dark:bg-slate-900 text-[#006c49] dark:text-emerald-400 shadow-xs"
                             : "text-slate-600 dark:text-slate-400"
                         }`}
                       >
@@ -322,7 +322,7 @@ export default function CreateQuizPage() {
                         onClick={() => setCategory("final")}
                         className={`py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           category === "final"
-                            ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs"
+                            ? "bg-white dark:bg-slate-900 text-[#006c49] dark:text-emerald-400 shadow-xs"
                             : "text-slate-600 dark:text-slate-400"
                         }`}
                       >
@@ -340,7 +340,7 @@ export default function CreateQuizPage() {
                       min={5}
                       value={durationMins}
                       onChange={(e) => setDurationMins(Number(e.target.value))}
-                      className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                      className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#006c49]"
                     />
                   </div>
                 </div>
@@ -349,25 +349,25 @@ export default function CreateQuizPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                      Start Date & Time <span className="text-rose-500">*</span>
+                      Start Date & Time <span className="text-[#006c49]">*</span>
                     </label>
                     <input
                       type="datetime-local"
                       value={startAt}
                       onChange={(e) => setStartAt(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                      className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#006c49]"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                      End Date & Time <span className="text-rose-500">*</span>
+                      End Date & Time <span className="text-[#006c49]">*</span>
                     </label>
                     <input
                       type="datetime-local"
                       value={endAt}
                       onChange={(e) => setEndAt(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                      className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#006c49]"
                     />
                   </div>
                 </div>
@@ -395,7 +395,7 @@ export default function CreateQuizPage() {
                       min={1}
                       value={passMarks}
                       onChange={(e) => setPassMarks(Number(e.target.value))}
-                      className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                      className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#006c49]"
                     />
                   </div>
                 </div>
@@ -411,7 +411,7 @@ export default function CreateQuizPage() {
                 <div className="pb-4 mb-4 border-b border-slate-100 dark:border-slate-800 space-y-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-base font-bold text-slate-900 dark:text-white">Select Questions</h2>
-                    <span className="text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 px-3 py-1 rounded-full border border-blue-200 dark:border-blue-800">
+                    <span className="text-xs font-bold text-[#006c49] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
                       {selectedQuestionIds.length} questions selected — {manualTotalMarks} marks total
                     </span>
                   </div>
@@ -423,7 +423,7 @@ export default function CreateQuizPage() {
                       value={qSearch}
                       onChange={(e) => setQSearch(e.target.value)}
                       placeholder="Search question bank..."
-                      className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl pl-9 pr-3.5 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500"
+                      className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl pl-9 pr-3.5 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-[#006c49]"
                     />
                   </div>
                 </div>
@@ -432,7 +432,7 @@ export default function CreateQuizPage() {
                 <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
                   {loadingQuestions ? (
                     <div className="p-8 text-center text-slate-400">
-                      <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-600" />
+                      <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-[#006c49]" />
                       Loading question bank items...
                     </div>
                   ) : filteredQuestionBank.length === 0 ? (
@@ -448,16 +448,16 @@ export default function CreateQuizPage() {
                           onClick={() => toggleQuestionSelection(q.question_id)}
                           className={`flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer group ${
                             isChecked
-                              ? "bg-blue-50/50 dark:bg-blue-950/30 border-blue-400 dark:border-blue-700 shadow-xs"
+                              ? "bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-400 dark:border-emerald-700 shadow-xs"
                               : "bg-slate-50/50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 hover:border-slate-300"
                           }`}
                         >
-                          <GripVertical className="w-4 h-4 text-slate-300 dark:text-slate-600 mt-1 group-hover:text-blue-500 transition-colors shrink-0" />
+                          <GripVertical className="w-4 h-4 text-slate-300 dark:text-slate-600 mt-1 group-hover:text-[#006c49] transition-colors shrink-0" />
                           <input
                             type="checkbox"
                             checked={isChecked}
                             onChange={() => {}}
-                            className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer mt-1 shrink-0"
+                            className="w-4 h-4 text-[#006c49] rounded border-slate-300 focus:ring-[#006c49] cursor-pointer mt-1 shrink-0"
                           />
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-semibold text-slate-900 dark:text-white line-clamp-2 leading-relaxed">
@@ -483,7 +483,7 @@ export default function CreateQuizPage() {
               <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
                 <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
                   <h2 className="text-base font-bold text-slate-900 dark:text-white">Automatic Selection Rules</h2>
-                  <span className="bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 border border-blue-200 dark:border-blue-800">
+                  <span className="bg-emerald-50 dark:bg-emerald-950/60 text-[#006c49] dark:text-emerald-400 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 border border-emerald-200 dark:border-emerald-800">
                     <Sparkles className="w-3.5 h-3.5" /> Auto Mode
                   </span>
                 </div>
@@ -497,7 +497,7 @@ export default function CreateQuizPage() {
                     <select
                       value={questionPool}
                       onChange={(e) => setQuestionPool(e.target.value as any)}
-                      className="w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 dark:text-slate-100 pr-8 focus:outline-none focus:border-blue-500 cursor-pointer"
+                      className="w-full appearance-none bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-900 dark:text-slate-100 pr-8 focus:outline-none focus:border-[#006c49] cursor-pointer"
                     >
                       <option value="module">Module-specific</option>
                       <option value="final">Final category</option>
@@ -515,7 +515,7 @@ export default function CreateQuizPage() {
                       min={1}
                       value={totalAutoQuestions}
                       onChange={(e) => setTotalAutoQuestions(Number(e.target.value))}
-                      className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-xs font-bold text-blue-600 dark:text-blue-400 focus:outline-none focus:border-blue-500"
+                      className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-xs font-bold text-[#006c49] dark:text-emerald-400 focus:outline-none focus:border-[#006c49]"
                     />
                   </div>
                 </div>
@@ -560,12 +560,12 @@ export default function CreateQuizPage() {
                 </div>
 
                 {/* Randomize Per Student Checkbox */}
-                <label className="flex items-start gap-3 p-4 bg-blue-50/50 dark:bg-blue-950/30 rounded-xl border border-blue-200 dark:border-blue-800/60 cursor-pointer">
+                <label className="flex items-start gap-3 p-4 bg-emerald-50/50 dark:bg-emerald-950/30 rounded-xl border border-emerald-200 dark:border-emerald-800/60 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={randomPerStudent}
                     onChange={(e) => setRandomPerStudent(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 mt-0.5 shrink-0"
+                    className="w-4 h-4 text-[#006c49] rounded border-slate-300 focus:ring-[#006c49] mt-0.5 shrink-0"
                   />
                   <div>
                     <span className="text-xs font-bold text-slate-900 dark:text-white block">
@@ -599,7 +599,7 @@ export default function CreateQuizPage() {
                         key={pq.question_id || idx}
                         className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 p-3.5 rounded-xl relative overflow-hidden"
                       >
-                        <div className="absolute top-0 left-0 w-1 h-full bg-blue-600" />
+                        <div className="absolute top-0 left-0 w-1 h-full bg-[#006c49]" />
                         <div className="flex items-center justify-between mb-1.5">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-200 dark:bg-slate-700 px-2 py-0.5 rounded">
                             Q{idx + 1} • {pq.question_type}
@@ -651,7 +651,7 @@ export default function CreateQuizPage() {
               type="button"
               disabled={submitting}
               onClick={() => handleSubmit("PUBLISHED")}
-              className="inline-flex items-center gap-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.98] px-6 py-2.5 rounded-xl shadow-md shadow-blue-500/20 transition-all disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 text-xs font-bold text-white bg-[#006c49] hover:bg-[#005a3c] active:scale-[0.98] px-6 py-2.5 rounded-xl shadow-md shadow-emerald-900/20 transition-all disabled:opacity-50 cursor-pointer"
             >
               {submitting ? (
                 <>

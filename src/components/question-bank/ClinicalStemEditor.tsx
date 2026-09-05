@@ -45,7 +45,7 @@ export const ClinicalStemEditor: React.FC<ClinicalStemEditorProps> = ({
     <div className="space-y-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 rounded-lg">
+          <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-[#006c49] dark:text-emerald-400 rounded-lg">
             <FileText className="w-5 h-5" />
           </div>
           <div>
@@ -90,7 +90,7 @@ export const ClinicalStemEditor: React.FC<ClinicalStemEditorProps> = ({
       {/* Question Title */}
       <div>
         <label className="block text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1.5">
-          Question Title / Key Descriptor <span className="text-rose-500">*</span>
+          Question Title / Key Descriptor <span className="text-[#006c49]">*</span>
         </label>
         <input
           type="text"
@@ -98,11 +98,11 @@ export const ClinicalStemEditor: React.FC<ClinicalStemEditorProps> = ({
           onChange={(e) => setTitle(e.target.value)}
           placeholder="e.g., First-line antihypertensive in Type 2 Diabetes"
           className={`w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/60 border ${
-            errors.title ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-200 dark:border-slate-700 focus:ring-blue-500'
+            errors.title ? 'border-emerald-500 focus:ring-emerald-500' : 'border-slate-200 dark:border-slate-700 focus:ring-[#006c49]'
           } rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 transition-all`}
         />
         {errors.title && (
-          <p className="text-xs text-rose-500 mt-1 flex items-center gap-1">
+          <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-1 flex items-center gap-1">
             <AlertCircle className="w-3.5 h-3.5" /> {errors.title}
           </p>
         )}
@@ -111,7 +111,7 @@ export const ClinicalStemEditor: React.FC<ClinicalStemEditorProps> = ({
       {/* Demographics Callout Bar */}
       <div className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-3">
         <div className="flex items-center gap-2">
-          <User className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+          <User className="w-4 h-4 text-[#006c49] dark:text-emerald-400" />
           <span className="text-xs font-bold text-slate-900 dark:text-slate-200 uppercase tracking-wider">
             Patient Demographics Callout
           </span>
@@ -131,7 +131,7 @@ export const ClinicalStemEditor: React.FC<ClinicalStemEditorProps> = ({
                 })
               }
               placeholder="e.g. 58"
-              className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
             />
           </div>
           <div>
@@ -146,7 +146,7 @@ export const ClinicalStemEditor: React.FC<ClinicalStemEditorProps> = ({
                   gender: e.target.value as 'Male' | 'Female' | 'Other',
                 })
               }
-              className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
             >
               <option value="Male">Male</option>
               <option value="Female">Female</option>
@@ -167,7 +167,7 @@ export const ClinicalStemEditor: React.FC<ClinicalStemEditorProps> = ({
                 })
               }
               placeholder="e.g. General Practice Consultation"
-              className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
             />
           </div>
         </div>
@@ -176,7 +176,7 @@ export const ClinicalStemEditor: React.FC<ClinicalStemEditorProps> = ({
       {/* Clinical Stem Textarea */}
       <div>
         <label className="block text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1.5">
-          Clinical Vignette / Question Stem <span className="text-rose-500">*</span>
+          Clinical Vignette / Question Stem <span className="text-[#006c49]">*</span>
         </label>
         <textarea
           rows={6}
@@ -184,11 +184,11 @@ export const ClinicalStemEditor: React.FC<ClinicalStemEditorProps> = ({
           onChange={(e) => setClinicalStem(e.target.value)}
           placeholder="Write the full clinical narrative, history, examination findings, and lead-in question..."
           className={`w-full px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border ${
-            errors.clinicalStem ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-200 dark:border-slate-700 focus:ring-blue-500'
+            errors.clinicalStem ? 'border-emerald-500 focus:ring-emerald-500' : 'border-slate-200 dark:border-slate-700 focus:ring-[#006c49]'
           } rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 leading-relaxed transition-all font-sans`}
         />
         {errors.clinicalStem && (
-          <p className="text-xs text-rose-500 mt-1 flex items-center gap-1">
+          <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-1 flex items-center gap-1">
             <AlertCircle className="w-3.5 h-3.5" /> {errors.clinicalStem}
           </p>
         )}
@@ -205,7 +205,7 @@ export const ClinicalStemEditor: React.FC<ClinicalStemEditorProps> = ({
           value={imageUrl}
           onChange={(e) => setImageUrl(e.target.value)}
           placeholder="https://example.com/clinical-images/ecg-atrial-fibrillation.png"
-          className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+          className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
         />
         {imageUrl && (
           <div className="mt-2 p-2 bg-slate-100 dark:bg-slate-800 rounded-lg inline-block">

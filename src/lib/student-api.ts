@@ -1,4 +1,71 @@
-import { API_BASE, authStorage } from "./auth-api";
+import { API_BASE, authFetch } from "./auth-api";
+
+export interface PaymentRecord {
+  paymentId: number;
+  amount: number | string;
+  paymentMethod: string;
+  transactionRef: string;
+  status: "COMPLETED" | "PENDING" | "FAILED" | "REFUNDED";
+  paidAt: string;
+}
+
+export interface PaymentInstallmentRecord {
+  installmentId: number;
+  installmentNo: number;
+  dueDate: string;
+  amountDue: number | string;
+  status: "PAID" | "UNPAID" | "OVERDUE";
+  paymentId?: number | null;
+  plan?: {
+    planId: number;
+    planName: string;
+    totalAmount: number | string;
+    numInstallments: number;
+  } | null;
+}
+
+export interface ExamEligibilityRecord {
+  eligibilityId: number;
+  examId: number;
+  isEligible: boolean;
+  method?: string;
+  updatedAt?: string;
+  exam?: {
+    examId: number;
+    title: string;
+    examType: string;
+    passMarks?: number;
+    totalMarks?: number;
+  };
+}
+
+export interface EnrollmentDetail {
+  enrollmentId: number;
+  batchId: number;
+  accessStatus: "OPEN" | "CLOSED";
+  status: "ACTIVE" | "SUSPENDED" | "COMPLETED";
+  enrolledAt?: string;
+  batch?: {
+    batchId: number;
+    batchName: string;
+    startDate?: string | null;
+    endDate?: string | null;
+    capacity?: number;
+    accessStatus?: "OPEN" | "CLOSED";
+    status?: string;
+    courseId?: number;
+    course?: {
+      courseId: number;
+      courseName: string;
+      description?: string | null;
+      price?: string | number;
+      durationWeeks?: number;
+      status?: string;
+    };
+  };
+  payments?: PaymentRecord[];
+  paymentInstallments?: PaymentInstallmentRecord[];
+}
 
 export interface StudentRecord {
   studentId: number;
@@ -11,24 +78,14 @@ export interface StudentRecord {
     fullName: string;
     email: string;
     phone?: string | null;
-    role: "STUDENT" | "ADMIN";
+    role: "STUDENT" | "ADMIN" | "INSTRUCTOR";
+    profileImage?: string | null;
     status: "ACTIVE" | "INACTIVE" | "PENDING";
     createdAt?: string;
+    updatedAt?: string;
   };
-  enrollments?: Array<{
-    enrollmentId: number;
-    batchId: number;
-    accessStatus: "OPEN" | "CLOSED";
-    status: "ACTIVE" | "SUSPENDED" | "COMPLETED";
-    batch?: {
-      batchId: number;
-      batchName: string;
-      course?: {
-        courseId: number;
-        courseName: string;
-      };
-    };
-  }>;
+  enrollments?: EnrollmentDetail[];
+  examEligibilities?: ExamEligibilityRecord[];
 }
 
 export interface StudentPagination {
@@ -57,14 +114,11 @@ export async function fetchStudents(params: FetchStudentsParams = {}) {
   if (params.limit) query.set("limit", String(params.limit || 10));
   query.set("_t", String(Date.now()));
 
-  const token = authStorage.getAccessToken();
-  const res = await fetch(`${API_BASE}/students?${query.toString()}`, {
+  const res = await authFetch(`${API_BASE}/students?${query.toString()}`, {
     cache: "no-store",
     headers: {
-      "Content-Type": "application/json",
       "Cache-Control": "no-cache, no-store, must-revalidate",
       Pragma: "no-cache",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
 
@@ -134,13 +188,7 @@ export interface CreateStudentPayload {
 }
 
 export async function fetchCoursesAndBatches(): Promise<CourseWithBatches[]> {
-  const token = authStorage.getAccessToken();
-  const res = await fetch(`${API_BASE}/courses`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
+  const res = await authFetch(`${API_BASE}/courses`);
 
   const json = await res.json();
   if (!res.ok || json.success === false) {
@@ -151,13 +199,8 @@ export async function fetchCoursesAndBatches(): Promise<CourseWithBatches[]> {
 }
 
 export async function createStudent(payload: CreateStudentPayload) {
-  const token = authStorage.getAccessToken();
-  const res = await fetch(`${API_BASE}/students/register`, {
+  const res = await authFetch(`${API_BASE}/students/register`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
     body: JSON.stringify(payload),
   });
 
@@ -181,13 +224,8 @@ export async function updateStudent(
     status?: string;
   }
 ) {
-  const token = authStorage.getAccessToken();
-  const res = await fetch(`${API_BASE}/students/${id}`, {
+  const res = await authFetch(`${API_BASE}/students/${id}`, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
     body: JSON.stringify(payload),
   });
 
@@ -200,13 +238,90 @@ export async function updateStudent(
   return json.data;
 }
 
-export async function deleteStudent(id: number | string) {
-  const token = authStorage.getAccessToken();
-  const res = await fetch(`${API_BASE}/students/${id}`, {
-    method: "DELETE",
+export async function fetchStudentById(id: number | string): Promise<StudentRecord> {
+  const res = await authFetch(`${API_BASE}/students/${id}?_t=${Date.now()}`, {
+    cache: "no-store",
     headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      "Cache-Control": "no-cache, no-store, must-revalidate",
+      Pragma: "no-cache",
     },
+  });
+
+  const json = await res.json();
+  if (!res.ok || json.success === false) {
+    throw new Error(json.message || `Failed to fetch student details for ID ${id}`);
+  }
+
+  return json.data as StudentRecord;
+}
+
+export async function updateStudentEnrollmentAccess(
+  studentId: number | string,
+  batchId: number | string,
+  payload: { accessStatus?: "OPEN" | "CLOSED"; status?: "ACTIVE" | "SUSPENDED" | "COMPLETED" }
+) {
+  const res = await authFetch(`${API_BASE}/students/${studentId}/batches/${batchId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+
+  const json = await res.json();
+  if (!res.ok || json.success === false) {
+    throw new Error(json.message || "Failed to update enrollment access");
+  }
+  return json.data;
+}
+
+export async function assignStudentBatch(
+  studentId: number | string,
+  payload: { batchId: number | string; accessStatus?: "OPEN" | "CLOSED" }
+) {
+  const res = await authFetch(`${API_BASE}/students/${studentId}/batches`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+  const json = await res.json();
+  if (!res.ok || json.success === false) {
+    throw new Error(json.message || "Failed to assign batch");
+  }
+  return json.data;
+}
+
+export async function transferStudentBatch(
+  studentId: number | string,
+  payload: { fromBatchId: number | string; toBatchId: number | string }
+) {
+  const res = await authFetch(`${API_BASE}/students/${studentId}/batches/transfer`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+  const json = await res.json();
+  if (!res.ok || json.success === false) {
+    throw new Error(json.message || "Failed to transfer student to new batch");
+  }
+  return json.data;
+}
+
+export async function removeStudentBatch(
+  studentId: number | string,
+  batchId: number | string
+) {
+  const res = await authFetch(`${API_BASE}/students/${studentId}/batches/${batchId}`, {
+    method: "DELETE",
+  });
+
+  const json = await res.json();
+  if (!res.ok || json.success === false) {
+    throw new Error(json.message || "Failed to remove student from batch");
+  }
+  return json.data;
+}
+
+export async function deleteStudent(id: number | string) {
+  const res = await authFetch(`${API_BASE}/students/${id}`, {
+    method: "DELETE",
   });
 
   const json = await res.json();
@@ -215,3 +330,5 @@ export async function deleteStudent(id: number | string) {
   }
   return json;
 }
+
+

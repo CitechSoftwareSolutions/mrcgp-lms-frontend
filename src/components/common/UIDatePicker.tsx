@@ -436,7 +436,7 @@ export const UIDatePicker: React.FC<UIDatePickerProps> = ({
               <button
                 type="button"
                 onClick={handleClear}
-                className="font-semibold text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                className="font-semibold text-slate-400 hover:text-[#006c49] transition-colors cursor-pointer"
               >
                 Clear
               </button>

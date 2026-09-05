@@ -122,15 +122,15 @@ export const QUESTION_TYPES = [
     name: 'Extended Matching Question (EMQ)',
     shortName: 'EMQ',
     description: 'Theme lead-in with 8-12 options and multiple clinical scenario stems.',
-    badgeColor: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
+    badgeColor: 'bg-emerald-50 text-[#006c49] dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800',
     icon: 'ListFilter',
   },
   {
     id: 'essay',
     name: 'Long Answer / Clinical Essay',
-    shortName: 'Essay / Long Ans',
     description: 'Extended open-ended clinical scenario, comprehensive management plan, or case discussion.',
-    badgeColor: 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 border-teal-200 dark:border-teal-800',
+    shortName: 'Essay / Long Ans',
+    badgeColor: 'bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300 border-teal-200 dark:border-teal-800',
     icon: 'FileText',
   },
   {
@@ -138,7 +138,7 @@ export const QUESTION_TYPES = [
     name: 'Short Answer / Fill in Blank',
     shortName: 'Short Ans',
     description: 'Free text entry matching exact keywords or accepted variations (e.g. calculation, drug dose).',
-    badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+    badgeColor: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
     icon: 'Text',
   },
   {
@@ -146,7 +146,7 @@ export const QUESTION_TYPES = [
     name: 'Multiple Choice (MCQ)',
     shortName: 'MCQ',
     description: 'Multiple selection options where more than one choice can be marked correct.',
-    badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border-purple-200 dark:border-purple-800',
+    badgeColor: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800',
     icon: 'ListChecks',
   },
   {
@@ -154,16 +154,16 @@ export const QUESTION_TYPES = [
     name: 'True / False Statements',
     shortName: 'T/F',
     description: 'Series of statements evaluated as True or False.',
-    badgeColor: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 border-sky-200 dark:border-sky-800',
+    badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
     icon: 'ToggleLeft',
   },
 ] as const;
 
 export const DIFFICULTY_LEVELS = [
-  { id: 'easy', name: 'Easy (Foundational)', color: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
-  { id: 'medium', name: 'Medium (Standard AKT)', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300' },
-  { id: 'hard', name: 'Hard (Challenging)', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/60 dark:text-orange-300' },
-  { id: 'expert', name: 'Expert (High-Yield / Edge Case)', color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300' },
+  { id: 'easy', name: 'Easy (Foundational)', color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' },
+  { id: 'medium', name: 'Medium (Standard AKT)', color: 'bg-emerald-100 text-[#006c49] dark:bg-emerald-900/60 dark:text-emerald-300' },
+  { id: 'hard', name: 'Hard (Challenging)', color: 'bg-emerald-200 text-emerald-900 dark:bg-emerald-800/60 dark:text-emerald-200' },
+  { id: 'expert', name: 'Expert (High-Yield / Edge Case)', color: 'bg-[#006c49] text-white dark:bg-[#005a3c] dark:text-emerald-100' },
 ] as const;
 
 export const EXAM_TARGETS = [
@@ -175,9 +175,9 @@ export const EXAM_TARGETS = [
 
 export const STATUS_OPTIONS = [
   { id: 'draft', name: 'Draft', color: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
-  { id: 'under_review', name: 'Under Review', color: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' },
-  { id: 'published', name: 'Published', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' },
-  { id: 'archived', name: 'Archived', color: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300' },
+  { id: 'under_review', name: 'Under Review', color: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200' },
+  { id: 'published', name: 'Published', color: 'bg-emerald-100 text-[#006c49] dark:bg-emerald-950 dark:text-emerald-300 font-bold' },
+  { id: 'archived', name: 'Archived', color: 'bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400' },
 ] as const;
 
 export const DEFAULT_QUESTION_FORM: QuestionFormData = {

@@ -80,104 +80,21 @@ function generateRandomPassword() {
   return pass + "1!";
 }
 
-const DUMMY_COURSES: CourseWithBatches[] = [
-  {
-    courseId: 1,
-    courseName: "MRCGP Applied Knowledge Test (AKT) Masterclass",
-    description: "Comprehensive preparation covering clinical medicine, evidence-based practice, and primary care administration.",
-    price: 450.0,
-    durationWeeks: 12,
-    status: "ACTIVE",
-    batches: [
-      {
-        batchId: 101,
-        courseId: 1,
-        batchName: "Cohort 2026-A (Spring Live)",
-        startDate: "2026-03-01",
-        endDate: "2026-05-31",
-        capacity: 40,
-        accessStatus: "OPEN",
-        status: "ACTIVE",
-      },
-      {
-        batchId: 102,
-        courseId: 1,
-        batchName: "Cohort 2026-B (Weekend Intensive)",
-        startDate: "2026-04-15",
-        endDate: "2026-07-15",
-        capacity: 35,
-        accessStatus: "OPEN",
-        status: "ACTIVE",
-      },
-    ],
-  },
-  {
-    courseId: 2,
-    courseName: "MRCGP Clinical Skills Assessment (CSA/RCA) Training",
-    description: "Interactive consultation practice, simulated patient consultations, and diagnostic communication skills.",
-    price: 650.0,
-    durationWeeks: 16,
-    status: "ACTIVE",
-    batches: [
-      {
-        batchId: 201,
-        courseId: 2,
-        batchName: "Clinical Cohort 2026-1",
-        startDate: "2026-03-10",
-        endDate: "2026-06-30",
-        capacity: 25,
-        accessStatus: "OPEN",
-        status: "ACTIVE",
-      },
-      {
-        batchId: 202,
-        courseId: 2,
-        batchName: "Clinical Fast-Track 2026",
-        startDate: "2026-05-01",
-        endDate: "2026-08-30",
-        capacity: 30,
-        accessStatus: "OPEN",
-        status: "ACTIVE",
-      },
-    ],
-  },
-  {
-    courseId: 3,
-    courseName: "Family Medicine Complete MRCGP Bundle (AKT + Clinical)",
-    description: "Full end-to-end curriculum for international medical graduates and UK GP specialty trainees.",
-    price: 950.0,
-    durationWeeks: 24,
-    status: "ACTIVE",
-    batches: [
-      {
-        batchId: 301,
-        courseId: 3,
-        batchName: "Full Diploma Batch 2026-Yearly",
-        startDate: "2026-02-01",
-        endDate: "2026-08-01",
-        capacity: 50,
-        accessStatus: "OPEN",
-        status: "ACTIVE",
-      },
-    ],
-  },
-];
-
 export default function AddNewStudentPage() {
   const router = useRouter();
 
   // Loading & Course Data
-  const [courses, setCourses] = useState<CourseWithBatches[]>(DUMMY_COURSES);
-  const [loadingCourses, setLoadingCourses] = useState(false);
+  const [courses, setCourses] = useState<CourseWithBatches[]>([]);
+  const [loadingCourses, setLoadingCourses] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   // Section 1: Course (First) & Enrollment Mode
-  const [selectedCourseId, setSelectedCourseId] = useState<string>("1");
-  const [enrollmentType, setEnrollmentType] = useState<"INDIVIDUAL" | "BATCH">("INDIVIDUAL");
+  const [selectedCourseId, setSelectedCourseId] = useState<string>("");
+  const [enrollmentType, setEnrollmentType] = useState<"INDIVIDUAL" | "BATCH">("BATCH");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [selectedBatchId, setSelectedBatchId] = useState<string>("101");
+  const [selectedBatchId, setSelectedBatchId] = useState<string>("");
 
   // Section 2: Personal Details
   const [fullName, setFullName] = useState("");
@@ -220,31 +137,27 @@ export default function AddNewStudentPage() {
     setTimeout(() => setToast(null), 5000);
   };
 
-  // Load courses and active batches (with graceful fallback to dummy data)
+  // Load real courses and active batches from database
   useEffect(() => {
     async function loadData() {
       try {
         setLoadingCourses(true);
         const data = await fetchCoursesAndBatches();
-        const effectiveCourses = data && data.length > 0 ? data : DUMMY_COURSES;
+        const effectiveCourses = data && Array.isArray(data) ? data : [];
         setCourses(effectiveCourses);
         if (effectiveCourses.length > 0) {
           const firstCourse = effectiveCourses[0];
           setSelectedCourseId(String(firstCourse.courseId));
           const firstBatch = firstCourse.batches?.find(
             (b) => b.status === "ACTIVE" || b.accessStatus === "OPEN"
-          );
+          ) || firstCourse.batches?.[0];
           if (firstBatch) {
             setSelectedBatchId(String(firstBatch.batchId));
           }
         }
-      } catch {
-        // Use dummy courses if backend courses are not set up yet
-        setCourses(DUMMY_COURSES);
-        setSelectedCourseId(String(DUMMY_COURSES[0].courseId));
-        if (DUMMY_COURSES[0].batches?.[0]) {
-          setSelectedBatchId(String(DUMMY_COURSES[0].batches[0].batchId));
-        }
+      } catch (err: any) {
+        console.error("Failed to load courses for registration:", err);
+        showToast("error", err.message || "Failed to load courses from database");
       } finally {
         setLoadingCourses(false);
       }
@@ -269,7 +182,7 @@ export default function AddNewStudentPage() {
     const targetCourse = courses.find((c) => String(c.courseId) === courseIdStr);
     const firstActiveBatch = targetCourse?.batches?.find(
       (b) => b.status === "ACTIVE" || b.accessStatus === "OPEN"
-    );
+    ) || targetCourse?.batches?.[0];
     if (firstActiveBatch) {
       setSelectedBatchId(String(firstActiveBatch.batchId));
     } else {
@@ -343,6 +256,12 @@ export default function AddNewStudentPage() {
 
       // Determine payment deadline string (for Full payment only)
       let calculatedDeadline: string | undefined = undefined;
+      if (enrollmentType === "BATCH" && (!selectedBatchId || isNaN(Number(selectedBatchId)))) {
+        showToast("error", "Please select a valid ongoing cohort batch for this course");
+        setSubmitting(false);
+        return;
+      }
+
       if (paymentPlanType === "FULL") {
         calculatedDeadline = paymentDeadlinePreset;
         if (paymentDeadlinePreset === "CUSTOM" && customDeadlineDate) {
@@ -1010,7 +929,7 @@ export default function AddNewStudentPage() {
                           type="button"
                           disabled={installments.length <= 1}
                           onClick={() => removeInstallmentRow(inst.id)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                           title="Remove installment"
                         >
                           <X className="w-4 h-4" />

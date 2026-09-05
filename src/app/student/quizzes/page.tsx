@@ -100,7 +100,7 @@ export default function StudentQuizzesPage() {
           onClick={() => setActiveTab("upcoming")}
           className={`px-5 py-3 font-bold text-xs uppercase tracking-wider transition-all border-b-2 cursor-pointer whitespace-nowrap ${
             activeTab === "upcoming"
-              ? "text-blue-600 dark:text-blue-400 border-blue-600 dark:border-blue-400"
+              ? "text-[#006c49] dark:text-emerald-400 border-[#006c49] dark:border-emerald-400"
               : "text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-800 dark:hover:text-slate-200"
           }`}
         >
@@ -124,7 +124,7 @@ export default function StudentQuizzesPage() {
           onClick={() => setActiveTab("completed")}
           className={`px-5 py-3 font-bold text-xs uppercase tracking-wider transition-all border-b-2 cursor-pointer whitespace-nowrap ${
             activeTab === "completed"
-              ? "text-purple-600 dark:text-purple-400 border-purple-600 dark:border-purple-400"
+              ? "text-teal-700 dark:text-teal-400 border-teal-700 dark:border-teal-400"
               : "text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-800 dark:hover:text-slate-200"
           }`}
         >
@@ -167,7 +167,7 @@ export default function StudentQuizzesPage() {
                         Ongoing
                       </span>
                     ) : isUpcoming ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold text-[11px] border border-blue-200 dark:border-blue-800">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-[#006c49] dark:text-emerald-300 font-bold text-[11px] border border-emerald-200 dark:border-emerald-800">
                         Upcoming
                       </span>
                     ) : (
@@ -226,7 +226,7 @@ export default function StudentQuizzesPage() {
                       type="button"
                       disabled={startingQuizId === quiz.quiz_id}
                       onClick={() => handleStartOrResume(quiz)}
-                      className="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white w-full md:w-auto px-6 py-2.5 rounded-xl font-bold text-xs shadow-md shadow-emerald-600/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+                      className="bg-[#006c49] hover:bg-[#005a3c] active:scale-[0.98] text-white w-full md:w-auto px-6 py-2.5 rounded-xl font-bold text-xs shadow-md shadow-emerald-900/20 transition-all cursor-pointer flex items-center justify-center gap-2"
                     >
                       {startingQuizId === quiz.quiz_id ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -237,7 +237,7 @@ export default function StudentQuizzesPage() {
                     </button>
                   ) : isUpcoming ? (
                     <div className="text-right">
-                      <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 mb-1">
+                      <p className="text-xs font-semibold text-[#006c49] dark:text-emerald-400 mb-1">
                         {(() => {
                           if (!startDateObj) return "Starts soon";
                           const diffMs = startDateObj.getTime() - Date.now();
