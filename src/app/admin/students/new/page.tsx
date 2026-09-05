@@ -22,7 +22,7 @@ import {
   BookOpen,
   CreditCard,
   Plus,
-  Trash2,
+  X,
   CheckCircle2,
   AlertCircle,
   Users,
@@ -973,7 +973,7 @@ export default function AddNewStudentPage() {
                           className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                           title="Remove installment"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <X className="w-4 h-4" />
                         </button>
                       </div>
                     </div>

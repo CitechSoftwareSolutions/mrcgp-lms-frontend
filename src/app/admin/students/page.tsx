@@ -1,3 +1,5 @@
+
+
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
@@ -19,7 +21,6 @@ import {
   Layers,
   BookOpen,
   Edit2,
-  Trash2,
   Eye,
   X,
   CheckCircle2,
@@ -373,7 +374,7 @@ export default function AdminStudentsListPage() {
                             <Edit2 className="w-4 h-4" />
                           </button>
 
-                          {/* Delete */}
+                          {/* Delete / Cancel */}
                           <button
                             onClick={() => {
                               setSelectedStudent(student);
@@ -382,7 +383,7 @@ export default function AdminStudentsListPage() {
                             className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                             title="Delete Student"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <X className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
