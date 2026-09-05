@@ -33,7 +33,7 @@ const ADMIN_NAV_ITEMS = [
 export const AdminSidebar: React.FC = () => {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
 
   return (
     <>
@@ -108,7 +108,23 @@ export const AdminSidebar: React.FC = () => {
         </div>
 
         {/* Footer info & Logout */}
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+          {user && (
+            <div className="px-2 py-1.5 flex items-center justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                  {user.fullName || "Administrator"}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  {user.email}
+                </p>
+              </div>
+              <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-50 dark:bg-emerald-950/60 text-[#006c49] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                ADMIN
+              </span>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => logout()}
@@ -117,10 +133,6 @@ export const AdminSidebar: React.FC = () => {
             <LogOut className="w-4 h-4 text-[#006c49] dark:text-emerald-400" />
             <span>Sign Out</span>
           </button>
-          <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs text-slate-500 dark:text-slate-400">
-            <p className="font-bold text-slate-900 dark:text-white">MRCGP LMS Platform</p>
-            <p className="mt-0.5 text-[11px]">Admin Control Suite</p>
-          </div>
         </div>
       </aside>
     </>

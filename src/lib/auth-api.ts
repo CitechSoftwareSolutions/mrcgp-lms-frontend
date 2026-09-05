@@ -85,6 +85,101 @@ export async function loginUser(payload: LoginPayload): Promise<LoginResponseDat
   return json.data;
 }
 
+export async function firstTimePasswordResetApi(payload: {
+  email: string;
+  currentPassword: string;
+  newPassword: string;
+}): Promise<LoginResponseData> {
+  const res = await fetch(`${API_BASE}/auth/first-time-password`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const json = await res.json();
+
+  if (!res.ok || json.success === false) {
+    const error: any = new Error(json.message || "Failed to update password");
+    error.errors = json.errors;
+    error.status = res.status;
+    throw error;
+  }
+
+  authStorage.setAuth(json.data);
+  return json.data;
+}
+
+export async function forgotPasswordApi(email: string): Promise<{ success: boolean; message: string }> {
+  const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email }),
+  });
+
+  const json = await res.json();
+
+  if (!res.ok || json.success === false) {
+    const error: any = new Error(json.message || "Failed to process password reset request");
+    error.errors = json.errors;
+    error.status = res.status;
+    throw error;
+  }
+
+  return json;
+}
+
+export async function verifyOtpApi(payload: {
+  email: string;
+  otp: string;
+}): Promise<{ success: boolean; message: string; resetToken: string }> {
+  const res = await fetch(`${API_BASE}/auth/verify-otp`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const json = await res.json();
+
+  if (!res.ok || json.success === false) {
+    const error: any = new Error(json.message || "Invalid or expired verification code");
+    error.errors = json.errors;
+    error.status = res.status;
+    throw error;
+  }
+
+  return json;
+}
+
+export async function resetPasswordApi(payload: {
+  token: string;
+  newPassword: string;
+}): Promise<{ success: boolean; message: string }> {
+  const res = await fetch(`${API_BASE}/auth/reset-password`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const json = await res.json();
+
+  if (!res.ok || json.success === false) {
+    const error: any = new Error(json.message || "Failed to reset password");
+    error.errors = json.errors;
+    error.status = res.status;
+    throw error;
+  }
+
+  return json;
+}
+
 let refreshPromise: Promise<string | null> | null = null;
 
 export async function refreshAccessToken(): Promise<string | null> {
