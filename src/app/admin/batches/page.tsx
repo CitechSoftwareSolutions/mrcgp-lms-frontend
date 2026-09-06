@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { AdminLayout } from "../../../components/layout/AdminLayout";
 import { BatchManagementHeader } from "../../../components/batches/BatchManagementHeader";
 import { BatchToolbar } from "../../../components/batches/BatchToolbar";
 import { BatchTable } from "../../../components/batches/BatchTable";
@@ -170,7 +169,7 @@ export default function BatchManagementPage() {
   );
 
   return (
-    <AdminLayout>
+    <>
       <div className="flex flex-col gap-6">
         {/* Header with Title, Batch Count, and Create Action */}
         <BatchManagementHeader
@@ -266,6 +265,6 @@ export default function BatchManagementPage() {
 
       {/* Toast Feedback */}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-    </AdminLayout>
+    </>
   );
 }

@@ -2,7 +2,11 @@
  * API client configuration and fetch wrapper for MRCGP LMS Frontend
  */
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+import { authStorage } from "@/lib/auth-api";
+
+const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+const cleanBase = RAW_API_URL.replace(/\/$/, "");
+const API_HOST = cleanBase.endsWith("/api") ? cleanBase.slice(0, -4) : cleanBase;
 
 export class ApiError extends Error {
   statusCode: number;
@@ -17,19 +21,10 @@ export class ApiError extends Error {
 }
 
 /**
- * Get stored authentication token if present
+ * Get stored authentication token from canonical authStorage
  */
 export function getAuthToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("mrcgp_auth_token") || localStorage.getItem("token") || null;
-}
-
-/**
- * Set authentication token
- */
-export function setAuthToken(token: string): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem("mrcgp_auth_token", token);
+  return authStorage.getAccessToken();
 }
 
 /**
@@ -39,7 +34,11 @@ export async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const url = `${API_BASE_URL.replace(/\/$/, "")}/${endpoint.replace(/^\//, "")}`;
+  const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+  const fullPath = cleanEndpoint.startsWith("/api/") || cleanEndpoint === "/api"
+    ? cleanEndpoint
+    : `/api${cleanEndpoint}`;
+  const url = `${API_HOST}${fullPath}`;
   const token = getAuthToken();
 
   const headers: HeadersInit = {

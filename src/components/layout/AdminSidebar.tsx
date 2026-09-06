@@ -4,7 +4,8 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ADMIN_NAV_SECTIONS, NavItem } from "../../config/adminNavigation";
-import { GraduationCapIcon, ChevronRightIcon } from "../ui/Icons";
+import { GraduationCapIcon, ChevronRightIcon, LogOutIcon } from "../ui/Icons";
+import { useAuth } from "@/context/AuthContext";
 
 interface AdminSidebarProps {
   mobileMenuOpen: boolean;
@@ -13,6 +14,7 @@ interface AdminSidebarProps {
 
 export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebarProps) {
   const pathname = usePathname();
+  const { logout } = useAuth();
 
   // Close mobile drawer on Escape key press
   useEffect(() => {
@@ -112,9 +114,19 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
           ))}
         </nav>
 
-        {/* Desktop Sidebar Footer */}
-        <div className="p-4 border-t border-slate-100 text-[11px] text-slate-400 text-center font-medium">
-          MRCGP LMS
+        {/* Desktop Sidebar Footer with Sign Out */}
+        <div className="p-4 border-t border-slate-100 space-y-2">
+          <button
+            type="button"
+            onClick={() => logout()}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-rose-700 hover:bg-rose-50 transition-colors text-left cursor-pointer"
+          >
+            <LogOutIcon className="w-4 h-4 text-slate-400" />
+            <span>Sign Out</span>
+          </button>
+          <div className="text-[11px] text-slate-400 text-center font-medium">
+            MRCGP LMS
+          </div>
         </div>
       </aside>
 
@@ -155,6 +167,24 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
                 </div>
               ))}
             </nav>
+
+            {/* Mobile Drawer Footer with Sign Out */}
+            <div className="pt-4 border-t border-slate-100 mt-4 space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onCloseMobileMenu();
+                  logout();
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-600 hover:text-rose-700 hover:bg-rose-50 transition-colors text-left cursor-pointer"
+              >
+                <LogOutIcon className="w-4.5 h-4.5 text-slate-400" />
+                <span>Sign Out</span>
+              </button>
+              <div className="text-[11px] text-slate-400 text-center font-medium">
+                MRCGP LMS
+              </div>
+            </div>
           </div>
         </div>
       )}
