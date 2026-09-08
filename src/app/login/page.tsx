@@ -24,7 +24,7 @@ function LoginForm() {
   const [errorMessage, setErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  // Handle URL credentials autofill & smart redirect
+  // Handle URL credentials autofill
   useEffect(() => {
     const urlEmail = searchParams.get("email");
     const urlPassword = searchParams.get("initial") || searchParams.get("password");
@@ -35,16 +35,7 @@ function LoginForm() {
     if (urlPassword) {
       setPassword(urlPassword);
     }
-
-    // Only auto-redirect if already authenticated and not opening an onboarding link
-    if (!urlEmail && !authLoading && isAuthenticated && role) {
-      if (role === "ADMIN") {
-        router.push("/admin/courses");
-      } else {
-        router.push("/student/learn");
-      }
-    }
-  }, [searchParams, authLoading, isAuthenticated, role, router]);
+  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
