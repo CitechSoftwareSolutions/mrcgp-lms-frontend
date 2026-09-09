@@ -51,7 +51,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (data.user.role === "ADMIN") {
           router.push("/admin/courses");
         } else {
-          router.push("/student/learn");
+          router.push("/student/dashboard");
         }
 
         return data.user;

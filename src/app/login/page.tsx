@@ -21,7 +21,7 @@ export default function LoginPage() {
       if (role === "ADMIN") {
         router.push("/admin/courses");
       } else {
-        router.push("/student/learn");
+        router.push("/student/dashboard");
       }
     }
   }, [isAuthenticated, role, authLoading, router]);
