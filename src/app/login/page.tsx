@@ -236,6 +236,17 @@ export default function LoginPage() {
           Sign in to view your records and study modules
         </p>
 
+        {/* Session Expired Notice */}
+        {searchParams.get("reason") === "session_expired" && !errorMessage && (
+          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2">
+            <svg className="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 14 16 14" />
+            </svg>
+            <span>Your session has expired due to 15 minutes of inactivity. Please sign in again.</span>
+          </div>
+        )}
+
         {/* Global Error Banner */}
         {errorMessage && (
           <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
