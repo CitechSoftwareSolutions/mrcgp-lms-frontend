@@ -28,18 +28,20 @@ export interface LoginResponseData {
   refreshToken?: string;
 }
 
+export const SESSION_INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes of inactivity timeout
+
 export const authStorage = {
   getAccessToken: (): string | null => {
     if (typeof window === "undefined") return null;
-    return localStorage.getItem("mrcgp_access_token");
+    return sessionStorage.getItem("mrcgp_access_token");
   },
   getRefreshToken: (): string | null => {
     if (typeof window === "undefined") return null;
-    return localStorage.getItem("mrcgp_refresh_token");
+    return sessionStorage.getItem("mrcgp_refresh_token");
   },
   getUser: (): UserSession | null => {
     if (typeof window === "undefined") return null;
-    const str = localStorage.getItem("mrcgp_user");
+    const str = sessionStorage.getItem("mrcgp_user");
     if (!str) return null;
     try {
       return JSON.parse(str);
@@ -47,19 +49,55 @@ export const authStorage = {
       return null;
     }
   },
+  getLastActive: (): number => {
+    if (typeof window === "undefined") return 0;
+    const str = sessionStorage.getItem("mrcgp_last_active");
+    if (!str) return 0;
+    const val = parseInt(str, 10);
+    return isNaN(val) ? 0 : val;
+  },
+  setLastActive: () => {
+    if (typeof window === "undefined") return;
+    sessionStorage.setItem("mrcgp_last_active", String(Date.now()));
+  },
+  isSessionExpired: (): boolean => {
+    if (typeof window === "undefined") return true;
+    const token = sessionStorage.getItem("mrcgp_access_token");
+    if (!token) return true;
+    const lastActive = authStorage.getLastActive();
+    if (!lastActive) return true;
+    return Date.now() - lastActive > SESSION_INACTIVITY_TIMEOUT_MS;
+  },
   setAuth: (data: LoginResponseData) => {
     if (typeof window === "undefined") return;
-    localStorage.setItem("mrcgp_access_token", data.accessToken);
+    sessionStorage.setItem("mrcgp_access_token", data.accessToken);
     if (data.refreshToken) {
-      localStorage.setItem("mrcgp_refresh_token", data.refreshToken);
+      sessionStorage.setItem("mrcgp_refresh_token", data.refreshToken);
     }
-    localStorage.setItem("mrcgp_user", JSON.stringify(data.user));
+    sessionStorage.setItem("mrcgp_user", JSON.stringify(data.user));
+    sessionStorage.setItem("mrcgp_last_active", String(Date.now()));
+
+    // Clean up any old persistent localStorage items
+    try {
+      localStorage.removeItem("mrcgp_access_token");
+      localStorage.removeItem("mrcgp_refresh_token");
+      localStorage.removeItem("mrcgp_user");
+      localStorage.removeItem("mrcgp_last_active");
+    } catch {}
   },
   clearAuth: () => {
     if (typeof window === "undefined") return;
-    localStorage.removeItem("mrcgp_access_token");
-    localStorage.removeItem("mrcgp_refresh_token");
-    localStorage.removeItem("mrcgp_user");
+    sessionStorage.removeItem("mrcgp_access_token");
+    sessionStorage.removeItem("mrcgp_refresh_token");
+    sessionStorage.removeItem("mrcgp_user");
+    sessionStorage.removeItem("mrcgp_last_active");
+
+    try {
+      localStorage.removeItem("mrcgp_access_token");
+      localStorage.removeItem("mrcgp_refresh_token");
+      localStorage.removeItem("mrcgp_user");
+      localStorage.removeItem("mrcgp_last_active");
+    } catch {}
   },
 };
 
@@ -119,6 +157,17 @@ export async function refreshAccessToken(): Promise<string | null> {
 }
 
 export async function authFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  if (authStorage.isSessionExpired()) {
+    authStorage.clearAuth();
+    if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
+      window.location.href = "/login?reason=session_expired";
+    }
+    throw new Error("Session expired due to inactivity");
+  }
+
+  // Update last active on request
+  authStorage.setLastActive();
+
   let token = authStorage.getAccessToken();
 
   const headers = new Headers(options.headers || {});

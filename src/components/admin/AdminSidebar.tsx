@@ -66,7 +66,7 @@ export const AdminSidebar: React.FC = () => {
         <div className="p-5 space-y-6">
           {/* Admin Portal Branding */}
           <Link
-            href="/admin/question-bank"
+            href="/admin/dashboard"
             className="flex items-center gap-3 px-2 pt-2"
             onClick={() => setMobileOpen(false)}
           >

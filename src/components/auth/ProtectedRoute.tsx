@@ -27,9 +27,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
       if (allowedRoles.length > 0 && role && !allowedRoles.includes(role)) {
         // Cross-role redirect
         if (role === "STUDENT") {
-          router.push("/student/learn");
+          router.push("/student/dashboard");
         } else if (role === "ADMIN") {
-          router.push("/admin/courses");
+          router.push("/admin/dashboard");
         }
       }
     }
