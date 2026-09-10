@@ -243,14 +243,14 @@ body {
   --primary-soft-text: #0f172a;
 }
 
-[data-accent="bronze"] {
-  --primary: #ea580c;
-  --primary-container: #fb923c;
-  --primary-hover: #c2410c;
-  --primary-rgb: 234, 88, 12;
-  --primary-soft-bg: #fff7ed;
-  --primary-soft-border: #ffedd5;
-  --primary-soft-text: #c2410c;
+[data-accent="teal"] {
+  --primary: #0d9488;
+  --primary-container: #2dd4bf;
+  --primary-hover: #0f766e;
+  --primary-rgb: 13, 148, 136;
+  --primary-soft-bg: #f0fdfa;
+  --primary-soft-border: #ccfbf1;
+  --primary-soft-text: #0f766e;
 }
 
 /* Dark mode accent overrides */
@@ -274,10 +274,10 @@ body {
   --primary-soft-border: rgba(146, 64, 14, 0.6);
   --primary-soft-text: #fbbf24;
 }
-.dark[data-accent="bronze"], .dark [data-accent="bronze"] {
-  --primary-soft-bg: rgba(154, 52, 18, 0.4);
-  --primary-soft-border: rgba(194, 65, 12, 0.6);
-  --primary-soft-text: #fb923c;
+.dark[data-accent="teal"], .dark [data-accent="teal"] {
+  --primary-soft-bg: rgba(19, 78, 74, 0.4);
+  --primary-soft-border: rgba(15, 118, 110, 0.6);
+  --primary-soft-text: #2dd4bf;
 }
 .dark[data-accent="black"], .dark [data-accent="black"] {
   --primary: #334155;

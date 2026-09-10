@@ -65,7 +65,7 @@ const ACCENT_COLORS = [
   { id: "sapphire", name: "Royal Sapphire", hex: "#0284c7", bgClass: "bg-sky-600" },
   { id: "violet", name: "Vivid Violet", hex: "#7c3aed", bgClass: "bg-violet-600" },
   { id: "amber", name: "Warm Amber", hex: "#d97706", bgClass: "bg-amber-600" },
-  { id: "bronze", name: "Sunset Bronze", hex: "#ea580c", bgClass: "bg-orange-600" },
+  { id: "teal", name: "Pacific Teal", hex: "#0d9488", bgClass: "bg-teal-600" },
   { id: "black", name: "Midnight Black", hex: "#0f172a", bgClass: "bg-slate-900" },
 ];
 
