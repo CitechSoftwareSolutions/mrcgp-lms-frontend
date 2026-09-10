@@ -281,6 +281,11 @@ export async function authFetch(url: string, options: RequestInit = {}): Promise
     if (newToken) {
       headers.set("Authorization", `Bearer ${newToken}`);
       response = await fetch(url, { ...options, headers });
+    } else {
+      authStorage.clearAuth();
+      if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
+        window.location.href = "/login?reason=token_expired";
+      }
     }
   }
 

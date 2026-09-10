@@ -191,7 +191,7 @@ body {
 }
 
 /* -------------------------------------------------------------
-   ACCENT PALETTES (Emerald, Sapphire, Violet, Amber, Rose, Cyan)
+   ACCENT PALETTES (Emerald, Sapphire, Violet, Amber, Black, Teal)
    ------------------------------------------------------------- */
 :root, [data-accent="emerald"] {
   --primary: #006c49;
@@ -201,6 +201,16 @@ body {
   --primary-soft-bg: #ecfdf5;
   --primary-soft-border: #a7f3d0;
   --primary-soft-text: #047857;
+}
+
+[data-accent="teal"] {
+  --primary: #0d9488;
+  --primary-container: #2dd4bf;
+  --primary-hover: #0f766e;
+  --primary-rgb: 13, 148, 136;
+  --primary-soft-bg: #f0fdfa;
+  --primary-soft-border: #ccfbf1;
+  --primary-soft-text: #0f766e;
 }
 
 [data-accent="sapphire"] {
@@ -243,259 +253,208 @@ body {
   --primary-soft-text: #0f172a;
 }
 
-[data-accent="teal"] {
-  --primary: #0d9488;
-  --primary-container: #2dd4bf;
-  --primary-hover: #0f766e;
-  --primary-rgb: 13, 148, 136;
-  --primary-soft-bg: #f0fdfa;
-  --primary-soft-border: #ccfbf1;
-  --primary-soft-text: #0f766e;
-}
-
 /* Dark mode accent overrides */
 .dark[data-accent="emerald"], .dark [data-accent="emerald"] {
-  --primary-soft-bg: rgba(6, 78, 59, 0.4);
+  --primary-soft-bg: rgba(6, 78, 59, 0.45);
   --primary-soft-border: rgba(6, 95, 70, 0.6);
   --primary-soft-text: #34d399;
 }
+.dark[data-accent="teal"], .dark [data-accent="teal"] {
+  --primary-soft-bg: rgba(19, 78, 74, 0.45);
+  --primary-soft-border: rgba(15, 118, 110, 0.6);
+  --primary-soft-text: #2dd4bf;
+}
 .dark[data-accent="sapphire"], .dark [data-accent="sapphire"] {
-  --primary-soft-bg: rgba(12, 74, 110, 0.4);
+  --primary-soft-bg: rgba(12, 74, 110, 0.45);
   --primary-soft-border: rgba(3, 105, 161, 0.6);
   --primary-soft-text: #38bdf8;
 }
 .dark[data-accent="violet"], .dark [data-accent="violet"] {
-  --primary-soft-bg: rgba(76, 29, 149, 0.4);
+  --primary-soft-bg: rgba(76, 29, 149, 0.45);
   --primary-soft-border: rgba(91, 33, 182, 0.6);
   --primary-soft-text: #a78bfa;
 }
 .dark[data-accent="amber"], .dark [data-accent="amber"] {
-  --primary-soft-bg: rgba(120, 53, 15, 0.4);
+  --primary-soft-bg: rgba(120, 53, 15, 0.45);
   --primary-soft-border: rgba(146, 64, 14, 0.6);
   --primary-soft-text: #fbbf24;
-}
-.dark[data-accent="teal"], .dark [data-accent="teal"] {
-  --primary-soft-bg: rgba(19, 78, 74, 0.4);
-  --primary-soft-border: rgba(15, 118, 110, 0.6);
-  --primary-soft-text: #2dd4bf;
 }
 .dark[data-accent="black"], .dark [data-accent="black"] {
   --primary: #334155;
   --primary-container: #64748b;
   --primary-hover: #1e293b;
   --primary-rgb: 51, 65, 85;
-  --primary-soft-bg: rgba(51, 65, 85, 0.45);
+  --primary-soft-bg: rgba(51, 65, 85, 0.5);
   --primary-soft-border: rgba(100, 116, 139, 0.6);
   --primary-soft-text: #f1f5f9;
 }
 
-/* Dynamic Accent Overrides for all primary components and custom hex classes */
-[data-accent] .bg-emerald-600,
-[data-accent].bg-emerald-600,
-[data-accent] .bg-emerald-500,
-[data-accent].bg-emerald-500,
-[data-accent] .bg-emerald-700,
-[data-accent].bg-emerald-700,
-[data-accent] .bg-emerald-800,
-[data-accent].bg-emerald-800,
-[data-accent] .bg-emerald-900,
-[data-accent].bg-emerald-900,
-[data-accent] .bg-\[\#006c49\],
-[data-accent].bg-\[\#006c49\],
-[data-accent] .bg-\[\#005a3c\],
-[data-accent].bg-\[\#005a3c\],
-[data-accent] .bg-\[\#00422b\],
-[data-accent].bg-\[\#00422b\],
-[data-accent] .bg-\[\#00674f\],
-[data-accent].bg-\[\#00674f\],
-[data-accent] .bg-\[\#047857\],
-[data-accent].bg-\[\#047857\],
-[data-accent] .bg-\[\#059669\],
-[data-accent].bg-\[\#059669\],
+/* =============================================================
+   UNIVERSAL DYNAMIC ACCENT OVERRIDES
+   ============================================================= */
+
+/* Backgrounds */
+[data-accent] [class*="bg-emerald-600"],
+[data-accent] [class*="bg-emerald-500"],
+[data-accent] [class*="bg-emerald-700"],
+[data-accent] [class*="bg-emerald-800"],
+[data-accent] [class*="bg-emerald-900"],
 [data-accent] [class*="bg-[#006c49]"],
 [data-accent] [class*="bg-[#005a3c]"],
 [data-accent] [class*="bg-[#00422b]"],
 [data-accent] [class*="bg-[#00674f]"],
 [data-accent] [class*="bg-[#047857]"],
-[data-accent] [class*="bg-[#059669]"] {
+[data-accent] [class*="bg-[#059669]"],
+[data-accent].bg-emerald-600,
+[data-accent] .bg-emerald-600 {
   background-color: var(--primary) !important;
 }
 
-[data-accent] .hover\:bg-emerald-700:hover,
-[data-accent].hover\:bg-emerald-700:hover,
-[data-accent] .hover\:bg-emerald-600:hover,
-[data-accent].hover\:bg-emerald-600:hover,
-[data-accent] .hover\:bg-emerald-800:hover,
-[data-accent].hover\:bg-emerald-800:hover,
-[data-accent] .hover\:bg-emerald-900:hover,
-[data-accent].hover\:bg-emerald-900:hover,
-[data-accent] .hover\:bg-\[\#005a3c\]:hover,
-[data-accent].hover\:bg-\[\#005a3c\]:hover,
-[data-accent] .hover\:bg-\[\#00422b\]:hover,
-[data-accent].hover\:bg-\[\#00422b\]:hover,
-[data-accent] .hover\:bg-\[\#006c49\]:hover,
-[data-accent].hover\:bg-\[\#006c49\]:hover,
-[data-accent] .hover\:bg-\[\#005237\]:hover,
-[data-accent].hover\:bg-\[\#005237\]:hover,
-[data-accent] [class*="hover:bg-[#005a3c]"]:hover,
-[data-accent] [class*="hover:bg-[#00422b]"]:hover,
-[data-accent] [class*="hover:bg-[#006c49]"]:hover,
-[data-accent] [class*="hover:bg-[#005237]"]:hover,
-[data-accent] [class*="hover:bg-[#047857]"]:hover {
-  background-color: var(--primary-hover) !important;
-}
-
-[data-accent] .active\:bg-emerald-900:active,
-[data-accent] .active\:bg-emerald-800:active,
-[data-accent] .active\:bg-emerald-700:active,
-[data-accent] .active\:bg-\[\#00422b\]:active,
-[data-accent] .active\:bg-\[\#005a3c\]:active,
-[data-accent] [class*="active:bg-[#00422b]"]:active,
-[data-accent] [class*="active:bg-[#005a3c]"]:active {
-  background-color: var(--primary-hover) !important;
-}
-
-[data-accent] .hover\:bg-emerald-50:hover,
-[data-accent].hover\:bg-emerald-50:hover {
+/* Soft Backgrounds */
+[data-accent] [class*="bg-emerald-50"],
+[data-accent] [class*="bg-emerald-100"],
+[data-accent] [class*="bg-[#fafdfb]"],
+[data-accent] [class*="bg-[#ecfdf5]"],
+[data-accent] [class*="dark:bg-emerald-950"],
+[data-accent] [class*="dark:bg-emerald-900"],
+[data-accent] .bg-emerald-50,
+[data-accent] .dark\:bg-emerald-950 {
   background-color: var(--primary-soft-bg) !important;
 }
 
-[data-accent] .hover\:text-emerald-600:hover,
-[data-accent] .group:hover .group-hover\:text-emerald-600,
-[data-accent] .group:hover .group-hover\:text-emerald-400,
-[data-accent] .hover\:text-\[\#006c49\]:hover,
-[data-accent] [class*="hover:text-[#006c49]"]:hover {
-  color: var(--primary) !important;
+/* Hover Backgrounds */
+[data-accent] [class*="hover:bg-emerald-600"]:hover,
+[data-accent] [class*="hover:bg-emerald-700"]:hover,
+[data-accent] [class*="hover:bg-emerald-800"]:hover,
+[data-accent] [class*="hover:bg-[#005a3c]"]:hover,
+[data-accent] [class*="hover:bg-[#006c49]"]:hover,
+[data-accent] [class*="hover:bg-[#00422b]"]:hover,
+[data-accent] [class*="hover:bg-[#005237]"]:hover,
+[data-accent] [class*="hover:bg-[#047857]"]:hover,
+[data-accent] .hover\:bg-emerald-700:hover {
+  background-color: var(--primary-hover) !important;
 }
 
-[data-accent] .text-emerald-600,
-[data-accent].text-emerald-600,
-[data-accent] .text-emerald-500,
-[data-accent].text-emerald-500,
-[data-accent] .text-\[\#006c49\],
-[data-accent].text-\[\#006c49\],
-[data-accent] .text-\[\#005a3c\],
-[data-accent].text-\[\#005a3c\],
-[data-accent] .text-\[\#00422b\],
-[data-accent].text-\[\#00422b\],
-[data-accent] .text-\[\#00674f\],
-[data-accent].text-\[\#00674f\],
-[data-accent] .text-\[\#047857\],
-[data-accent].text-\[\#047857\],
-[data-accent] .text-\[\#059669\],
-[data-accent].text-\[\#059669\],
+[data-accent] [class*="hover:bg-emerald-50"]:hover,
+[data-accent] [class*="hover:bg-emerald-100"]:hover,
+[data-accent] [class*="dark:hover:bg-emerald-950"]:hover,
+[data-accent] .hover\:bg-emerald-50:hover {
+  background-color: var(--primary-soft-bg) !important;
+}
+
+/* Gradients */
+[data-accent] [class*="from-[#006c49]"],
+[data-accent] [class*="from-emerald-600"],
+[data-accent] [class*="from-emerald-700"],
+[data-accent] [class*="from-emerald-800"] {
+  --tw-gradient-from: var(--primary) var(--tw-gradient-from-position, ) !important;
+  --tw-gradient-to: rgba(var(--primary-rgb), 0) var(--tw-gradient-to-position, ) !important;
+  --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position)) !important;
+}
+
+[data-accent] [class*="to-[#084c37]"],
+[data-accent] [class*="to-[#005a3c]"],
+[data-accent] [class*="to-[#00422b]"],
+[data-accent] [class*="to-emerald-700"],
+[data-accent] [class*="to-emerald-800"],
+[data-accent] [class*="to-emerald-900"] {
+  --tw-gradient-to: var(--primary-hover) var(--tw-gradient-to-position, ) !important;
+}
+
+/* Primary Text */
+[data-accent] [class*="text-emerald-600"],
+[data-accent] [class*="text-emerald-500"],
 [data-accent] [class*="text-[#006c49]"],
 [data-accent] [class*="text-[#005a3c]"],
 [data-accent] [class*="text-[#00422b]"],
 [data-accent] [class*="text-[#00674f]"],
 [data-accent] [class*="text-[#047857]"],
-[data-accent] [class*="text-[#059669]"] {
+[data-accent] [class*="text-[#059669]"],
+[data-accent] .text-emerald-600,
+[data-accent] .text-emerald-500 {
   color: var(--primary) !important;
 }
 
-[data-accent] .text-emerald-700,
-[data-accent].text-emerald-700,
-[data-accent] .text-emerald-800,
-[data-accent] .text-emerald-900 {
+/* Soft / Dark Text */
+[data-accent] [class*="text-emerald-700"],
+[data-accent] [class*="text-emerald-800"],
+[data-accent] [class*="text-emerald-900"],
+[data-accent] .text-emerald-700 {
   color: var(--primary-soft-text) !important;
 }
 
-[data-accent] .text-emerald-400,
-[data-accent].text-emerald-400,
-[data-accent] .dark\:text-emerald-400,
-[data-accent] .dark\:text-emerald-300 {
+[data-accent] [class*="text-emerald-400"],
+[data-accent] [class*="text-emerald-300"],
+[data-accent] [class*="text-emerald-200"],
+[data-accent] [class*="text-emerald-100"],
+[data-accent] [class*="dark:text-emerald-400"],
+[data-accent] [class*="dark:text-emerald-300"],
+[data-accent] [class*="dark:text-emerald-200"],
+[data-accent] .text-emerald-400 {
   color: var(--primary-container) !important;
 }
 
-[data-accent] .border-emerald-600,
-[data-accent].border-emerald-600,
-[data-accent] .border-emerald-500,
-[data-accent].border-emerald-500,
-[data-accent] .border-emerald-700,
-[data-accent].border-emerald-700,
-[data-accent] .border-\[\#006c49\],
-[data-accent].border-\[\#006c49\],
-[data-accent] .border-\[\#005a3c\],
-[data-accent].border-\[\#005a3c\],
-[data-accent] .border-\[\#00422b\],
-[data-accent].border-\[\#00422b\],
+/* Hover Text */
+[data-accent] [class*="hover:text-emerald-600"]:hover,
+[data-accent] [class*="hover:text-emerald-700"]:hover,
+[data-accent] [class*="hover:text-emerald-400"]:hover,
+[data-accent] [class*="hover:text-[#006c49]"]:hover,
+[data-accent] .group:hover [class*="group-hover:text-emerald-600"],
+[data-accent] .group:hover [class*="group-hover:text-emerald-400"],
+[data-accent] .hover\:text-emerald-600:hover {
+  color: var(--primary) !important;
+}
+
+/* Borders */
+[data-accent] [class*="border-emerald-600"],
+[data-accent] [class*="border-emerald-500"],
+[data-accent] [class*="border-emerald-700"],
 [data-accent] [class*="border-[#006c49]"],
 [data-accent] [class*="border-[#005a3c]"],
-[data-accent] [class*="border-[#00422b]"] {
+[data-accent] [class*="border-[#00422b]"],
+[data-accent] .border-emerald-600,
+[data-accent] .border-emerald-500 {
   border-color: var(--primary) !important;
 }
 
+[data-accent] [class*="border-emerald-200"],
+[data-accent] [class*="border-emerald-100"],
+[data-accent] [class*="border-emerald-300"],
+[data-accent] [class*="border-emerald-400"],
+[data-accent] [class*="dark:border-emerald-800"],
+[data-accent] [class*="dark:border-emerald-900"],
 [data-accent] .border-emerald-200,
-[data-accent].border-emerald-200,
-[data-accent] .border-emerald-100,
-[data-accent] .border-emerald-300,
-[data-accent] .border-emerald-400,
-[data-accent] .border-emerald-200\/60,
-[data-accent].border-emerald-200\/60 {
+[data-accent] .border-emerald-100 {
   border-color: var(--primary-soft-border) !important;
 }
 
-[data-accent] .bg-emerald-50,
-[data-accent].bg-emerald-50,
-[data-accent] .bg-emerald-100,
-[data-accent] .bg-emerald-50\/50,
-[data-accent].bg-emerald-50\/50,
-[data-accent] .bg-emerald-50\/40,
-[data-accent] .bg-emerald-50\/80 {
-  background-color: var(--primary-soft-bg) !important;
+[data-accent] [class*="hover:border-emerald-200"]:hover,
+[data-accent] [class*="hover:border-emerald-500"]:hover,
+[data-accent] [class*="hover:border-[#006c49]"]:hover {
+  border-color: var(--primary) !important;
 }
 
-[data-accent] .dark\:bg-emerald-950,
-[data-accent] .dark\:bg-emerald-950\/50,
-[data-accent] .dark\:bg-emerald-950\/60,
-[data-accent] .dark\:bg-emerald-950\/30,
-[data-accent] .dark\:bg-emerald-950\/40,
-[data-accent] .dark\:bg-emerald-900\/20,
-[data-accent] .dark\:bg-emerald-900\/30,
-[data-accent] .dark\:bg-emerald-900\/40,
-[data-accent].dark\:bg-emerald-950\/50 {
-  background-color: var(--primary-soft-bg) !important;
+/* Focus & Rings */
+[data-accent] [class*="focus:border-emerald-600"]:focus,
+[data-accent] [class*="focus:border-emerald-500"]:focus,
+[data-accent] .focus\:border-emerald-600:focus {
+  border-color: var(--primary) !important;
 }
 
-[data-accent] .dark\:border-emerald-800,
-[data-accent] .dark\:border-emerald-800\/60,
-[data-accent] .dark\:border-emerald-800\/80,
-[data-accent] .dark\:border-emerald-900\/60,
-[data-accent].dark\:border-emerald-800\/60 {
-  border-color: var(--primary-soft-border) !important;
-}
-
-[data-accent] .shadow-emerald-600\/20,
-[data-accent].shadow-emerald-600\/20,
-[data-accent] .shadow-emerald-600\/30,
-[data-accent] .shadow-emerald-500\/20,
-[data-accent] .shadow-emerald-700\/20,
-[data-accent] .shadow-emerald-800\/20,
-[data-accent] .shadow-emerald-900\/20,
-[data-accent] [class*="shadow-emerald-900"],
-[data-accent] [class*="shadow-emerald-800"],
-[data-accent] [class*="shadow-emerald-700"],
-[data-accent] [class*="shadow-emerald-600"] {
-  box-shadow: 0 4px 14px 0 rgba(var(--primary-rgb), 0.25) !important;
-}
-
-[data-accent] .ring-emerald-600\/20,
-[data-accent] .ring-emerald-600\/30,
-[data-accent] .ring-emerald-500\/20,
-[data-accent] .ring-emerald-500\/30,
+[data-accent] [class*="ring-emerald-600"],
+[data-accent] [class*="ring-emerald-500"],
 [data-accent] [class*="focus:ring-[#006c49]"]:focus,
-[data-accent] [class*="ring-[#006c49]"],
-[data-accent].ring-emerald-600\/20 {
+[data-accent] [class*="ring-[#006c49]"] {
   --tw-ring-color: rgba(var(--primary-rgb), 0.35) !important;
 }
 
-[data-accent] .focus\:border-emerald-600:focus,
-[data-accent].focus\:border-emerald-600:focus,
-[data-accent] .focus\:border-emerald-500:focus {
-  border-color: var(--primary) !important;
+/* Shadows */
+[data-accent] [class*="shadow-emerald-600"],
+[data-accent] [class*="shadow-emerald-700"],
+[data-accent] [class*="shadow-emerald-800"],
+[data-accent] [class*="shadow-emerald-900"],
+[data-accent] [class*="shadow-emerald-500"] {
+  box-shadow: 0 4px 14px 0 rgba(var(--primary-rgb), 0.25) !important;
 }
 
-[data-accent] .accent-emerald-600 {
-  accent-color: var(--primary) !important;
-}
 
