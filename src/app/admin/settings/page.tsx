@@ -77,7 +77,6 @@ export default function AdminSettingsPage() {
   // Profile state
   const [profile, setProfile] = useState<AdminProfileData | null>(null);
   const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -180,7 +179,6 @@ export default function AdminSettingsPage() {
         if (profileData.status === "fulfilled") {
           setProfile(profileData.value);
           setFullName(profileData.value.fullName || "");
-          setPhone(profileData.value.phone || "");
         }
         if (prefsData.status === "fulfilled") {
           setPreferences(prefsData.value);
@@ -257,9 +255,9 @@ export default function AdminSettingsPage() {
 
     try {
       setSavingProfile(true);
-      const updated = await updateAdminProfile({ fullName: fullName.trim(), phone: phone.trim() });
+      const updated = await updateAdminProfile({ fullName: fullName.trim() });
       setProfile(updated);
-      updateUser({ fullName: updated.fullName, phone: updated.phone });
+      updateUser({ fullName: updated.fullName });
       showToast("Profile information updated successfully!");
     } catch (err: any) {
       if (err.errors) setFieldErrors(err.errors);
@@ -681,46 +679,24 @@ export default function AdminSettingsPage() {
 
               {/* Personal Information Form */}
               <form onSubmit={handleSaveProfile} className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Full Name *
-                    </label>
-                    <input
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="e.g. Dr. Jane Smith"
-                      className={`w-full px-4 py-2.5 rounded-xl border bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:outline-hidden transition-all ${
-                        fieldErrors.fullName
-                          ? "border-rose-400 focus:border-rose-500"
-                          : "border-slate-200 dark:border-slate-700 focus:border-emerald-600"
-                      }`}
-                    />
-                    {fieldErrors.fullName && (
-                      <p className="text-[11px] text-rose-500 font-semibold mt-1">{fieldErrors.fullName}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Phone Number
-                    </label>
-                    <input
-                      type="text"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+94 77 123 4567"
-                      className={`w-full px-4 py-2.5 rounded-xl border bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:outline-hidden transition-all ${
-                        fieldErrors.phone
-                          ? "border-rose-400 focus:border-rose-500"
-                          : "border-slate-200 dark:border-slate-700 focus:border-emerald-600"
-                      }`}
-                    />
-                    {fieldErrors.phone && (
-                      <p className="text-[11px] text-rose-500 font-semibold mt-1">{fieldErrors.phone}</p>
-                    )}
-                  </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="e.g. Dr. Jane Smith"
+                    className={`w-full px-4 py-2.5 rounded-xl border bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:outline-hidden transition-all ${
+                      fieldErrors.fullName
+                        ? "border-rose-400 focus:border-rose-500"
+                        : "border-slate-200 dark:border-slate-700 focus:border-emerald-600"
+                    }`}
+                  />
+                  {fieldErrors.fullName && (
+                    <p className="text-[11px] text-rose-500 font-semibold mt-1">{fieldErrors.fullName}</p>
+                  )}
                 </div>
 
                 {/* Email (Read-only with modal trigger) */}
