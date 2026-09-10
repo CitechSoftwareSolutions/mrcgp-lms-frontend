@@ -484,7 +484,7 @@ export default function AdminSettingsPage() {
     { id: "security" as SettingsTab, label: "Security", icon: Shield, desc: "Password & active sessions" },
     { id: "appearance" as SettingsTab, label: "Appearance", icon: Palette, desc: "Theme & visual palette" },
     { id: "notifications" as SettingsTab, label: "Notifications", icon: Bell, desc: "Alerts & event triggers" },
-    { id: "lms" as SettingsTab, label: "LMS Settings", icon: Sliders, desc: "Portal rules & timezone" },
+    { id: "lms" as SettingsTab, label: "Date & Time", icon: Globe, desc: "Timezone & date format" },
     { id: "branding" as SettingsTab, label: "Branding", icon: Sparkles, desc: "Logo & portal identity" },
     { id: "payment" as SettingsTab, label: "Payment Settings", icon: CreditCard, desc: "Currency & reminders" },
   ];
@@ -1229,87 +1229,19 @@ export default function AdminSettingsPage() {
           )}
 
           {/* ========================================== */}
-          {/* TAB 5: LMS GENERAL SETTINGS */}
+          {/* TAB 5: DATE & TIME SETTINGS */}
           {/* ========================================== */}
           {activeTab === "lms" && (
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xs space-y-6 animate-in fade-in duration-200">
               <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">LMS General Settings</h2>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Date & Time Settings</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  System-wide configuration for academy title, localization, and support contacts.
+                  Configure institutional timezone and system-wide date display format.
                 </p>
               </div>
 
               <form onSubmit={handleSaveSystemSettings} className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      LMS Portal Title
-                    </label>
-                    <input
-                      type="text"
-                      value={systemSettings.general.lmsName}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          general: { ...systemSettings.general, lmsName: e.target.value },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Organization Name
-                    </label>
-                    <input
-                      type="text"
-                      value={systemSettings.general.organizationName}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          general: { ...systemSettings.general, organizationName: e.target.value },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Support Contact Email
-                    </label>
-                    <input
-                      type="email"
-                      value={systemSettings.general.contactEmail}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          general: { ...systemSettings.general, contactEmail: e.target.value },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Support Hotline Phone
-                    </label>
-                    <input
-                      type="text"
-                      value={systemSettings.general.contactPhone}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          general: { ...systemSettings.general, contactPhone: e.target.value },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                    />
-                  </div>
-
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
                       System Timezone
@@ -1360,7 +1292,7 @@ export default function AdminSettingsPage() {
                     className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {savingSystem ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    <span>{savingSystem ? "Saving..." : "Save LMS Settings"}</span>
+                    <span>{savingSystem ? "Saving..." : "Save Date & Time Settings"}</span>
                   </button>
                 </div>
               </form>
