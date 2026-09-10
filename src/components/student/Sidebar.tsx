@@ -33,7 +33,7 @@ const STUDENT_NAV_ITEMS = [
 export const StudentSidebar: React.FC = () => {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
   React.useEffect(() => {
@@ -129,7 +129,23 @@ export const StudentSidebar: React.FC = () => {
           </ul>
 
           {/* Footer Items */}
-          <div className="px-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="px-3 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+            {user && (
+              <div className="px-2 py-1.5 flex items-center justify-between">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                    {user.fullName || "Candidate Doctor"}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    {user.student?.studentCode || user.email}
+                  </p>
+                </div>
+                <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-50 dark:bg-emerald-950/60 text-[#006c49] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                  STUDENT
+                </span>
+              </div>
+            )}
+
             <ul className="space-y-1">
               <li>
                 <Link

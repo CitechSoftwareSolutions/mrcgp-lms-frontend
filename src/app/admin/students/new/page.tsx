@@ -32,6 +32,7 @@ import {
   DollarSign,
   Building,
   Info,
+  Send,
 } from "lucide-react";
 
 interface InstallmentRow {
@@ -88,6 +89,12 @@ export default function AddNewStudentPage() {
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [successModalData, setSuccessModalData] = useState<{
+    fullName: string;
+    email: string;
+    studentCode: string;
+    password: string;
+  } | null>(null);
 
   // Section 1: Course (First) & Enrollment Mode
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
@@ -269,7 +276,7 @@ export default function AddNewStudentPage() {
         }
       }
 
-      await createStudent({
+      const result = await createStudent({
         fullName: fullName.trim(),
         email: email.trim(),
         password,
@@ -299,13 +306,16 @@ export default function AddNewStudentPage() {
         },
       });
 
-      showToast("success", "Student registered and enrolled successfully!");
-      setTimeout(() => {
-        router.push("/admin/students");
-        router.refresh();
-      }, 1000);
+      showToast("success", "Student registered and credentials emailed successfully!");
+      setSuccessModalData({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        studentCode: studentCode.trim(),
+        password,
+      });
     } catch (err: any) {
       showToast("error", err.message || "Failed to register student");
+    } finally {
       setSubmitting(false);
     }
   };
@@ -734,6 +744,16 @@ export default function AddNewStudentPage() {
                 </div>
               </div>
             </div>
+
+            {/* Email Dispatch Notice */}
+            <div className="mt-2 p-3 bg-emerald-50/60 border border-emerald-200/80 rounded-xl flex items-start gap-2.5">
+              <div className="w-5 h-5 rounded-full bg-emerald-100 text-[#006c49] flex items-center justify-center shrink-0 mt-0.5">
+                <Send className="w-3 h-3" />
+              </div>
+              <div className="text-[11px] text-emerald-900 leading-relaxed">
+                <span className="font-bold">Automated Onboarding Email:</span> Upon submission, an official welcome email containing the student&apos;s login email (<span className="font-mono font-semibold">{email || "student email"}</span>), initial password, and sign-in portal link will be dispatched to the candidate immediately.
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1017,6 +1037,73 @@ export default function AddNewStudentPage() {
           </button>
         </div>
       </form>
+
+      {/* ==================================================================== */}
+      {/* SUCCESS CREDENTIALS & ONBOARDING MODAL */}
+      {/* ==================================================================== */}
+      {successModalData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-md w-full p-6 sm:p-7 relative text-slate-800 animate-in zoom-in-95 duration-200">
+            
+            {/* Success Icon */}
+            <div className="flex flex-col items-center text-center mb-5">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-[#006c49] flex items-center justify-center mb-3 shadow-inner">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900">Student Account Created!</h3>
+              <p className="text-xs text-slate-500 mt-1 max-w-xs">
+                Welcome onboarding email with sign-in credentials has been dispatched to the candidate.
+              </p>
+            </div>
+
+            {/* Credentials Card */}
+            <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 mb-5 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
+                <span className="text-slate-500 font-medium">Candidate Name</span>
+                <span className="font-bold text-slate-900">{successModalData.fullName}</span>
+              </div>
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
+                <span className="text-slate-500 font-medium">Student ID</span>
+                <span className="font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md">{successModalData.studentCode}</span>
+              </div>
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
+                <span className="text-slate-500 font-medium">Sign-in Email</span>
+                <span className="font-mono font-bold text-slate-900">{successModalData.email}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 font-medium">Initial Password</span>
+                <span className="font-mono font-bold text-[#006c49] bg-white border border-emerald-200 px-2 py-0.5 rounded-md select-all">{successModalData.password}</span>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setSuccessModalData(null);
+                  setFullName("");
+                  setEmail("");
+                  setPhone("");
+                  setDob("");
+                  setAddress("");
+                  setStudentCode(generateRandomCode());
+                  setPassword(generateRandomPassword());
+                }}
+                className="w-full py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors text-center cursor-pointer"
+              >
+                Register Another
+              </button>
+              <Link
+                href="/admin/students"
+                className="w-full py-2.5 px-3 rounded-xl bg-[#006c49] hover:bg-[#00563a] text-white text-xs font-bold transition-colors text-center cursor-pointer flex items-center justify-center"
+              >
+                Go to Students &rarr;
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

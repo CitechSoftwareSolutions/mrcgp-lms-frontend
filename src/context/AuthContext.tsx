@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { authStorage, loginUser, logoutUser, UserSession, LoginPayload } from "@/lib/auth-api";
+import { authStorage, loginUser, logoutUser, firstTimePasswordResetApi, UserSession, LoginPayload } from "@/lib/auth-api";
 
 interface AuthContextType {
   user: UserSession | null;
@@ -10,6 +10,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginPayload) => Promise<UserSession>;
+  firstTimeLogin: (payload: { email: string; currentPassword: string; newPassword: string }) => Promise<UserSession>;
   logout: () => Promise<void>;
   updateUser: (updatedFields: Partial<UserSession>) => void;
 }
@@ -103,6 +104,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [router]
   );
 
+  const firstTimeLogin = useCallback(
+    async (payload: { email: string; currentPassword: string; newPassword: string }): Promise<UserSession> => {
+      setIsLoading(true);
+      try {
+        const data = await firstTimePasswordResetApi(payload);
+        setUser(data.user);
+
+        if (data.user.role === "ADMIN") {
+          router.push("/admin/courses");
+        } else {
+          router.push("/student/learn");
+        }
+
+        return data.user;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [router]
+  );
+
   const logout = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -131,6 +153,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isAuthenticated: !!user && !!authStorage.getAccessToken() && !authStorage.isSessionExpired(),
     isLoading,
     login,
+    firstTimeLogin,
     logout,
     updateUser,
   };

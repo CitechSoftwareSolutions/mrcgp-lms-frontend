@@ -1,3 +1,5 @@
+import { authFetch } from "./auth-api";
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 export { API_BASE };
@@ -102,7 +104,7 @@ export async function createQuestion(payload: CreateQuestionPayload) {
   };
 
   try {
-    const res = await fetch(`${API_BASE}/courses/${payload.course_id}/question-bank`, {
+    const res = await authFetch(`${API_BASE}/courses/${payload.course_id}/question-bank`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -126,15 +128,21 @@ export async function createQuestion(payload: CreateQuestionPayload) {
 
 export async function getCourses(): Promise<Course[]> {
   try {
-    const res = await fetch(`${API_BASE}/courses`);
+    const res = await authFetch(`${API_BASE}/courses`);
     const json = await res.json();
-    let courses: Course[] = [];
-    if (Array.isArray(json)) courses = json;
-    else if (Array.isArray(json.data)) courses = json.data;
-    else if (json.data && Array.isArray(json.data.courses)) courses = json.data.courses;
-    else if (Array.isArray(json.courses)) courses = json.courses;
+    let rawCourses: any[] = [];
+    if (Array.isArray(json)) rawCourses = json;
+    else if (Array.isArray(json.data)) rawCourses = json.data;
+    else if (json.data && Array.isArray(json.data.courses)) rawCourses = json.data.courses;
+    else if (Array.isArray(json.courses)) rawCourses = json.courses;
 
-    if (courses.length > 0) return courses;
+    if (rawCourses.length > 0) {
+      return rawCourses.map((c) => ({
+        course_id: c.courseId ?? c.course_id,
+        course_name: c.courseName ?? c.course_name,
+        ...c,
+      }));
+    }
   } catch (err) {
     console.warn("Could not fetch courses from backend API, using fallback list:", err);
   }
@@ -143,15 +151,21 @@ export async function getCourses(): Promise<Course[]> {
 
 export async function getCourseModules(courseId: number): Promise<CourseModule[]> {
   try {
-    const res = await fetch(`${API_BASE}/courses/${courseId}/modules`);
+    const res = await authFetch(`${API_BASE}/courses/${courseId}/modules`);
     const json = await res.json();
-    let modules: CourseModule[] = [];
-    if (Array.isArray(json)) modules = json;
-    else if (Array.isArray(json.data)) modules = json.data;
-    else if (json.data && Array.isArray(json.data.modules)) modules = json.data.modules;
-    else if (Array.isArray(json.modules)) modules = json.modules;
+    let rawModules: any[] = [];
+    if (Array.isArray(json)) rawModules = json;
+    else if (Array.isArray(json.data)) rawModules = json.data;
+    else if (json.data && Array.isArray(json.data.modules)) rawModules = json.data.modules;
+    else if (Array.isArray(json.modules)) rawModules = json.modules;
 
-    if (modules.length > 0) return modules;
+    if (rawModules.length > 0) {
+      return rawModules.map((m) => ({
+        module_id: m.moduleId ?? m.module_id,
+        module_name: m.moduleName ?? m.module_name,
+        ...m,
+      }));
+    }
   } catch (err) {
     console.warn(`Could not fetch modules for course ${courseId} from backend API, using fallback list:`, err);
   }
@@ -177,7 +191,7 @@ export async function getPracticeQuestions(params: {
     queryParams.set("limit", String(params.limit));
   }
 
-  const res = await fetch(
+  const res = await authFetch(
     `${API_BASE}/students/${params.studentId}/practice-questions?${queryParams.toString()}`
   );
   const json = await res.json();
@@ -191,7 +205,7 @@ export async function checkPracticeQuestion(
   questionId: number,
   payload: CheckAnswerPayload
 ): Promise<CheckAnswerResult> {
-  const res = await fetch(`${API_BASE}/practice-questions/${questionId}/check`, {
+  const res = await authFetch(`${API_BASE}/practice-questions/${questionId}/check`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
