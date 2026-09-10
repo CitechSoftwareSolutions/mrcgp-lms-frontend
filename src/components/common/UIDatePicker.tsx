@@ -333,12 +333,12 @@ export const UIDatePicker: React.FC<UIDatePickerProps> = ({
           maxLength={10}
           disabled={disabled}
           required={required}
-          className={`w-full bg-white border rounded-xl text-xs text-slate-800 font-medium pl-9 pr-8 py-2.5 shadow-2xs transition-all duration-150 focus:outline-none focus:border-[#006c49] focus:ring-2 focus:ring-emerald-100 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
+          className={`w-full bg-white dark:bg-slate-800 border rounded-xl text-xs text-slate-800 dark:text-slate-200 font-medium pl-9 pr-8 py-2.5 shadow-2xs transition-all duration-150 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
             isOpen
-              ? "border-[#006c49] ring-2 ring-emerald-100 shadow-sm"
+              ? "border-emerald-600 ring-2 ring-emerald-500/20 shadow-sm"
               : error
               ? "border-rose-300 hover:border-rose-400"
-              : "border-slate-200/90 hover:border-[#006c49]/60"
+              : "border-slate-200/90 dark:border-slate-700 hover:border-emerald-600/60"
           } ${className}`}
         />
 
@@ -357,19 +357,19 @@ export const UIDatePicker: React.FC<UIDatePickerProps> = ({
 
       {/* Custom Emerald Themed Floating Calendar Widget */}
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1.5 z-[100] bg-white border border-emerald-100/90 rounded-2xl shadow-xl shadow-emerald-950/10 p-3.5 w-72 animate-in fade-in zoom-in-95 duration-150 select-none">
+        <div className="absolute left-0 top-full mt-1.5 z-[100] bg-white dark:bg-slate-900 border border-emerald-100/90 dark:border-emerald-950/60 rounded-2xl shadow-xl shadow-emerald-950/10 p-3.5 w-72 animate-in fade-in zoom-in-95 duration-150 select-none">
           {/* Calendar Header: Month, Year, Controls */}
-          <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
-            <span className="text-xs font-bold text-slate-900 flex items-center gap-1">
-              <span className="text-[#006c49] font-extrabold">{MONTH_NAMES[currentMonth]}</span>
-              <span className="text-slate-600">{currentYear}</span>
+          <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1">
+              <span className="text-emerald-600 font-extrabold">{MONTH_NAMES[currentMonth]}</span>
+              <span className="text-slate-600 dark:text-slate-400">{currentYear}</span>
             </span>
 
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={handlePrevMonth}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-[#006c49] transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-emerald-600 transition-colors cursor-pointer"
                 title="Previous Month"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -377,7 +377,7 @@ export const UIDatePicker: React.FC<UIDatePickerProps> = ({
               <button
                 type="button"
                 onClick={handleNextMonth}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-[#006c49] transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-emerald-600 transition-colors cursor-pointer"
                 title="Next Month"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -409,11 +409,11 @@ export const UIDatePicker: React.FC<UIDatePickerProps> = ({
                     item.isDisabled
                       ? "text-slate-200 cursor-not-allowed bg-transparent"
                       : item.isSelected
-                      ? "bg-[#006c49] text-white font-bold shadow-xs shadow-emerald-700/30 scale-105"
+                      ? "bg-emerald-600 text-white font-bold shadow-xs shadow-emerald-600/30 scale-105"
                       : item.isToday
-                      ? "bg-emerald-50 text-[#006c49] font-bold border border-emerald-300"
+                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 font-bold border border-emerald-300 dark:border-emerald-800"
                       : item.isCurrentMonth
-                      ? "text-slate-700 hover:bg-emerald-50 hover:text-[#006c49]"
+                      ? "text-slate-700 dark:text-slate-300 hover:bg-emerald-50 hover:text-emerald-600"
                       : "text-slate-300 hover:bg-slate-50 hover:text-slate-500"
                   }`}
                 >
@@ -424,11 +424,11 @@ export const UIDatePicker: React.FC<UIDatePickerProps> = ({
           </div>
 
           {/* Bottom Actions */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
             <button
               type="button"
               onClick={handleSelectToday}
-              className="font-bold text-[#006c49] hover:underline cursor-pointer flex items-center gap-1"
+              className="font-bold text-emerald-600 hover:underline cursor-pointer flex items-center gap-1"
             >
               <RotateCcw className="w-3 h-3" /> Today
             </button>
@@ -436,7 +436,7 @@ export const UIDatePicker: React.FC<UIDatePickerProps> = ({
               <button
                 type="button"
                 onClick={handleClear}
-                className="font-semibold text-slate-400 hover:text-[#006c49] transition-colors cursor-pointer"
+                className="font-semibold text-slate-400 hover:text-emerald-600 transition-colors cursor-pointer"
               >
                 Clear
               </button>

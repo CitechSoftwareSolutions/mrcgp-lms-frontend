@@ -285,18 +285,69 @@ body {
   --primary-soft-text: #22d3ee;
 }
 
-/* Dynamic Accent Overrides for all primary components */
+/* Dynamic Accent Overrides for all primary components and custom hex classes */
 [data-accent] .bg-emerald-600,
 [data-accent].bg-emerald-600,
 [data-accent] .bg-emerald-500,
-[data-accent].bg-emerald-500 {
+[data-accent].bg-emerald-500,
+[data-accent] .bg-emerald-700,
+[data-accent].bg-emerald-700,
+[data-accent] .bg-emerald-800,
+[data-accent].bg-emerald-800,
+[data-accent] .bg-emerald-900,
+[data-accent].bg-emerald-900,
+[data-accent] .bg-\[\#006c49\],
+[data-accent].bg-\[\#006c49\],
+[data-accent] .bg-\[\#005a3c\],
+[data-accent].bg-\[\#005a3c\],
+[data-accent] .bg-\[\#00422b\],
+[data-accent].bg-\[\#00422b\],
+[data-accent] .bg-\[\#00674f\],
+[data-accent].bg-\[\#00674f\],
+[data-accent] .bg-\[\#047857\],
+[data-accent].bg-\[\#047857\],
+[data-accent] .bg-\[\#059669\],
+[data-accent].bg-\[\#059669\],
+[data-accent] [class*="bg-[#006c49]"],
+[data-accent] [class*="bg-[#005a3c]"],
+[data-accent] [class*="bg-[#00422b]"],
+[data-accent] [class*="bg-[#00674f]"],
+[data-accent] [class*="bg-[#047857]"],
+[data-accent] [class*="bg-[#059669]"] {
   background-color: var(--primary) !important;
 }
 
 [data-accent] .hover\:bg-emerald-700:hover,
 [data-accent].hover\:bg-emerald-700:hover,
 [data-accent] .hover\:bg-emerald-600:hover,
-[data-accent].hover\:bg-emerald-600:hover {
+[data-accent].hover\:bg-emerald-600:hover,
+[data-accent] .hover\:bg-emerald-800:hover,
+[data-accent].hover\:bg-emerald-800:hover,
+[data-accent] .hover\:bg-emerald-900:hover,
+[data-accent].hover\:bg-emerald-900:hover,
+[data-accent] .hover\:bg-\[\#005a3c\]:hover,
+[data-accent].hover\:bg-\[\#005a3c\]:hover,
+[data-accent] .hover\:bg-\[\#00422b\]:hover,
+[data-accent].hover\:bg-\[\#00422b\]:hover,
+[data-accent] .hover\:bg-\[\#006c49\]:hover,
+[data-accent].hover\:bg-\[\#006c49\]:hover,
+[data-accent] .hover\:bg-\[\#005237\]:hover,
+[data-accent].hover\:bg-\[\#005237\]:hover,
+[data-accent] [class*="hover:bg-[#005a3c]"]:hover,
+[data-accent] [class*="hover:bg-[#00422b]"]:hover,
+[data-accent] [class*="hover:bg-[#006c49]"]:hover,
+[data-accent] [class*="hover:bg-[#005237]"]:hover,
+[data-accent] [class*="hover:bg-[#047857]"]:hover {
+  background-color: var(--primary-hover) !important;
+}
+
+[data-accent] .active\:bg-emerald-900:active,
+[data-accent] .active\:bg-emerald-800:active,
+[data-accent] .active\:bg-emerald-700:active,
+[data-accent] .active\:bg-\[\#00422b\]:active,
+[data-accent] .active\:bg-\[\#005a3c\]:active,
+[data-accent] [class*="active:bg-[#00422b]"]:active,
+[data-accent] [class*="active:bg-[#005a3c]"]:active {
   background-color: var(--primary-hover) !important;
 }
 
@@ -307,20 +358,41 @@ body {
 
 [data-accent] .hover\:text-emerald-600:hover,
 [data-accent] .group:hover .group-hover\:text-emerald-600,
-[data-accent] .group:hover .group-hover\:text-emerald-400 {
+[data-accent] .group:hover .group-hover\:text-emerald-400,
+[data-accent] .hover\:text-\[\#006c49\]:hover,
+[data-accent] [class*="hover:text-[#006c49]"]:hover {
   color: var(--primary) !important;
 }
 
 [data-accent] .text-emerald-600,
 [data-accent].text-emerald-600,
 [data-accent] .text-emerald-500,
-[data-accent].text-emerald-500 {
+[data-accent].text-emerald-500,
+[data-accent] .text-\[\#006c49\],
+[data-accent].text-\[\#006c49\],
+[data-accent] .text-\[\#005a3c\],
+[data-accent].text-\[\#005a3c\],
+[data-accent] .text-\[\#00422b\],
+[data-accent].text-\[\#00422b\],
+[data-accent] .text-\[\#00674f\],
+[data-accent].text-\[\#00674f\],
+[data-accent] .text-\[\#047857\],
+[data-accent].text-\[\#047857\],
+[data-accent] .text-\[\#059669\],
+[data-accent].text-\[\#059669\],
+[data-accent] [class*="text-[#006c49]"],
+[data-accent] [class*="text-[#005a3c]"],
+[data-accent] [class*="text-[#00422b]"],
+[data-accent] [class*="text-[#00674f]"],
+[data-accent] [class*="text-[#047857]"],
+[data-accent] [class*="text-[#059669]"] {
   color: var(--primary) !important;
 }
 
 [data-accent] .text-emerald-700,
 [data-accent].text-emerald-700,
-[data-accent] .text-emerald-800 {
+[data-accent] .text-emerald-800,
+[data-accent] .text-emerald-900 {
   color: var(--primary-soft-text) !important;
 }
 
@@ -334,7 +406,18 @@ body {
 [data-accent] .border-emerald-600,
 [data-accent].border-emerald-600,
 [data-accent] .border-emerald-500,
-[data-accent].border-emerald-500 {
+[data-accent].border-emerald-500,
+[data-accent] .border-emerald-700,
+[data-accent].border-emerald-700,
+[data-accent] .border-\[\#006c49\],
+[data-accent].border-\[\#006c49\],
+[data-accent] .border-\[\#005a3c\],
+[data-accent].border-\[\#005a3c\],
+[data-accent] .border-\[\#00422b\],
+[data-accent].border-\[\#00422b\],
+[data-accent] [class*="border-[#006c49]"],
+[data-accent] [class*="border-[#005a3c]"],
+[data-accent] [class*="border-[#00422b]"] {
   border-color: var(--primary) !important;
 }
 
@@ -342,6 +425,7 @@ body {
 [data-accent].border-emerald-200,
 [data-accent] .border-emerald-100,
 [data-accent] .border-emerald-300,
+[data-accent] .border-emerald-400,
 [data-accent] .border-emerald-200\/60,
 [data-accent].border-emerald-200\/60 {
   border-color: var(--primary-soft-border) !important;
@@ -364,6 +448,7 @@ body {
 [data-accent] .dark\:bg-emerald-950\/40,
 [data-accent] .dark\:bg-emerald-900\/20,
 [data-accent] .dark\:bg-emerald-900\/30,
+[data-accent] .dark\:bg-emerald-900\/40,
 [data-accent].dark\:bg-emerald-950\/50 {
   background-color: var(--primary-soft-bg) !important;
 }
@@ -379,7 +464,14 @@ body {
 [data-accent] .shadow-emerald-600\/20,
 [data-accent].shadow-emerald-600\/20,
 [data-accent] .shadow-emerald-600\/30,
-[data-accent] .shadow-emerald-500\/20 {
+[data-accent] .shadow-emerald-500\/20,
+[data-accent] .shadow-emerald-700\/20,
+[data-accent] .shadow-emerald-800\/20,
+[data-accent] .shadow-emerald-900\/20,
+[data-accent] [class*="shadow-emerald-900"],
+[data-accent] [class*="shadow-emerald-800"],
+[data-accent] [class*="shadow-emerald-700"],
+[data-accent] [class*="shadow-emerald-600"] {
   box-shadow: 0 4px 14px 0 rgba(var(--primary-rgb), 0.25) !important;
 }
 
@@ -387,8 +479,10 @@ body {
 [data-accent] .ring-emerald-600\/30,
 [data-accent] .ring-emerald-500\/20,
 [data-accent] .ring-emerald-500\/30,
+[data-accent] [class*="focus:ring-[#006c49]"]:focus,
+[data-accent] [class*="ring-[#006c49]"],
 [data-accent].ring-emerald-600\/20 {
-  --tw-ring-color: rgba(var(--primary-rgb), 0.3) !important;
+  --tw-ring-color: rgba(var(--primary-rgb), 0.35) !important;
 }
 
 [data-accent] .focus\:border-emerald-600:focus,
@@ -400,5 +494,6 @@ body {
 [data-accent] .accent-emerald-600 {
   accent-color: var(--primary) !important;
 }
+
 
 

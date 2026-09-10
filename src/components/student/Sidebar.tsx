@@ -126,9 +126,9 @@ export const StudentSidebar: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => logout()}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-[#006c49] dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-all text-left cursor-pointer"
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-all text-left cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4 text-[#006c49] dark:text-emerald-400" />
+                  <LogOut className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Logout</span>
                 </button>
               </li>
