@@ -388,19 +388,22 @@ export default function AdminSettingsPage() {
 
   // Appearance & Notification Preferences Save
   const handleSavePreferences = async (updated: Partial<UserPreferences>) => {
-    // Optimistically apply to DOM & local state for instant UI reaction
-    setPreferences((prev) => ({
-      ...prev,
+    // Construct full merged preferences object
+    const nextPrefs: UserPreferences = {
+      ...preferences,
       ...updated,
       appearance: {
-        ...prev.appearance,
+        ...preferences.appearance,
         ...(updated.appearance || {}),
       },
       notifications: {
-        ...prev.notifications,
+        ...preferences.notifications,
         ...(updated.notifications || {}),
       },
-    }));
+    };
+
+    // Optimistically apply to DOM & local state for instant UI reaction
+    setPreferences(nextPrefs);
 
     if (updated.appearance?.theme) {
       applyThemeMode(updated.appearance.theme);
@@ -411,7 +414,7 @@ export default function AdminSettingsPage() {
 
     try {
       setSavingPreferences(true);
-      const res = await saveAdminPreferences(updated);
+      const res = await saveAdminPreferences(nextPrefs);
       setPreferences(res);
       if (res.appearance?.theme) applyThemeMode(res.appearance.theme);
       if (res.appearance?.accentColor) applyAccentColor(res.appearance.accentColor);
