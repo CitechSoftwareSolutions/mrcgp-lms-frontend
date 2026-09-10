@@ -205,7 +205,7 @@ export default function StudentSettingsPage() {
   // Preferences State
   const [preferences, setPreferences] = useState<StudentPreferences>({
     appearance: {
-      theme: "system",
+      theme: "light",
       accentColor: "emerald",
       sidebarPreference: "expanded",
     },
@@ -286,8 +286,8 @@ export default function StudentSettingsPage() {
         if (prefsRes.status === "fulfilled") {
           const pr = prefsRes.value;
           setPreferences(pr);
-          if (pr.appearance?.theme) applyThemeMode(pr.appearance.theme);
-          if (pr.appearance?.accentColor) applyAccentColor(pr.appearance.accentColor);
+          applyThemeMode(pr.appearance?.theme || "light");
+          applyAccentColor(pr.appearance?.accentColor || "emerald");
           if (pr.dateTime?.dateFormat) setStoredDateFormat(pr.dateTime.dateFormat);
           if (pr.dateTime?.timezone) setStoredTimezone(pr.dateTime.timezone);
         }
@@ -502,10 +502,10 @@ export default function StudentSettingsPage() {
     const merged: StudentPreferences = {
       ...preferences,
       ...newPrefsPartial,
-      appearance: { ...preferences.appearance, ...newPrefsPartial.appearance },
-      dateTime: { ...preferences.dateTime, ...newPrefsPartial.dateTime },
-      notifications: { ...preferences.notifications, ...newPrefsPartial.notifications },
-      learning: { ...preferences.learning, ...newPrefsPartial.learning },
+      appearance: { ...preferences.appearance, ...(newPrefsPartial.appearance || {}) },
+      dateTime: { ...preferences.dateTime, ...(newPrefsPartial.dateTime || {}) },
+      notifications: { ...preferences.notifications, ...(newPrefsPartial.notifications || {}) },
+      learning: { ...preferences.learning, ...(newPrefsPartial.learning || {}) },
     };
 
     setPreferences(merged);
@@ -528,7 +528,9 @@ export default function StudentSettingsPage() {
       setSavingPreferences(true);
       const saved = await saveStudentPreferences(merged);
       setPreferences(saved);
-      showToast("Preference saved!");
+      if (saved.appearance?.theme) applyThemeMode(saved.appearance.theme);
+      if (saved.appearance?.accentColor) applyAccentColor(saved.appearance.accentColor);
+      showToast("Preferences saved successfully!");
     } catch (err: any) {
       showToast(err.message || "Failed to save preferences", "error");
     } finally {
@@ -1052,7 +1054,7 @@ export default function StudentSettingsPage() {
                     { id: "system", label: "System Default", icon: Monitor, desc: "Sync with OS theme" },
                   ].map((t) => {
                     const Icon = t.icon;
-                    const isSelected = (preferences.appearance?.theme || "system") === t.id;
+                    const isSelected = (preferences.appearance?.theme || "light") === t.id;
                     return (
                       <button
                         key={t.id}
