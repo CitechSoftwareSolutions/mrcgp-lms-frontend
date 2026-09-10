@@ -34,6 +34,19 @@ export const StudentSidebar: React.FC = () => {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { logout } = useAuth();
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    const updateLogo = () => {
+      try {
+        const saved = localStorage.getItem("mrcgp_lms_logo");
+        setLogoUrl(saved || null);
+      } catch (e) {}
+    };
+    updateLogo();
+    window.addEventListener("mrcgp_logo_updated", updateLogo);
+    return () => window.removeEventListener("mrcgp_logo_updated", updateLogo);
+  }, []);
 
   return (
     <>
@@ -71,9 +84,15 @@ export const StudentSidebar: React.FC = () => {
               className="flex items-center gap-3"
               onClick={() => setMobileOpen(false)}
             >
-              <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-md shadow-emerald-600/20">
-                <Sparkles className="w-5 h-5" />
-              </div>
+              {logoUrl ? (
+                <div className="w-10 h-10 rounded-xl overflow-hidden bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center p-1 shadow-xs shrink-0">
+                  <img src={logoUrl} alt="LMS Logo" className="w-full h-full object-contain" />
+                </div>
+              ) : (
+                <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-md shadow-emerald-600/20 shrink-0">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+              )}
               <div>
                 <h1 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-snug">
                   MedLMS Student

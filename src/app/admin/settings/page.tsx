@@ -189,6 +189,12 @@ export default function AdminSettingsPage() {
         }
         if (sysData.status === "fulfilled") {
           setSystemSettings(sysData.value);
+          if (sysData.value.branding?.logoUrl) {
+            try {
+              localStorage.setItem("mrcgp_lms_logo", sysData.value.branding.logoUrl);
+              window.dispatchEvent(new Event("mrcgp_logo_updated"));
+            } catch (e) {}
+          }
         }
         if (sessionData.status === "fulfilled") {
           setSessionInfo(sessionData.value);
@@ -426,6 +432,12 @@ export default function AdminSettingsPage() {
       setSavingSystem(true);
       const res = await saveSystemSettings(systemSettings);
       setSystemSettings(res);
+      if (res.branding?.logoUrl) {
+        try {
+          localStorage.setItem("mrcgp_lms_logo", res.branding.logoUrl);
+          window.dispatchEvent(new Event("mrcgp_logo_updated"));
+        } catch (e) {}
+      }
       showToast("LMS System configuration updated successfully!");
     } catch (err: any) {
       showToast(err.message || "Failed to save system settings", "error");
@@ -443,6 +455,13 @@ export default function AdminSettingsPage() {
       setUploadingLogo(true);
       const res = await uploadLmsLogo(file);
       setSystemSettings(res.settings);
+      const newLogo = res.settings.branding?.logoUrl || res.logoUrl;
+      if (newLogo) {
+        try {
+          localStorage.setItem("mrcgp_lms_logo", newLogo);
+          window.dispatchEvent(new Event("mrcgp_logo_updated"));
+        } catch (e) {}
+      }
       showToast("LMS Custom Logo uploaded successfully!");
     } catch (err: any) {
       showToast(err.message || "Failed to upload logo", "error");
