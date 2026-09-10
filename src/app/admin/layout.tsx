@@ -11,7 +11,7 @@ export default function AdminLayout({
     <ProtectedRoute allowedRoles={["ADMIN"]}>
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
         <AdminSidebar />
-        <div className="lg:pl-64 flex flex-col min-h-screen transition-all">
+        <div className="lg:pl-64 flex flex-col min-h-screen">
           {children}
         </div>
       </div>

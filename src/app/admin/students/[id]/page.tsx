@@ -15,6 +15,7 @@ import {
   resetFinalMockAccessApi,
   FinalMockStatus,
 } from "@/lib/mockExams/api";
+import { useSystemDateFormat } from "@/lib/date-utils";
 import {
   User,
   ArrowLeft,
@@ -186,17 +187,7 @@ export default function AdminViewStudentDetailPage({
     }
   };
 
-  // Helper formatting functions
-  const formatDate = (dateStr?: string | null) => {
-    if (!dateStr) return "Not provided";
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  };
+  const { formatDate, formatDateTime } = useSystemDateFormat();
 
   const formatCurrency = (val?: number | string | null) => {
     if (val === null || val === undefined || val === "") return "$0.00";

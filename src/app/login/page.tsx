@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login, isAuthenticated, role, isLoading: authLoading } = useAuth();
+  const { login } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -15,17 +15,14 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
-  // Auto-redirect if already logged in
   useEffect(() => {
-    if (!authLoading && isAuthenticated && role) {
-      if (role === "ADMIN") {
-        router.push("/admin/dashboard");
-      } else {
-        router.push("/student/dashboard");
-      }
-    }
-  }, [isAuthenticated, role, authLoading, router]);
+    try {
+      const saved = localStorage.getItem("mrcgp_lms_logo");
+      if (saved) setLogoUrl(saved);
+    } catch (e) {}
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -195,39 +192,45 @@ function LoginForm() {
         {/* Brand Pulse Cross Emblem */}
         {/* Site Emblem Logo */}
         <div className="flex flex-col items-center justify-center mb-4">
-          <div className="w-16 h-16 relative flex items-center justify-center">
-            <svg
-              viewBox="30 20 340 300"
-              className="w-full h-full drop-shadow-sm"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              {/* Green Heart Contour */}
-              <path
-                d="M200,85 C165,20 70,25 55,110 C40,195 160,265 200,295 C240,265 360,195 345,110 C330,25 235,20 200,85 Z"
+          {logoUrl ? (
+            <div className="w-16 h-16 relative flex items-center justify-center rounded-2xl p-1.5 bg-slate-50 border border-slate-100 shadow-xs">
+              <img src={logoUrl} alt="LMS Logo" className="w-full h-full object-contain" />
+            </div>
+          ) : (
+            <div className="w-16 h-16 relative flex items-center justify-center">
+              <svg
+                viewBox="30 20 340 300"
+                className="w-full h-full drop-shadow-sm"
                 fill="none"
-                stroke="#4EA72E"
-                strokeWidth="18"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                {/* Green Heart Contour */}
+                <path
+                  d="M200,85 C165,20 70,25 55,110 C40,195 160,265 200,295 C240,265 360,195 345,110 C330,25 235,20 200,85 Z"
+                  fill="none"
+                  stroke="#4EA72E"
+                  strokeWidth="18"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
 
-              {/* Central Figures in Blue */}
-              <g fill="#005A9E">
-                {/* Center Main Figure */}
-                <circle cx="200" cy="118" r="26" />
-                <path d="M162,180 C162,153 178,147 200,147 C222,147 238,153 238,180 L238,266 L200,290 L162,266 Z" />
+                {/* Central Figures in Blue */}
+                <g fill="#005A9E">
+                  {/* Center Main Figure */}
+                  <circle cx="200" cy="118" r="26" />
+                  <path d="M162,180 C162,153 178,147 200,147 C222,147 238,153 238,180 L238,266 L200,290 L162,266 Z" />
 
-                {/* Left Figure */}
-                <circle cx="146" cy="160" r="17" />
-                <path d="M124,200 C124,185 133,179 146,179 C159,179 161,185 161,200 L161,242 L137,250 L124,236 Z" />
+                  {/* Left Figure */}
+                  <circle cx="146" cy="160" r="17" />
+                  <path d="M124,200 C124,185 133,179 146,179 C159,179 161,185 161,200 L161,242 L137,250 L124,236 Z" />
 
-                {/* Right Figure */}
-                <circle cx="254" cy="160" r="17" />
-                <path d="M239,200 C239,185 241,179 254,179 C267,179 276,185 276,200 L276,236 L263,250 L239,242 Z" />
-              </g>
-            </svg>
-          </div>
+                  {/* Right Figure */}
+                  <circle cx="254" cy="160" r="17" />
+                  <path d="M239,200 C239,185 241,179 254,179 C267,179 276,185 276,200 L276,236 L263,250 L239,242 Z" />
+                </g>
+              </svg>
+            </div>
+          )}
         </div>
 
         <h1 className="font-fraunces text-[26px] sm:text-[28px] font-medium text-[#122A22] text-center tracking-tight">
