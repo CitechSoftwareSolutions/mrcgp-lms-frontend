@@ -243,14 +243,14 @@ body {
   --primary-soft-text: #0f172a;
 }
 
-[data-accent="cyan"] {
-  --primary: #0891b2;
-  --primary-container: #22d3ee;
-  --primary-hover: #0e7490;
-  --primary-rgb: 8, 145, 178;
-  --primary-soft-bg: #ecfeff;
-  --primary-soft-border: #a5f3fc;
-  --primary-soft-text: #0e7490;
+[data-accent="bronze"] {
+  --primary: #ea580c;
+  --primary-container: #fb923c;
+  --primary-hover: #c2410c;
+  --primary-rgb: 234, 88, 12;
+  --primary-soft-bg: #fff7ed;
+  --primary-soft-border: #ffedd5;
+  --primary-soft-text: #c2410c;
 }
 
 /* Dark mode accent overrides */
@@ -274,6 +274,11 @@ body {
   --primary-soft-border: rgba(146, 64, 14, 0.6);
   --primary-soft-text: #fbbf24;
 }
+.dark[data-accent="bronze"], .dark [data-accent="bronze"] {
+  --primary-soft-bg: rgba(154, 52, 18, 0.4);
+  --primary-soft-border: rgba(194, 65, 12, 0.6);
+  --primary-soft-text: #fb923c;
+}
 .dark[data-accent="black"], .dark [data-accent="black"] {
   --primary: #334155;
   --primary-container: #64748b;
@@ -282,11 +287,6 @@ body {
   --primary-soft-bg: rgba(51, 65, 85, 0.45);
   --primary-soft-border: rgba(100, 116, 139, 0.6);
   --primary-soft-text: #f1f5f9;
-}
-.dark[data-accent="cyan"], .dark [data-accent="cyan"] {
-  --primary-soft-bg: rgba(22, 78, 99, 0.4);
-  --primary-soft-border: rgba(21, 94, 117, 0.6);
-  --primary-soft-text: #22d3ee;
 }
 
 /* Dynamic Accent Overrides for all primary components and custom hex classes */
