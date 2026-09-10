@@ -7,7 +7,6 @@ import {
   Palette,
   Bell,
   Sliders,
-  Sparkles,
   CreditCard,
   Camera,
   Trash2,
@@ -24,7 +23,6 @@ import {
   Phone,
   Calendar,
   Building,
-  Upload,
   Check,
   RefreshCw,
   Sun,
@@ -47,7 +45,6 @@ import {
   saveAdminPreferences,
   fetchSystemSettings,
   saveSystemSettings,
-  uploadLmsLogo,
   AdminProfileData,
   UserPreferences,
   SystemSettings,
@@ -61,7 +58,6 @@ type SettingsTab =
   | "appearance"
   | "notifications"
   | "lms"
-  | "branding"
   | "payment";
 
 const ACCENT_COLORS = [
@@ -255,8 +251,6 @@ export default function AdminSettingsPage() {
     },
   });
   const [savingSystem, setSavingSystem] = useState(false);
-  const [uploadingLogo, setUploadingLogo] = useState(false);
-  const logoInputRef = useRef<HTMLInputElement>(null);
 
   // Timezone & Date Dropdown State
   const [timezoneDropdownOpen, setTimezoneDropdownOpen] = useState(false);
@@ -584,31 +578,6 @@ export default function AdminSettingsPage() {
     }
   };
 
-  // Logo Upload
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      setUploadingLogo(true);
-      const res = await uploadLmsLogo(file);
-      setSystemSettings(res.settings);
-      const newLogo = res.settings.branding?.logoUrl || res.logoUrl;
-      if (newLogo) {
-        try {
-          localStorage.setItem("mrcgp_lms_logo", newLogo);
-          window.dispatchEvent(new Event("mrcgp_logo_updated"));
-        } catch (e) {}
-      }
-      showToast("LMS Custom Logo uploaded successfully!");
-    } catch (err: any) {
-      showToast(err.message || "Failed to upload logo", "error");
-    } finally {
-      setUploadingLogo(false);
-      if (logoInputRef.current) logoInputRef.current.value = "";
-    }
-  };
-
   const getInitials = (name?: string) => {
     if (!name) return "AD";
     const parts = name.trim().split(" ");
@@ -622,7 +591,6 @@ export default function AdminSettingsPage() {
     { id: "appearance" as SettingsTab, label: "Appearance", icon: Palette, desc: "Theme & visual palette" },
     { id: "notifications" as SettingsTab, label: "Notifications", icon: Bell, desc: "Alerts & event triggers" },
     { id: "lms" as SettingsTab, label: "Date & Time", icon: Globe, desc: "Timezone & date format" },
-    { id: "branding" as SettingsTab, label: "Branding", icon: Sparkles, desc: "Logo & portal identity" },
     { id: "payment" as SettingsTab, label: "Payment Settings", icon: CreditCard, desc: "Currency & reminders" },
   ];
 
@@ -671,7 +639,7 @@ export default function AdminSettingsPage() {
               </h1>
             </div>
             <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
-              Manage your administrator credentials, portal preferences, notifications, branding, and system rules.
+              Manage your administrator credentials, portal preferences, notifications, and system rules.
             </p>
           </div>
         </div>
@@ -1627,131 +1595,7 @@ export default function AdminSettingsPage() {
           )}
 
           {/* ========================================== */}
-          {/* TAB 6: BRANDING SETTINGS */}
-          {/* ========================================== */}
-          {activeTab === "branding" && (
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xs space-y-6 animate-in fade-in duration-200">
-              <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Branding & Identity</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Customize the official logo, footer credentials, and portal identity.
-                </p>
-              </div>
-
-              {/* Logo Manager */}
-              <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700 flex flex-col sm:flex-row items-center gap-6">
-                <div className="w-24 h-24 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 flex items-center justify-center shadow-xs">
-                  {uploadingLogo ? (
-                    <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
-                  ) : systemSettings.branding.logoUrl ? (
-                    <img
-                      src={systemSettings.branding.logoUrl}
-                      alt="LMS Logo"
-                      className="max-h-full max-w-full object-contain"
-                    />
-                  ) : (
-                    <div className="text-center text-slate-400">
-                      <Sparkles className="w-6 h-6 mx-auto mb-1 text-emerald-600" />
-                      <span className="text-[10px] font-bold">Standard Logo</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex-1 text-center sm:text-left space-y-2">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">Official LMS Logo</p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Transparent PNG or SVG recommended. Will appear across Admin, Student, and Lecturer headers.
-                  </p>
-                  <div className="pt-1">
-                    <input
-                      type="file"
-                      ref={logoInputRef}
-                      onChange={handleLogoUpload}
-                      accept="image/png,image/jpeg,image/svg+xml,image/webp"
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => logoInputRef.current?.click()}
-                      disabled={uploadingLogo}
-                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{systemSettings.branding.logoUrl ? "Replace Logo" : "Upload Custom Logo"}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Branding Text Form */}
-              <form onSubmit={handleSaveSystemSettings} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                    Portal Header Title
-                  </label>
-                  <input
-                    type="text"
-                    value={systemSettings.branding.portalTitle}
-                    onChange={(e) =>
-                      setSystemSettings({
-                        ...systemSettings,
-                        branding: { ...systemSettings.branding, portalTitle: e.target.value },
-                      })
-                    }
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                    Login Screen Tagline
-                  </label>
-                  <input
-                    type="text"
-                    value={systemSettings.branding.loginTagline}
-                    onChange={(e) =>
-                      setSystemSettings({
-                        ...systemSettings,
-                        branding: { ...systemSettings.branding, loginTagline: e.target.value },
-                      })
-                    }
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                    Portal Footer Copyright Text
-                  </label>
-                  <input
-                    type="text"
-                    value={systemSettings.branding.footerText}
-                    onChange={(e) =>
-                      setSystemSettings({
-                        ...systemSettings,
-                        branding: { ...systemSettings.branding, footerText: e.target.value },
-                      })
-                    }
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                  />
-                </div>
-
-                <div className="flex justify-end pt-4">
-                  <button
-                    type="submit"
-                    disabled={savingSystem}
-                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center gap-2 cursor-pointer disabled:opacity-60"
-                  >
-                    {savingSystem ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    <span>{savingSystem ? "Saving..." : "Save Branding Settings"}</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {/* ========================================== */}
-          {/* TAB 7: PAYMENT SETTINGS */}
+          {/* TAB 6: PAYMENT SETTINGS */}
           {/* ========================================== */}
           {activeTab === "payment" && (
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xs space-y-6 animate-in fade-in duration-200">
