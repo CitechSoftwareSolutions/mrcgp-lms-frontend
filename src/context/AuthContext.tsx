@@ -11,6 +11,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (credentials: LoginPayload) => Promise<UserSession>;
   logout: () => Promise<void>;
+  updateUser: (updatedFields: Partial<UserSession>) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -73,6 +74,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [router]);
 
+  const updateUser = useCallback((updatedFields: Partial<UserSession>) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, ...updatedFields };
+      if (typeof window !== "undefined") {
+        localStorage.setItem("mrcgp_user", JSON.stringify(updated));
+      }
+      return updated;
+    });
+  }, []);
+
   const value = {
     user,
     role: (user?.role as "ADMIN" | "STUDENT") || null,
@@ -80,6 +92,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isLoading,
     login,
     logout,
+    updateUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
