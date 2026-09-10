@@ -31,13 +31,8 @@ import {
   ChevronDown,
   Search,
   Clock,
-  Download,
-  ShieldCheck,
-  Sparkles,
   LayoutGrid,
   List,
-  PlayCircle,
-  Eye as EyeIcon,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -50,7 +45,6 @@ import {
   fetchStudentSessionInfo,
   fetchStudentPreferences,
   saveStudentPreferences,
-  exportStudentDataApi,
   StudentProfileData,
   StudentPreferences,
   StudentSessionInfo,
@@ -63,8 +57,7 @@ type StudentSettingsTab =
   | "appearance"
   | "dateTime"
   | "notifications"
-  | "learning"
-  | "privacy";
+  | "learning";
 
 const ACCENT_COLORS = [
   { id: "emerald", name: "Emerald Green", hex: "#006c49", bgClass: "bg-emerald-600" },
@@ -75,23 +68,36 @@ const ACCENT_COLORS = [
   { id: "black", name: "Midnight Black", hex: "#0f172a", bgClass: "bg-slate-900" },
 ];
 
-const DATE_FORMATS = [
-  { value: "DD/MM/YYYY", label: "DD/MM/YYYY (e.g. 10/09/2026)", example: "10/09/2026" },
-  { value: "MM/DD/YYYY", label: "MM/DD/YYYY (e.g. 09/10/2026)", example: "09/10/2026" },
-  { value: "YYYY-MM-DD", label: "YYYY-MM-DD (e.g. 2026-09-10)", example: "2026-09-10" },
-  { value: "D MMMM YYYY", label: "D MMMM YYYY (e.g. 10 September 2026)", example: "10 September 2026" },
-  { value: "MMM D, YYYY", label: "MMM D, YYYY (e.g. Sep 10, 2026)", example: "Sep 10, 2026" },
-  { value: "DD.MM.YYYY", label: "DD.MM.YYYY (e.g. 10.09.2026)", example: "10.09.2026" },
-  { value: "YYYY/MM/DD", label: "YYYY/MM/DD (e.g. 2026/09/10)", example: "2026/09/10" },
-];
-
 const GLOBAL_TIMEZONES = [
+  // UTC / GMT
+  { value: "UTC (GMT+00:00)", label: "UTC / GMT (Coordinated Universal Time)", offset: "GMT+00:00", region: "UTC" },
+  { value: "Europe/London (GMT+00:00)", label: "Europe/London (United Kingdom, GMT/BST)", offset: "GMT+00:00", region: "Europe" },
+  { value: "Europe/Dublin (GMT+00:00)", label: "Europe/Dublin (Ireland, IST)", offset: "GMT+00:00", region: "Europe" },
+  { value: "Europe/Lisbon (GMT+00:00)", label: "Europe/Lisbon (Portugal, WET)", offset: "GMT+00:00", region: "Europe" },
+
+  // Europe
+  { value: "Europe/Paris (GMT+01:00)", label: "Europe/Paris (France, CET)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Berlin (GMT+01:00)", label: "Europe/Berlin (Germany, CET)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Rome (GMT+01:00)", label: "Europe/Rome (Italy, CET)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Madrid (GMT+01:00)", label: "Europe/Madrid (Spain, CET)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Amsterdam (GMT+01:00)", label: "Europe/Amsterdam (Netherlands)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Brussels (GMT+01:00)", label: "Europe/Brussels (Belgium)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Zurich (GMT+01:00)", label: "Europe/Zurich (Switzerland)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Vienna (GMT+01:00)", label: "Europe/Vienna (Austria)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Athens (GMT+02:00)", label: "Europe/Athens (Greece, EET)", offset: "GMT+02:00", region: "Europe" },
+  { value: "Europe/Helsinki (GMT+02:00)", label: "Europe/Helsinki (Finland, EET)", offset: "GMT+02:00", region: "Europe" },
+  { value: "Europe/Bucharest (GMT+02:00)", label: "Europe/Bucharest (Romania)", offset: "GMT+02:00", region: "Europe" },
+  { value: "Europe/Moscow (GMT+03:00)", label: "Europe/Moscow (Russia, MSK)", offset: "GMT+03:00", region: "Europe" },
+  { value: "Europe/Istanbul (GMT+03:00)", label: "Europe/Istanbul (Turkey, TRT)", offset: "GMT+03:00", region: "Europe" },
+
   // South Asia
   { value: "Asia/Colombo (GMT+05:30)", label: "Asia/Colombo (Sri Lanka Standard Time, SLST)", offset: "GMT+05:30", region: "Asia" },
   { value: "Asia/Kolkata (GMT+05:30)", label: "Asia/Kolkata (India Standard Time, IST)", offset: "GMT+05:30", region: "Asia" },
   { value: "Asia/Karachi (GMT+05:00)", label: "Asia/Karachi (Pakistan Standard Time, PKT)", offset: "GMT+05:00", region: "Asia" },
   { value: "Asia/Dhaka (GMT+06:00)", label: "Asia/Dhaka (Bangladesh Standard Time, BST)", offset: "GMT+06:00", region: "Asia" },
   { value: "Asia/Kathmandu (GMT+05:45)", label: "Asia/Kathmandu (Nepal Time, NPT)", offset: "GMT+05:45", region: "Asia" },
+  { value: "Asia/Thimphu (GMT+06:00)", label: "Asia/Thimphu (Bhutan Time)", offset: "GMT+06:00", region: "Asia" },
+  { value: "Indian/Maldives (GMT+05:00)", label: "Indian/Maldives (Maldives Time, MVT)", offset: "GMT+05:00", region: "Asia" },
 
   // Middle East
   { value: "Asia/Dubai (GMT+04:00)", label: "Asia/Dubai (United Arab Emirates, GST)", offset: "GMT+04:00", region: "Middle East" },
@@ -99,27 +105,66 @@ const GLOBAL_TIMEZONES = [
   { value: "Asia/Qatar (GMT+03:00)", label: "Asia/Qatar (Qatar, AST)", offset: "GMT+03:00", region: "Middle East" },
   { value: "Asia/Kuwait (GMT+03:00)", label: "Asia/Kuwait (Kuwait, AST)", offset: "GMT+03:00", region: "Middle East" },
   { value: "Asia/Muscat (GMT+04:00)", label: "Asia/Muscat (Oman, GST)", offset: "GMT+04:00", region: "Middle East" },
-
-  // Europe & UK
-  { value: "Europe/London (GMT+00:00)", label: "Europe/London (Greenwich Mean Time / BST)", offset: "GMT+00:00", region: "Europe" },
-  { value: "Europe/Dublin (GMT+00:00)", label: "Europe/Dublin (Irish Standard Time, IST)", offset: "GMT+00:00", region: "Europe" },
-  { value: "Europe/Paris (GMT+01:00)", label: "Europe/Paris (Central European Time, CET)", offset: "GMT+01:00", region: "Europe" },
-  { value: "Europe/Berlin (GMT+01:00)", label: "Europe/Berlin (Germany, CET/CEST)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Asia/Bahrain (GMT+03:00)", label: "Asia/Bahrain (Bahrain, AST)", offset: "GMT+03:00", region: "Middle East" },
+  { value: "Asia/Tehran (GMT+03:30)", label: "Asia/Tehran (Iran, IRST)", offset: "GMT+03:30", region: "Middle East" },
+  { value: "Asia/Jerusalem (GMT+02:00)", label: "Asia/Jerusalem (Israel, IST)", offset: "GMT+02:00", region: "Middle East" },
+  { value: "Asia/Beirut (GMT+02:00)", label: "Asia/Beirut (Lebanon, EET)", offset: "GMT+02:00", region: "Middle East" },
+  { value: "Asia/Amman (GMT+03:00)", label: "Asia/Amman (Jordan, EEST)", offset: "GMT+03:00", region: "Middle East" },
 
   // East & Southeast Asia
   { value: "Asia/Singapore (GMT+08:00)", label: "Asia/Singapore (Singapore Time, SGT)", offset: "GMT+08:00", region: "Asia" },
   { value: "Asia/Kuala_Lumpur (GMT+08:00)", label: "Asia/Kuala_Lumpur (Malaysia Time, MYT)", offset: "GMT+08:00", region: "Asia" },
   { value: "Asia/Hong_Kong (GMT+08:00)", label: "Asia/Hong_Kong (Hong Kong, HKT)", offset: "GMT+08:00", region: "Asia" },
   { value: "Asia/Tokyo (GMT+09:00)", label: "Asia/Tokyo (Japan Standard Time, JST)", offset: "GMT+09:00", region: "Asia" },
+  { value: "Asia/Seoul (GMT+09:00)", label: "Asia/Seoul (Korea Standard Time, KST)", offset: "GMT+09:00", region: "Asia" },
+  { value: "Asia/Shanghai (GMT+08:00)", label: "Asia/Shanghai (China Standard Time, CST)", offset: "GMT+08:00", region: "Asia" },
+  { value: "Asia/Taipei (GMT+08:00)", label: "Asia/Taipei (Taiwan, CST)", offset: "GMT+08:00", region: "Asia" },
   { value: "Asia/Bangkok (GMT+07:00)", label: "Asia/Bangkok (Thailand, ICT)", offset: "GMT+07:00", region: "Asia" },
+  { value: "Asia/Jakarta (GMT+07:00)", label: "Asia/Jakarta (Western Indonesia, WIB)", offset: "GMT+07:00", region: "Asia" },
+  { value: "Asia/Manila (GMT+08:00)", label: "Asia/Manila (Philippines, PHT)", offset: "GMT+08:00", region: "Asia" },
+  { value: "Asia/Ho_Chi_Minh (GMT+07:00)", label: "Asia/Ho_Chi_Minh (Vietnam, ICT)", offset: "GMT+07:00", region: "Asia" },
 
-  // Australia & Americas
+  // Australia & Pacific
   { value: "Australia/Sydney (GMT+10:00)", label: "Australia/Sydney (Eastern Time, AEST/AEDT)", offset: "GMT+10:00", region: "Pacific" },
-  { value: "Australia/Melbourne (GMT+10:00)", label: "Australia/Melbourne (Victoria, AEST)", offset: "GMT+10:00", region: "Pacific" },
+  { value: "Australia/Melbourne (GMT+10:00)", label: "Australia/Melbourne (Victoria, AEST/AEDT)", offset: "GMT+10:00", region: "Pacific" },
+  { value: "Australia/Brisbane (GMT+10:00)", label: "Australia/Brisbane (Queensland, AEST)", offset: "GMT+10:00", region: "Pacific" },
+  { value: "Australia/Adelaide (GMT+09:30)", label: "Australia/Adelaide (South Australia, ACST)", offset: "GMT+09:30", region: "Pacific" },
+  { value: "Australia/Perth (GMT+08:00)", label: "Australia/Perth (Western Australia, AWST)", offset: "GMT+08:00", region: "Pacific" },
+  { value: "Pacific/Auckland (GMT+12:00)", label: "Pacific/Auckland (New Zealand, NZST/NZDT)", offset: "GMT+12:00", region: "Pacific" },
+  { value: "Pacific/Fiji (GMT+12:00)", label: "Pacific/Fiji (Fiji Time, FJT)", offset: "GMT+12:00", region: "Pacific" },
+  { value: "Pacific/Honolulu (GMT-10:00)", label: "Pacific/Honolulu (Hawaii Time, HST)", offset: "GMT-10:00", region: "Pacific" },
+
+  // Americas
   { value: "America/New_York (GMT-05:00)", label: "America/New_York (US Eastern Time, EST/EDT)", offset: "GMT-05:00", region: "Americas" },
   { value: "America/Chicago (GMT-06:00)", label: "America/Chicago (US Central Time, CST/CDT)", offset: "GMT-06:00", region: "Americas" },
+  { value: "America/Denver (GMT-07:00)", label: "America/Denver (US Mountain Time, MST/MDT)", offset: "GMT-07:00", region: "Americas" },
   { value: "America/Los_Angeles (GMT-08:00)", label: "America/Los_Angeles (US Pacific Time, PST/PDT)", offset: "GMT-08:00", region: "Americas" },
+  { value: "America/Anchorage (GMT-09:00)", label: "America/Anchorage (Alaska Time, AKST)", offset: "GMT-09:00", region: "Americas" },
   { value: "America/Toronto (GMT-05:00)", label: "America/Toronto (Canada Eastern, EST)", offset: "GMT-05:00", region: "Americas" },
+  { value: "America/Vancouver (GMT-08:00)", label: "America/Vancouver (Canada Pacific, PST)", offset: "GMT-08:00", region: "Americas" },
+  { value: "America/Sao_Paulo (GMT-03:00)", label: "America/Sao_Paulo (Brazil, BRT)", offset: "GMT-03:00", region: "Americas" },
+  { value: "America/Buenos_Aires (GMT-03:00)", label: "America/Buenos_Aires (Argentina, ART)", offset: "GMT-03:00", region: "Americas" },
+  { value: "America/Mexico_City (GMT-06:00)", label: "America/Mexico_City (Mexico, CST)", offset: "GMT-06:00", region: "Americas" },
+  { value: "America/Bogota (GMT-05:00)", label: "America/Bogota (Colombia, COT)", offset: "GMT-05:00", region: "Americas" },
+  { value: "America/Lima (GMT-05:00)", label: "America/Lima (Peru, PET)", offset: "GMT-05:00", region: "Americas" },
+
+  // Africa
+  { value: "Africa/Cairo (GMT+02:00)", label: "Africa/Cairo (Egypt, EET)", offset: "GMT+02:00", region: "Africa" },
+  { value: "Africa/Johannesburg (GMT+02:00)", label: "Africa/Johannesburg (South Africa, SAST)", offset: "GMT+02:00", region: "Africa" },
+  { value: "Africa/Nairobi (GMT+03:00)", label: "Africa/Nairobi (Kenya / East Africa, EAT)", offset: "GMT+03:00", region: "Africa" },
+  { value: "Africa/Lagos (GMT+01:00)", label: "Africa/Lagos (Nigeria / West Africa, WAT)", offset: "GMT+01:00", region: "Africa" },
+  { value: "Africa/Accra (GMT+00:00)", label: "Africa/Accra (Ghana, GMT)", offset: "GMT+00:00", region: "Africa" },
+  { value: "Africa/Casablanca (GMT+01:00)", label: "Africa/Casablanca (Morocco, WET)", offset: "GMT+01:00", region: "Africa" },
+];
+
+const DATE_FORMATS = [
+  { value: "DD/MM/YYYY", label: "DD/MM/YYYY", example: "10/09/2026", desc: "UK & International Standard" },
+  { value: "MM/DD/YYYY", label: "MM/DD/YYYY", example: "09/10/2026", desc: "US Standard Format" },
+  { value: "YYYY-MM-DD", label: "YYYY-MM-DD", example: "2026-09-10", desc: "ISO 8601 International" },
+  { value: "D MMMM YYYY", label: "D MMMM YYYY", example: "10 September 2026", desc: "Long Expanded Date" },
+  { value: "MMM D, YYYY", label: "MMM D, YYYY", example: "Sep 10, 2026", desc: "Medium Abbreviated Date" },
+  { value: "DD.MM.YYYY", label: "DD.MM.YYYY", example: "10.09.2026", desc: "European Dot Notation" },
+  { value: "YYYY/MM/DD", label: "YYYY/MM/DD", example: "2026/09/10", desc: "East Asian Format" },
 ];
 
 export default function StudentSettingsPage() {
@@ -182,12 +227,8 @@ export default function StudentSettingsPage() {
       autoplayNext: true,
       autoMarkComplete: true,
     },
-    privacy: {
-      profileVisibility: "course_members",
-    },
   });
   const [savingPreferences, setSavingPreferences] = useState(false);
-  const [exportingData, setExportingData] = useState(false);
 
   // Dropdown states for Date & Time
   const [timezoneDropdownOpen, setTimezoneDropdownOpen] = useState(false);
@@ -299,16 +340,15 @@ export default function StudentSettingsPage() {
       localStorage.setItem("mrcgp_accent_color", accentId);
       window.dispatchEvent(new Event("mrcgp_accent_updated"));
     } catch (e) {}
-    document.documentElement.setAttribute("data-accent", accentId);
   };
 
-  // Save Personal Profile
+  // Save profile info
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
 
-    if (!fullName.trim() || fullName.trim().length < 2) {
-      setFieldErrors({ fullName: "Full name must be at least 2 characters long" });
+    if (!fullName.trim()) {
+      setFieldErrors({ fullName: "Full Name is required" });
       return;
     }
 
@@ -316,18 +356,20 @@ export default function StudentSettingsPage() {
       setSavingProfile(true);
       const updated = await updateStudentProfile({
         fullName: fullName.trim(),
-        phone: phone.trim() || null,
-        dob: dob || null,
-        address: address.trim() || null,
-        guardianName: guardianName.trim() || null,
-        guardianPhone: guardianPhone.trim() || null,
+        phone: phone.trim() || undefined,
+        dob: dob ? new Date(dob).toISOString() : undefined,
+        address: address.trim() || undefined,
+        guardianName: guardianName.trim() || undefined,
+        guardianPhone: guardianPhone.trim() || undefined,
       });
 
       setProfile(updated);
-      updateUser({ fullName: updated.fullName, phone: updated.phone || undefined });
-      showToast("Profile information updated successfully!");
+      updateUser({
+        fullName: updated.fullName,
+        phone: updated.phone || undefined,
+      });
+      showToast("Profile updated successfully!");
     } catch (err: any) {
-      if (err.errors) setFieldErrors(err.errors);
       showToast(err.message || "Failed to update profile", "error");
     } finally {
       setSavingProfile(false);
@@ -335,23 +377,27 @@ export default function StudentSettingsPage() {
   };
 
   // Avatar Upload
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (!file.type.startsWith("image/")) {
+      showToast("Please upload a valid image file (PNG, JPG, WEBP)", "error");
+      return;
+    }
     if (file.size > 5 * 1024 * 1024) {
-      showToast("Photo exceeds the 5MB size limit", "error");
+      showToast("Image size exceeds 5MB limit", "error");
       return;
     }
 
     try {
       setUploadingAvatar(true);
-      const res = await uploadStudentAvatar(file);
-      setProfile((prev) => (prev ? { ...prev, profileImage: res.profileImage } : null));
-      updateUser({ profileImage: res.profileImage });
-      showToast("Profile photo uploaded successfully!");
+      const result = await uploadStudentAvatar(file);
+      setProfile((prev) => (prev ? { ...prev, profileImage: result.profileImage } : null));
+      updateUser({ profileImage: result.profileImage });
+      showToast("Profile picture updated!");
     } catch (err: any) {
-      showToast(err.message || "Failed to upload photo", "error");
+      showToast(err.message || "Failed to upload avatar", "error");
     } finally {
       setUploadingAvatar(false);
       if (avatarInputRef.current) avatarInputRef.current.value = "";
@@ -359,67 +405,65 @@ export default function StudentSettingsPage() {
   };
 
   // Avatar Remove
-  const handleRemoveAvatar = async () => {
+  const handleAvatarRemove = async () => {
     try {
       setUploadingAvatar(true);
       await removeStudentAvatar();
       setProfile((prev) => (prev ? { ...prev, profileImage: null } : null));
       updateUser({ profileImage: undefined });
-      showToast("Profile photo removed successfully!");
+      showToast("Profile picture removed");
     } catch (err: any) {
-      showToast(err.message || "Failed to remove photo", "error");
+      showToast(err.message || "Failed to remove avatar", "error");
     } finally {
       setUploadingAvatar(false);
     }
   };
 
-  // Change Password
-  const handleChangePassword = async (e: React.FormEvent) => {
+  // Password Update
+  const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
 
-    if (!currentPassword) {
-      setFieldErrors({ currentPassword: "Enter your current password" });
-      return;
-    }
-    if (!newPassword || newPassword.length < 8) {
-      setFieldErrors({ newPassword: "New password must be at least 8 characters long" });
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setFieldErrors({ confirmPassword: "Password confirmation does not match" });
+    const errors: Record<string, string> = {};
+    if (!currentPassword) errors.currentPassword = "Current password is required";
+    if (!newPassword) errors.newPassword = "New password is required";
+    else if (newPassword.length < 8) errors.newPassword = "Password must be at least 8 characters";
+    if (newPassword !== confirmPassword) errors.confirmPassword = "Passwords do not match";
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
       return;
     }
 
     try {
       setSavingPassword(true);
-      const res = await changeStudentPassword({ currentPassword, newPassword });
-      showToast(res.message || "Password updated successfully!");
+      await changeStudentPassword({ currentPassword, newPassword });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+      showToast("Password updated successfully!");
     } catch (err: any) {
-      if (err.errors) setFieldErrors(err.errors);
       showToast(err.message || "Failed to change password", "error");
     } finally {
       setSavingPassword(false);
     }
   };
 
-  // Password strength calculator
+  // Password strength calculation
   const getPasswordStrength = (pw: string) => {
-    if (!pw) return { score: 0, label: "Empty", color: "bg-slate-200" };
+    if (!pw) return { score: 0, label: "None", color: "bg-slate-200" };
     let score = 0;
-    if (pw.length >= 8) score++;
-    if (/[A-Z]/.test(pw)) score++;
-    if (/[0-9]/.test(pw)) score++;
-    if (/[^A-Za-z0-9]/.test(pw)) score++;
+    if (pw.length >= 8) score += 25;
+    if (pw.length >= 12) score += 15;
+    if (/[A-Z]/.test(pw)) score += 20;
+    if (/[0-9]/.test(pw)) score += 20;
+    if (/[^A-Za-z0-9]/.test(pw)) score += 20;
 
-    if (score <= 1) return { score: 25, label: "Weak", color: "bg-rose-500" };
-    if (score === 2) return { score: 50, label: "Fair", color: "bg-amber-500" };
-    if (score === 3) return { score: 75, label: "Good", color: "bg-blue-500" };
-    return { score: 100, label: "Strong", color: "bg-emerald-500" };
+    if (score < 40) return { score, label: "Weak", color: "bg-rose-500" };
+    if (score < 75) return { score, label: "Moderate", color: "bg-amber-500" };
+    return { score, label: "Strong", color: "bg-emerald-500" };
   };
+
   const pwStrength = getPasswordStrength(newPassword);
 
   // Email Change
@@ -427,12 +471,12 @@ export default function StudentSettingsPage() {
     e.preventDefault();
     setFieldErrors({});
 
-    if (!newEmail.trim()) {
-      setFieldErrors({ newEmail: "New email is required" });
+    if (!newEmail.trim() || !newEmail.includes("@")) {
+      setFieldErrors({ newEmail: "Please enter a valid email address" });
       return;
     }
     if (!emailPwConfirm) {
-      setFieldErrors({ emailPwConfirm: "Password confirmation is required" });
+      setFieldErrors({ emailPwConfirm: "Password is required to confirm change" });
       return;
     }
 
@@ -441,76 +485,53 @@ export default function StudentSettingsPage() {
       const res = await changeStudentEmail({ newEmail: newEmail.trim(), currentPassword: emailPwConfirm });
       setProfile((prev) => (prev ? { ...prev, email: res.user.email } : null));
       updateUser({ email: res.user.email });
-      showToast("Email address updated successfully!");
       setEmailModalOpen(false);
       setNewEmail("");
       setEmailPwConfirm("");
+      showToast("Email address updated successfully!");
     } catch (err: any) {
-      if (err.errors) setFieldErrors(err.errors);
       showToast(err.message || "Failed to change email", "error");
     } finally {
       setSavingEmail(false);
     }
   };
 
-  // Save Preferences (Appearance, Date/Time, Notifications, Learning, Privacy)
-  const handleSavePreferences = async (updated: Partial<StudentPreferences>) => {
-    const nextPrefs: StudentPreferences = {
+  // Save Preferences
+  const handleSavePreferences = async (newPrefsPartial: Partial<StudentPreferences>) => {
+    const merged: StudentPreferences = {
       ...preferences,
-      ...updated,
-      appearance: { ...preferences.appearance, ...(updated.appearance || {}) },
-      dateTime: { ...preferences.dateTime, ...(updated.dateTime || {}) },
-      notifications: { ...preferences.notifications, ...(updated.notifications || {}) },
-      learning: { ...preferences.learning, ...(updated.learning || {}) },
-      privacy: { ...preferences.privacy, ...(updated.privacy || {}) },
+      ...newPrefsPartial,
+      appearance: { ...preferences.appearance, ...newPrefsPartial.appearance },
+      dateTime: { ...preferences.dateTime, ...newPrefsPartial.dateTime },
+      notifications: { ...preferences.notifications, ...newPrefsPartial.notifications },
+      learning: { ...preferences.learning, ...newPrefsPartial.learning },
     };
 
-    setPreferences(nextPrefs);
+    setPreferences(merged);
 
-    if (updated.appearance?.theme) {
-      applyThemeMode(updated.appearance.theme);
+    // Synchronize local helpers
+    if (newPrefsPartial.appearance?.theme) {
+      applyThemeMode(newPrefsPartial.appearance.theme);
     }
-    if (updated.appearance?.accentColor) {
-      applyAccentColor(updated.appearance.accentColor);
+    if (newPrefsPartial.appearance?.accentColor) {
+      applyAccentColor(newPrefsPartial.appearance.accentColor);
     }
-    if (updated.dateTime?.dateFormat) {
-      setStoredDateFormat(updated.dateTime.dateFormat);
+    if (newPrefsPartial.dateTime?.dateFormat) {
+      setStoredDateFormat(newPrefsPartial.dateTime.dateFormat);
     }
-    if (updated.dateTime?.timezone) {
-      setStoredTimezone(updated.dateTime.timezone);
+    if (newPrefsPartial.dateTime?.timezone) {
+      setStoredTimezone(newPrefsPartial.dateTime.timezone);
     }
 
     try {
       setSavingPreferences(true);
-      const res = await saveStudentPreferences(nextPrefs);
-      setPreferences(res);
-      showToast("Preferences saved successfully!");
+      const saved = await saveStudentPreferences(merged);
+      setPreferences(saved);
+      showToast("Preference saved!");
     } catch (err: any) {
       showToast(err.message || "Failed to save preferences", "error");
     } finally {
       setSavingPreferences(false);
-    }
-  };
-
-  // Data Export Handler
-  const handleExportData = async () => {
-    try {
-      setExportingData(true);
-      const data = await exportStudentDataApi();
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `mrcgp-student-data-${profile?.student?.studentCode || "export"}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast("Student data export downloaded successfully!");
-    } catch (err: any) {
-      showToast(err.message || "Failed to export student data", "error");
-    } finally {
-      setExportingData(false);
     }
   };
 
@@ -528,7 +549,6 @@ export default function StudentSettingsPage() {
     { id: "dateTime" as StudentSettingsTab, label: "Date & Time", icon: Globe, desc: "Timezone & format preferences" },
     { id: "notifications" as StudentSettingsTab, label: "Notifications", icon: Bell, desc: "Study & payment alerts" },
     { id: "learning" as StudentSettingsTab, label: "Learning Preferences", icon: BookOpen, desc: "Course layout & resume" },
-    { id: "privacy" as StudentSettingsTab, label: "Privacy & Data", icon: ShieldCheck, desc: "Visibility & data download" },
   ];
 
   if (initialLoading) {
@@ -604,11 +624,11 @@ export default function StudentSettingsPage() {
         })}
       </div>
 
-      {/* Main Grid: Left Nav + Right Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Vertical Navigation (Desktop) */}
-        <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 space-y-2">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-3 shadow-xs space-y-1 sticky top-6">
+      {/* Main Settings Grid Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Desktop Sidebar Navigation */}
+        <div className="hidden lg:block lg:col-span-4 sticky top-6">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-3 shadow-xs space-y-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -616,24 +636,26 @@ export default function StudentSettingsPage() {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-3.5 p-3 rounded-2xl text-left transition-all cursor-pointer ${
+                  className={`w-full p-3.5 rounded-2xl text-left flex items-start gap-3.5 transition-all cursor-pointer group ${
                     isActive
-                      ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/80 font-bold shadow-xs"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white"
+                      ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
+                      : "hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-400"
                   }`}
                 >
                   <div
-                    className={`p-2 rounded-xl shrink-0 transition-colors ${
+                    className={`p-2 rounded-xl transition-colors ${
                       isActive
-                        ? "bg-emerald-600 text-white shadow-xs"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white"
                     }`}
                   >
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold truncate leading-snug">{item.label}</p>
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500 font-normal truncate mt-0.5">
+                    <p className={`text-xs font-bold ${isActive ? "text-white" : "text-slate-900 dark:text-white"}`}>
+                      {item.label}
+                    </p>
+                    <p className={`text-[11px] truncate mt-0.5 ${isActive ? "text-emerald-100" : "text-slate-400"}`}>
                       {item.desc}
                     </p>
                   </div>
@@ -641,10 +663,10 @@ export default function StudentSettingsPage() {
               );
             })}
           </div>
-        </aside>
+        </div>
 
-        {/* Right Settings Content Panels */}
-        <div className="lg:col-span-8 xl:col-span-9 space-y-6">
+        {/* Tab Content Panels */}
+        <div className="lg:col-span-8 space-y-6">
           {/* ========================================== */}
           {/* TAB 1: PERSONAL PROFILE */}
           {/* ========================================== */}
@@ -653,38 +675,42 @@ export default function StudentSettingsPage() {
               <div>
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">Personal Profile</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Manage your personal information, contact numbers, and profile photo.
+                  Manage your candidate profile information and verified avatar.
                 </p>
               </div>
 
-              {/* Profile Photo Manager */}
-              <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700 flex flex-col sm:flex-row items-center gap-6">
-                <div className="relative">
-                  <div className="w-24 h-24 rounded-2xl overflow-hidden bg-emerald-600 text-white flex items-center justify-center font-black text-2xl shadow-md shadow-emerald-600/20 border-2 border-white dark:border-slate-800 shrink-0">
-                    {uploadingAvatar ? (
-                      <Loader2 className="w-7 h-7 animate-spin text-white" />
-                    ) : profile?.profileImage ? (
+              {/* Avatar Upload Card */}
+              <div className="flex flex-col sm:flex-row items-center gap-6 p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700">
+                <div className="relative group shrink-0">
+                  <div className="w-20 h-20 rounded-2xl overflow-hidden bg-slate-200 dark:bg-slate-700 border-2 border-slate-300 dark:border-slate-600 flex items-center justify-center text-slate-600 dark:text-slate-300 text-xl font-black shadow-inner">
+                    {profile?.profileImage ? (
                       <img
                         src={profile.profileImage}
-                        alt={profile.fullName}
+                        alt={profile.fullName || "Student Avatar"}
                         className="w-full h-full object-cover"
                       />
                     ) : (
                       <span>{getInitials(profile?.fullName)}</span>
                     )}
                   </div>
+                  {uploadingAvatar && (
+                    <div className="absolute inset-0 bg-black/50 rounded-2xl flex items-center justify-center text-white">
+                      <Loader2 className="w-6 h-6 animate-spin" />
+                    </div>
+                  )}
                 </div>
 
-                <div className="flex-1 text-center sm:text-left space-y-2">
+                <div className="space-y-2 text-center sm:text-left flex-1">
                   <p className="text-xs font-bold text-slate-900 dark:text-white">Profile Photo</p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Upload a clear portrait. Supports JPG, PNG, WEBP up to 5MB.
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Upload a high-resolution portrait. JPG, PNG, WEBP, or GIF up to 5MB.
                   </p>
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1">
+
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
                     <input
                       type="file"
                       ref={avatarInputRef}
-                      onChange={handleAvatarUpload}
+                      onChange={handleAvatarSelect}
                       accept="image/png,image/jpeg,image/webp,image/gif"
                       className="hidden"
                     />
@@ -692,17 +718,18 @@ export default function StudentSettingsPage() {
                       type="button"
                       onClick={() => avatarInputRef.current?.click()}
                       disabled={uploadingAvatar}
-                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
                     >
                       <Camera className="w-3.5 h-3.5" />
                       <span>{profile?.profileImage ? "Change Photo" : "Upload Photo"}</span>
                     </button>
+
                     {profile?.profileImage && (
                       <button
                         type="button"
-                        onClick={handleRemoveAvatar}
+                        onClick={handleAvatarRemove}
                         disabled={uploadingAvatar}
-                        className="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        className="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Remove</span>
@@ -712,45 +739,77 @@ export default function StudentSettingsPage() {
                 </div>
               </div>
 
-              {/* Personal Details Form */}
+              {/* Profile Details Form */}
               <form onSubmit={handleSaveProfile} className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Full Name */}
+                  <div className="sm:col-span-2">
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Full Name *
+                      Candidate Full Name *
                     </label>
                     <input
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Dr. John Doe"
-                      className={`w-full px-4 py-2.5 rounded-xl border bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:outline-hidden transition-all ${
-                        fieldErrors.fullName
-                          ? "border-rose-400 bg-rose-50/20"
-                          : "border-slate-200 dark:border-slate-700 focus:border-emerald-600"
-                      }`}
+                      placeholder="e.g. Dr. Jane Smith"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
                     />
                     {fieldErrors.fullName && (
                       <p className="text-[11px] text-rose-600 font-bold mt-1">{fieldErrors.fullName}</p>
                     )}
                   </div>
 
+                  {/* Primary Email */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                        Primary Email Address
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setEmailModalOpen(true)}
+                        className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                      >
+                        Change Email
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 text-sm">
+                      <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span className="truncate">{profile?.email || "doctor@example.com"}</span>
+                    </div>
+                  </div>
+
+                  {/* Contact Phone */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Phone Number
+                      Contact Phone
                     </label>
                     <div className="relative">
                       <input
-                        type="text"
+                        type="tel"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+94 77 123 4567"
-                        className="w-full px-4 py-2.5 pl-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
                       />
                       <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     </div>
                   </div>
 
+                  {/* Student Code (Read-only) */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Student Registration Code
+                    </label>
+                    <input
+                      type="text"
+                      disabled
+                      value={profile?.student?.studentCode || "Auto-assigned"}
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 text-sm font-mono"
+                    />
+                  </div>
+
+                  {/* Date of Birth */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                       Date of Birth
@@ -760,90 +819,65 @@ export default function StudentSettingsPage() {
                         type="date"
                         value={dob}
                         onChange={(e) => setDob(e.target.value)}
-                        className="w-full px-4 py-2.5 pl-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
                       />
                       <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     </div>
                   </div>
 
-                  <div>
+                  {/* Address */}
+                  <div className="sm:col-span-2">
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Email Address
+                      Residential / Mailing Address
                     </label>
-                    <div className="flex items-center gap-2">
-                      <div className="relative flex-1">
-                        <input
-                          type="email"
-                          disabled
-                          value={profile?.email || ""}
-                          className="w-full px-4 py-2.5 pl-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 text-slate-500 text-sm font-medium cursor-not-allowed"
-                        />
-                        <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setEmailModalOpen(true)}
-                        className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 transition-all cursor-pointer whitespace-nowrap"
-                      >
-                        Change
-                      </button>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="No. 123, Ward Place, Colombo 07"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
+                      />
+                      <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     </div>
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Residential Address
-                  </label>
-                  <div className="relative">
+                  {/* Emergency / Guardian Contact */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Emergency Contact Name
+                    </label>
                     <input
                       type="text"
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      placeholder="e.g. 123 Health Ave, Colombo 07, Sri Lanka"
-                      className="w-full px-4 py-2.5 pl-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
+                      value={guardianName}
+                      onChange={(e) => setGuardianName(e.target.value)}
+                      placeholder="e.g. Spouse / Next of Kin"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
                     />
-                    <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Emergency Contact Phone
+                    </label>
+                    <input
+                      type="tel"
+                      value={guardianPhone}
+                      onChange={(e) => setGuardianPhone(e.target.value)}
+                      placeholder="+94 77 987 6543"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
+                    />
                   </div>
                 </div>
 
-                {/* Read-Only Account Details Card */}
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                  <div>
-                    <span className="text-slate-400 block font-semibold text-[11px]">Student Code</span>
-                    <span className="font-bold text-emerald-700 dark:text-emerald-400 font-mono">
-                      {profile?.student?.studentCode || "N/A"}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block font-semibold text-[11px]">Account Status</span>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                      {profile?.status || "ACTIVE"}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block font-semibold text-[11px]">Enrolled Courses</span>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                      {profile?.student?.enrollments?.length || 0}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block font-semibold text-[11px]">Member Since</span>
-                    <span className="font-medium text-slate-600 dark:text-slate-300">
-                      {profile?.createdAt ? formatDate(profile.createdAt) : "Active"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Submit button */}
-                <div className="flex justify-end gap-3 pt-3">
+                <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
                   <button
                     type="submit"
                     disabled={savingProfile}
                     className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {savingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    <span>{savingProfile ? "Saving..." : "Save Changes"}</span>
+                    <span>{savingProfile ? "Saving..." : "Save Profile Changes"}</span>
                   </button>
                 </div>
               </form>
@@ -856,14 +890,14 @@ export default function StudentSettingsPage() {
           {activeTab === "security" && (
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xs space-y-8 animate-in fade-in duration-200">
               <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Security & Credentials</h2>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Security & Password</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Update your personal login password and view your active login sessions.
+                  Manage your authentication credentials and monitor active portal sessions.
                 </p>
               </div>
 
               {/* Password Change Form */}
-              <form onSubmit={handleChangePassword} className="space-y-4 max-w-xl">
+              <form onSubmit={handlePasswordChange} className="space-y-4 max-w-lg">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     Current Password *
@@ -994,54 +1028,61 @@ export default function StudentSettingsPage() {
           )}
 
           {/* ========================================== */}
-          {/* TAB 3: APPEARANCE */}
+          {/* TAB 3: APPEARANCE (EXACTLY MATCHING ADMIN) */}
           {/* ========================================== */}
           {activeTab === "appearance" && (
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xs space-y-8 animate-in fade-in duration-200">
               <div>
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">Appearance & Theme</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Customize the interface theme mode and personal accent color palette.
+                  Customize the interface theme, accent styling, and navigation layout preferences.
                 </p>
               </div>
 
-              {/* Theme Mode Cards */}
+              {/* Theme Selector */}
               <div className="space-y-3">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   Interface Theme
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {[
-                    { id: "light", label: "Light Mode", icon: Sun, desc: "Clean white & soft slate" },
-                    { id: "dark", label: "Dark Mode", icon: Moon, desc: "Sleek deep obsidian" },
-                    { id: "system", label: "System Default", icon: Monitor, desc: "Syncs with your device" },
-                  ].map((theme) => {
-                    const Icon = theme.icon;
-                    const isSelected = (preferences.appearance?.theme || "system") === theme.id;
+                    { id: "light", label: "Light Mode", icon: Sun, desc: "Clean crisp light background" },
+                    { id: "dark", label: "Dark Mode", icon: Moon, desc: "Sleek low-light contrast" },
+                    { id: "system", label: "System Default", icon: Monitor, desc: "Sync with OS theme" },
+                  ].map((t) => {
+                    const Icon = t.icon;
+                    const isSelected = (preferences.appearance?.theme || "system") === t.id;
                     return (
                       <button
-                        key={theme.id}
+                        key={t.id}
                         type="button"
                         onClick={() =>
                           handleSavePreferences({
-                            appearance: { ...preferences.appearance, theme: theme.id as any },
+                            appearance: {
+                              ...preferences.appearance,
+                              theme: t.id as any,
+                            },
                           })
                         }
                         className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between space-y-3 ${
                           isSelected
-                            ? "border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/40 ring-2 ring-emerald-600/30"
-                            : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:border-slate-300"
+                            ? "border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 ring-2 ring-emerald-600/20"
+                            : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:bg-slate-50 dark:hover:bg-slate-800"
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <div className={`p-2 rounded-xl ${isSelected ? "bg-emerald-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"}`}>
+                          <div
+                            className={`p-2 rounded-xl ${
+                              isSelected ? "bg-emerald-600 text-white" : "bg-slate-100 dark:bg-slate-700 text-slate-500"
+                            }`}
+                          >
                             <Icon className="w-4 h-4" />
                           </div>
-                          {isSelected && <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
+                          {isSelected && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
                         </div>
                         <div>
-                          <p className="text-xs font-bold text-slate-900 dark:text-white">{theme.label}</p>
-                          <p className="text-[11px] text-slate-400 mt-0.5">{theme.desc}</p>
+                          <p className="text-xs font-bold text-slate-900 dark:text-white">{t.label}</p>
+                          <p className="text-[11px] text-slate-400 mt-0.5">{t.desc}</p>
                         </div>
                       </button>
                     );
@@ -1049,12 +1090,17 @@ export default function StudentSettingsPage() {
                 </div>
               </div>
 
-              {/* Accent Color Palette */}
-              <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                  Brand Accent Color
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {/* Accent Color Selection */}
+              <div className="space-y-3 pt-6 border-t border-slate-100 dark:border-slate-800">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Primary Brand Accent Color
+                  </label>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Select a color palette to immediately re-theme all navigation bars, buttons, badges, and highlights across the entire portal.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
                   {ACCENT_COLORS.map((color) => {
                     const isSelected = (preferences.appearance?.accentColor || "emerald") === color.id;
                     return (
@@ -1063,56 +1109,33 @@ export default function StudentSettingsPage() {
                         type="button"
                         onClick={() =>
                           handleSavePreferences({
-                            appearance: { ...preferences.appearance, accentColor: color.id },
+                            appearance: {
+                              ...preferences.appearance,
+                              accentColor: color.id as any,
+                            },
                           })
                         }
-                        className={`p-3 rounded-2xl border flex items-center gap-3 transition-all cursor-pointer ${
+                        className={`p-3.5 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center gap-2.5 ${
                           isSelected
-                            ? "border-slate-900 dark:border-white bg-slate-50 dark:bg-slate-800 shadow-xs"
-                            : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                            ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/40 ring-2 ring-emerald-600/30 shadow-xs scale-[1.02]"
+                            : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
                         }`}
                       >
-                        <div className={`w-5 h-5 rounded-full ${color.bgClass} shadow-xs flex items-center justify-center`}>
-                          {isSelected && <Check className="w-3 h-3 text-white stroke-[3]" />}
+                        <div
+                          className="w-8 h-8 rounded-full shadow-sm flex items-center justify-center text-white transition-transform duration-200"
+                          style={{ backgroundColor: color.hex }}
+                        >
+                          {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
                         </div>
-                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200">{color.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Sidebar State Preference */}
-              <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                  Sidebar Default State
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {[
-                    { id: "expanded", label: "Expanded Sidebar", desc: "Always show icons and full labels" },
-                    { id: "collapsed", label: "Compact Sidebar", desc: "Compact icon navigation" },
-                  ].map((sidebar) => {
-                    const isSelected = (preferences.appearance?.sidebarPreference || "expanded") === sidebar.id;
-                    return (
-                      <button
-                        key={sidebar.id}
-                        type="button"
-                        onClick={() =>
-                          handleSavePreferences({
-                            appearance: { ...preferences.appearance, sidebarPreference: sidebar.id as any },
-                          })
-                        }
-                        className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
-                          isSelected
-                            ? "border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/40"
-                            : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                        }`}
-                      >
-                        <div>
-                          <p className="text-xs font-bold text-slate-900 dark:text-white">{sidebar.label}</p>
-                          <p className="text-[11px] text-slate-400 mt-0.5">{sidebar.desc}</p>
-                        </div>
-                        {isSelected && <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
+                        <span
+                          className={`text-[11px] leading-tight ${
+                            isSelected
+                              ? "font-extrabold text-emerald-700 dark:text-emerald-400"
+                              : "font-bold text-slate-800 dark:text-slate-200"
+                          }`}
+                        >
+                          {color.name}
+                        </span>
                       </button>
                     );
                   })}
@@ -1122,107 +1145,256 @@ export default function StudentSettingsPage() {
           )}
 
           {/* ========================================== */}
-          {/* TAB 4: DATE & TIME */}
+          {/* TAB 4: DATE & TIME (NO OVERLAPS) */}
           {/* ========================================== */}
           {activeTab === "dateTime" && (
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xs space-y-8 animate-in fade-in duration-200">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xs space-y-6 animate-in fade-in duration-200">
               <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Date & Time Format</h2>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Date & Time Preferences</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Configure your preferred timezone and formatting for exam schedules, class materials, and notifications.
+                  Configure your preferred timezone and display formatting for lectures, assignments, and exam schedules.
                 </p>
               </div>
 
-              {/* Timezone Selector */}
-              <div className="space-y-2 relative" ref={timezoneRef}>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Student Timezone (World Standard)
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setTimezoneDropdownOpen(!timezoneDropdownOpen)}
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-left flex items-center justify-between transition-all hover:border-emerald-500 focus:outline-hidden cursor-pointer"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
-                      {preferences.dateTime?.timezone || "Asia/Colombo (GMT+05:30)"}
-                    </span>
-                  </div>
-                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-                </button>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Searchable Timezone Dropdown */}
+                <div className="relative" ref={timezoneRef}>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                    Student Timezone
+                  </label>
 
-                {timezoneDropdownOpen && (
-                  <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-3 space-y-2 max-h-72 flex flex-col">
-                    {/* Search Input */}
-                    <div className="relative">
-                      <input
-                        type="text"
-                        value={timezoneSearch}
-                        onChange={(e) => setTimezoneSearch(e.target.value)}
-                        placeholder="Search country, city, or timezone..."
-                        className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:border-emerald-600"
-                        autoFocus
+                  {/* Trigger Button */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTimezoneDropdownOpen(!timezoneDropdownOpen);
+                      setDateDropdownOpen(false);
+                    }}
+                    className={`w-full px-4 py-3 rounded-2xl border bg-white dark:bg-slate-800 text-left flex items-center justify-between transition-all duration-200 cursor-pointer shadow-2xs ${
+                      timezoneDropdownOpen
+                        ? "border-emerald-600 ring-2 ring-emerald-600/20 shadow-sm"
+                        : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0 pr-2">
+                      <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <Globe className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                          {preferences.dateTime?.timezone || "Asia/Colombo (GMT+05:30)"}
+                        </p>
+                        <p className="text-[11px] text-slate-400 truncate">
+                          {GLOBAL_TIMEZONES.find((t) => t.value === preferences.dateTime?.timezone)?.label || "Student Local Time"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                        {GLOBAL_TIMEZONES.find((t) => t.value === preferences.dateTime?.timezone)?.offset || "GMT+05:30"}
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
+                          timezoneDropdownOpen ? "rotate-180 text-emerald-600" : ""
+                        }`}
                       />
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    </div>
+                  </button>
+
+                  {/* Popover Dropdown Menu */}
+                  {timezoneDropdownOpen && (
+                    <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[380px]">
+                      {/* Search Input & Filter Pills Bar (Sticky Header) */}
+                      <div className="p-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 sticky top-0 z-10 space-y-2.5 shrink-0">
+                        <div className="relative">
+                          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="text"
+                            value={timezoneSearch}
+                            onChange={(e) => setTimezoneSearch(e.target.value)}
+                            placeholder="Search city, country, or GMT offset (+5:30, London, Colombo...)"
+                            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-medium focus:outline-hidden focus:border-emerald-600"
+                            autoFocus
+                          />
+                        </div>
+
+                        {/* Quick Region Pills */}
+                        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[10px] font-bold scrollbar-none">
+                          {["All", "Asia", "Europe", "Middle East", "Americas", "Africa", "Pacific", "UTC"].map((reg) => (
+                            <button
+                              key={reg}
+                              type="button"
+                              onClick={() => setTimezoneRegionFilter(reg)}
+                              className={`px-2.5 py-1 rounded-lg transition-all shrink-0 cursor-pointer ${
+                                timezoneRegionFilter === reg
+                                  ? "bg-emerald-600 text-white shadow-xs"
+                                  : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700"
+                              }`}
+                            >
+                              {reg}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Options List */}
+                      <div className="overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 p-1.5 flex-1">
+                        {(() => {
+                          const query = timezoneSearch.toLowerCase().trim();
+                          const filtered = GLOBAL_TIMEZONES.filter((tz) => {
+                            const matchesRegion =
+                              timezoneRegionFilter === "All" || tz.region === timezoneRegionFilter;
+                            const matchesSearch =
+                              !query ||
+                              tz.value.toLowerCase().includes(query) ||
+                              tz.label.toLowerCase().includes(query) ||
+                              tz.offset.toLowerCase().includes(query);
+                            return matchesRegion && matchesSearch;
+                          });
+
+                          if (filtered.length === 0) {
+                            return (
+                              <div className="p-6 text-center text-slate-400 text-xs">
+                                <Globe className="w-6 h-6 mx-auto mb-1.5 opacity-40" />
+                                <p className="font-semibold">No timezones matched</p>
+                                <p className="text-[11px] mt-0.5">Try searching with city name or GMT offset</p>
+                              </div>
+                            );
+                          }
+
+                          return filtered.map((tz) => {
+                            const isSelected = (preferences.dateTime?.timezone || "Asia/Colombo (GMT+05:30)") === tz.value;
+                            return (
+                              <button
+                                key={tz.value}
+                                type="button"
+                                onClick={() => {
+                                  handleSavePreferences({
+                                    dateTime: { ...preferences.dateTime, timezone: tz.value },
+                                  });
+                                  setTimezoneDropdownOpen(false);
+                                }}
+                                className={`w-full px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                                  isSelected
+                                    ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 font-bold"
+                                    : "hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300"
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <p className="text-xs font-bold truncate">{tz.value}</p>
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0">
+                                      {tz.region}
+                                    </span>
+                                  </div>
+                                  <p className="text-[11px] text-slate-400 truncate mt-0.5">{tz.label}</p>
+                                </div>
+
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                                    {tz.offset}
+                                  </span>
+                                  {isSelected && <Check className="w-4 h-4 text-emerald-600" />}
+                                </div>
+                              </button>
+                            );
+                          });
+                        })()}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Custom Date Format Dropdown */}
+                <div className="relative" ref={dateRef}>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                    Date Display Format
+                  </label>
+
+                  {/* Trigger Button */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDateDropdownOpen(!dateDropdownOpen);
+                      setTimezoneDropdownOpen(false);
+                    }}
+                    className={`w-full px-4 py-3 rounded-2xl border bg-white dark:bg-slate-800 text-left flex items-center justify-between transition-all duration-200 cursor-pointer shadow-2xs ${
+                      dateDropdownOpen
+                        ? "border-emerald-600 ring-2 ring-emerald-600/20 shadow-sm"
+                        : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0 pr-2">
+                      <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <Calendar className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                          {preferences.dateTime?.dateFormat || "DD/MM/YYYY"}
+                        </p>
+                        <p className="text-[11px] text-slate-400 truncate">
+                          Preview: {DATE_FORMATS.find((f) => f.value === preferences.dateTime?.dateFormat)?.example || "10/09/2026"}
+                        </p>
+                      </div>
                     </div>
 
-                    {/* Region Filter Pills */}
-                    <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                      {["All", "Asia", "Middle East", "Europe", "Americas", "Pacific"].map((reg) => (
-                        <button
-                          key={reg}
-                          type="button"
-                          onClick={() => setTimezoneRegionFilter(reg)}
-                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap cursor-pointer ${
-                            timezoneRegionFilter === reg
-                              ? "bg-emerald-600 text-white"
-                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200"
-                          }`}
-                        >
-                          {reg}
-                        </button>
-                      ))}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                        {DATE_FORMATS.find((f) => f.value === preferences.dateTime?.dateFormat)?.desc.split(" ")[0] || "Standard"}
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
+                          dateDropdownOpen ? "rotate-180 text-emerald-600" : ""
+                        }`}
+                      />
                     </div>
+                  </button>
 
-                    {/* Timezone Options List */}
-                    <div className="overflow-y-auto flex-1 space-y-1 pr-1">
-                      {GLOBAL_TIMEZONES.filter((tz) => {
-                        const matchesSearch = tz.label.toLowerCase().includes(timezoneSearch.toLowerCase()) || tz.value.toLowerCase().includes(timezoneSearch.toLowerCase());
-                        const matchesRegion = timezoneRegionFilter === "All" || tz.region === timezoneRegionFilter;
-                        return matchesSearch && matchesRegion;
-                      }).map((tz) => {
-                        const isSelected = (preferences.dateTime?.timezone || "Asia/Colombo (GMT+05:30)") === tz.value;
+                  {/* Popover Dropdown Menu */}
+                  {dateDropdownOpen && (
+                    <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 divide-y divide-slate-100 dark:divide-slate-800/60 p-1.5 max-h-[340px] overflow-y-auto">
+                      {DATE_FORMATS.map((fmt) => {
+                        const isSelected = (preferences.dateTime?.dateFormat || "DD/MM/YYYY") === fmt.value;
                         return (
                           <button
-                            key={tz.value}
+                            key={fmt.value}
                             type="button"
                             onClick={() => {
                               handleSavePreferences({
-                                dateTime: { ...preferences.dateTime, timezone: tz.value },
+                                dateTime: { ...preferences.dateTime, dateFormat: fmt.value },
                               });
-                              setTimezoneDropdownOpen(false);
+                              setDateDropdownOpen(false);
                             }}
-                            className={`w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between cursor-pointer transition-colors ${
+                            className={`w-full px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                               isSelected
-                                ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 font-bold"
-                                : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 font-bold"
+                                : "hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300"
                             }`}
                           >
-                            <span className="truncate">{tz.label}</span>
-                            <span className="text-[10px] font-mono text-slate-400 ml-2 shrink-0">{tz.offset}</span>
+                            <div>
+                              <p className="text-xs font-bold">{fmt.label}</p>
+                              <p className="text-[11px] text-slate-400 mt-0.5">{fmt.desc}</p>
+                            </div>
+
+                            <div className="flex items-center gap-2.5 shrink-0">
+                              <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
+                                {fmt.example}
+                              </span>
+                              {isSelected && <Check className="w-4 h-4 text-emerald-600" />}
+                            </div>
                           </button>
                         );
                       })}
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
 
-              {/* Time Format */}
-              <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                  Time Format
+              {/* Time Format (12-Hour vs 24-Hour) */}
+              <div className="space-y-3 pt-6 border-t border-slate-100 dark:border-slate-800">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Time Format Preference
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {[
@@ -1241,69 +1413,24 @@ export default function StudentSettingsPage() {
                         }
                         className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
                           isSelected
-                            ? "border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/40"
-                            : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                            ? "border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/40 ring-2 ring-emerald-600/20"
+                            : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:bg-slate-50 dark:hover:bg-slate-800"
                         }`}
                       >
-                        <div>
-                          <p className="text-xs font-bold text-slate-900 dark:text-white">{fmt.label}</p>
-                          <p className="text-[11px] text-slate-400 mt-0.5">{fmt.example}</p>
+                        <div className="flex items-center gap-3">
+                          <div className={`p-2 rounded-xl ${isSelected ? "bg-emerald-600 text-white" : "bg-slate-100 dark:bg-slate-700 text-slate-500"}`}>
+                            <Clock className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <p className="text-xs font-bold text-slate-900 dark:text-white">{fmt.label}</p>
+                            <p className="text-[11px] text-slate-400 mt-0.5">{fmt.example}</p>
+                          </div>
                         </div>
                         {isSelected && <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
                       </button>
                     );
                   })}
                 </div>
-              </div>
-
-              {/* Date Format Selector */}
-              <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800 relative" ref={dateRef}>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                  Date Display Format
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setDateDropdownOpen(!dateDropdownOpen)}
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-left flex items-center justify-between transition-all hover:border-emerald-500 focus:outline-hidden cursor-pointer"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
-                      {preferences.dateTime?.dateFormat || "DD/MM/YYYY"} (Preview: {formatDate(new Date(), preferences.dateTime?.dateFormat || "DD/MM/YYYY")})
-                    </span>
-                  </div>
-                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-                </button>
-
-                {dateDropdownOpen && (
-                  <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-2 space-y-1">
-                    {DATE_FORMATS.map((df) => {
-                      const isSelected = (preferences.dateTime?.dateFormat || "DD/MM/YYYY") === df.value;
-                      return (
-                        <button
-                          key={df.value}
-                          type="button"
-                          onClick={() => {
-                            handleSavePreferences({
-                              dateTime: { ...preferences.dateTime, dateFormat: df.value },
-                            });
-                            setDateDropdownOpen(false);
-                          }}
-                          className={`w-full px-3 py-2.5 rounded-xl text-left text-xs flex items-center justify-between cursor-pointer transition-colors ${
-                            isSelected
-                              ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 font-bold"
-                              : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
-                          }`}
-                        >
-                          <span className="font-mono">{df.value}</span>
-                          <span className="text-slate-400 text-[11px] font-sans">
-                            {formatDate(new Date(), df.value)}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             </div>
           )}
@@ -1611,76 +1738,6 @@ export default function StudentSettingsPage() {
                     />
                   </button>
                 </div>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================== */}
-          {/* TAB 7: PRIVACY & DATA */}
-          {/* ========================================== */}
-          {activeTab === "privacy" && (
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xs space-y-8 animate-in fade-in duration-200">
-              <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Privacy & Personal Data</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Manage profile visibility and export your personal learning records.
-                </p>
-              </div>
-
-              {/* Profile Visibility */}
-              <div className="space-y-3">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                  Profile Visibility
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {[
-                    { id: "course_members", label: "Visible to Batch Mates", desc: "Tutors and batch peers can view your candidate name" },
-                    { id: "private", label: "Private Profile", desc: "Only instructors and system administrators can view your profile" },
-                  ].map((vis) => {
-                    const isSelected = (preferences.privacy?.profileVisibility || "course_members") === vis.id;
-                    return (
-                      <button
-                        key={vis.id}
-                        type="button"
-                        onClick={() =>
-                          handleSavePreferences({
-                            privacy: { ...preferences.privacy, profileVisibility: vis.id as any },
-                          })
-                        }
-                        className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
-                          isSelected
-                            ? "border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/40"
-                            : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                        }`}
-                      >
-                        <div>
-                          <p className="text-xs font-bold text-slate-900 dark:text-white">{vis.label}</p>
-                          <p className="text-[11px] text-slate-400 mt-0.5">{vis.desc}</p>
-                        </div>
-                        {isSelected && <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Download My Data Section */}
-              <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h3 className="text-xs font-bold text-slate-900 dark:text-white">Download My Learning Data</h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Download a secure JSON copy of your personal learning history, exam scores, and enrollment records.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleExportData}
-                  disabled={exportingData}
-                  className="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer shrink-0 disabled:opacity-60"
-                >
-                  {exportingData ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                  <span>{exportingData ? "Preparing Export..." : "Download My Data"}</span>
-                </button>
               </div>
             </div>
           )}
