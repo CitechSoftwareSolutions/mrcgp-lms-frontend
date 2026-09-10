@@ -1,5 +1,20 @@
 import { API_BASE, getPracticeQuestions } from "@/lib/api";
 import { getLocalQuizzes } from "@/lib/quizzes/api";
+import { authStorage } from "@/lib/auth-api";
+
+function getAuthHeaders(): HeadersInit {
+  const token = authStorage.getAccessToken();
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
+function resolveStudentId(studentId?: number): number {
+  if (studentId && !isNaN(studentId) && studentId > 0) return studentId;
+  const user = authStorage.getUser();
+  return user?.student?.studentId || user?.userId || 1;
+}
 
 export type StudentQuizItem = {
   quiz_id: number;
@@ -176,10 +191,13 @@ export function computeQuizStatus(startAt: string, endAt: string, rawStatus?: st
   return "SCHEDULED";
 }
 
-export async function getStudentQuizzesApi(studentId = 1): Promise<StudentQuizItem[]> {
+export async function getStudentQuizzesApi(studentId?: number): Promise<StudentQuizItem[]> {
+  const sid = resolveStudentId(studentId);
   let apiQuizzes: StudentQuizItem[] = [];
   try {
-    const res = await fetch(`${API_BASE}/students/${studentId}/quizzes`);
+    const res = await fetch(`${API_BASE}/students/${sid}/quizzes`, {
+      headers: getAuthHeaders(),
+    });
     if (res.ok) {
       const contentType = res.headers.get("content-type") || "";
       if (contentType.includes("application/json")) {
@@ -222,10 +240,12 @@ export async function getStudentQuizzesApi(studentId = 1): Promise<StudentQuizIt
   return Array.from(map.values());
 }
 
-export async function startQuizAttemptApi(quizId: number, studentId = 1): Promise<QuizAttemptData> {
+export async function startQuizAttemptApi(quizId: number, studentId?: number): Promise<QuizAttemptData> {
+  const sid = resolveStudentId(studentId);
   try {
-    const res = await fetch(`${API_BASE}/students/${studentId}/quizzes/${quizId}/start`, {
+    const res = await fetch(`${API_BASE}/students/${sid}/quizzes/${quizId}/start`, {
       method: "POST",
+      headers: getAuthHeaders(),
     });
     if (res.ok) {
       const contentType = res.headers.get("content-type") || "";
@@ -241,7 +261,7 @@ export async function startQuizAttemptApi(quizId: number, studentId = 1): Promis
   // Dynamic fallback loading from Question Bank if API attempt failed or returned sparse data
   let questions: QuizQuestion[] = [];
   try {
-    const practiceData = await getPracticeQuestions({ studentId: 1, courseId: 1, limit: 100 });
+    const practiceData = await getPracticeQuestions({ studentId: sid, courseId: 1, limit: 100 });
     const bank = practiceData?.questions || [];
     if (bank.length > 0) {
       questions = bank.map((q, idx) => ({
@@ -276,9 +296,12 @@ export async function startQuizAttemptApi(quizId: number, studentId = 1): Promis
   };
 }
 
-export async function getQuizAttemptApi(quizId: number, studentId = 1): Promise<QuizAttemptData> {
+export async function getQuizAttemptApi(quizId: number, studentId?: number): Promise<QuizAttemptData> {
+  const sid = resolveStudentId(studentId);
   try {
-    const res = await fetch(`${API_BASE}/students/${studentId}/quizzes/${quizId}/attempt`);
+    const res = await fetch(`${API_BASE}/students/${sid}/quizzes/${quizId}/attempt`, {
+      headers: getAuthHeaders(),
+    });
     if (res.ok) {
       const contentType = res.headers.get("content-type") || "";
       if (contentType.includes("application/json")) {
@@ -290,14 +313,15 @@ export async function getQuizAttemptApi(quizId: number, studentId = 1): Promise<
     console.warn("getQuizAttemptApi fallback:", err);
   }
 
-  return startQuizAttemptApi(quizId, studentId);
+  return startQuizAttemptApi(quizId, sid);
 }
 
 export async function saveQuizAnswerApi(
   quizId: number,
   payload: { question_id: number; selected_option_id?: number | null; answer_text?: string | null },
-  studentId = 1
+  studentId?: number
 ): Promise<void> {
+  const sid = resolveStudentId(studentId);
   // Store locally for result calculation
   if (typeof window !== "undefined") {
     try {
@@ -311,9 +335,9 @@ export async function saveQuizAnswerApi(
   }
 
   try {
-    await fetch(`${API_BASE}/students/${studentId}/quizzes/${quizId}/answer`, {
+    await fetch(`${API_BASE}/students/${sid}/quizzes/${quizId}/answer`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: getAuthHeaders(),
       body: JSON.stringify(payload),
     });
   } catch {
@@ -321,10 +345,12 @@ export async function saveQuizAnswerApi(
   }
 }
 
-export async function submitQuizApi(quizId: number, studentId = 1): Promise<any> {
+export async function submitQuizApi(quizId: number, studentId?: number): Promise<any> {
+  const sid = resolveStudentId(studentId);
   try {
-    const res = await fetch(`${API_BASE}/students/${studentId}/quizzes/${quizId}/submit`, {
+    const res = await fetch(`${API_BASE}/students/${sid}/quizzes/${quizId}/submit`, {
       method: "POST",
+      headers: getAuthHeaders(),
     });
     if (res.ok) {
       const contentType = res.headers.get("content-type") || "";
@@ -346,9 +372,12 @@ export async function submitQuizApi(quizId: number, studentId = 1): Promise<any>
   };
 }
 
-export async function getQuizResultsApi(quizId: number, studentId = 1): Promise<QuizResultsData> {
+export async function getQuizResultsApi(quizId: number, studentId?: number): Promise<QuizResultsData> {
+  const sid = resolveStudentId(studentId);
   try {
-    const res = await fetch(`${API_BASE}/students/${studentId}/quizzes/${quizId}/results`);
+    const res = await fetch(`${API_BASE}/students/${sid}/quizzes/${quizId}/results`, {
+      headers: getAuthHeaders(),
+    });
     if (res.ok) {
       const contentType = res.headers.get("content-type") || "";
       if (contentType.includes("application/json")) {
@@ -372,7 +401,7 @@ export async function getQuizResultsApi(quizId: number, studentId = 1): Promise<
   }
 
   try {
-    const practiceData = await getPracticeQuestions({ studentId: 1, courseId: 1, limit: 100 });
+    const practiceData = await getPracticeQuestions({ studentId: sid, courseId: 1, limit: 100 });
     const bank = practiceData?.questions || [];
     if (bank.length > 0) {
       questions = bank.map((q) => {
@@ -402,6 +431,7 @@ export async function getQuizResultsApi(quizId: number, studentId = 1): Promise<
   } catch {
     // Fallback
   }
+
 
   if (questions.length === 0) {
     questions = FALLBACK_CLINICAL_QUESTIONS.map((q) => {

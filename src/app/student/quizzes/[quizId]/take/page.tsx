@@ -9,6 +9,7 @@ import {
   QuizAttemptData,
   QuizQuestion,
 } from "@/lib/studentQuizzes/api";
+import { authStorage } from "@/lib/auth-api";
 import {
   Clock,
   Flag,
@@ -46,7 +47,9 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
   // Fetch Attempt
   useEffect(() => {
     setLoading(true);
-    getQuizAttemptApi(quizId, 1)
+    const user = authStorage.getUser();
+    const studentId = user?.student?.studentId || user?.userId || 1;
+    getQuizAttemptApi(quizId, studentId)
       .then((data) => {
         setAttempt(data);
         // Hydrate saved answers
@@ -113,8 +116,10 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
   // Option select handler
   const handleSelectOption = (qId: number, optionId: number) => {
     setSelectedAnswers((prev) => ({ ...prev, [qId]: optionId }));
+    const user = authStorage.getUser();
+    const studentId = user?.student?.studentId || user?.userId || 1;
     // Auto-save to backend
-    saveQuizAnswerApi(quizId, { question_id: qId, selected_option_id: optionId }, 1);
+    saveQuizAnswerApi(quizId, { question_id: qId, selected_option_id: optionId }, studentId);
   };
 
   // Toggle mark for review
@@ -126,7 +131,9 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
   const handleSubmitQuiz = async () => {
     setSubmitting(true);
     try {
-      await submitQuizApi(quizId, 1);
+      const user = authStorage.getUser();
+      const studentId = user?.student?.studentId || user?.userId || 1;
+      await submitQuizApi(quizId, studentId);
       router.push(`/student/quizzes/${quizId}/results`);
     } catch (err: any) {
       alert(err.message || "Failed to submit quiz");
