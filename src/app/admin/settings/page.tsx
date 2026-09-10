@@ -915,19 +915,6 @@ export default function AdminSettingsPage() {
                     <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Active Now</span>
                   </div>
                 </div>
-
-                {/* 2FA Status Banner */}
-                <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 flex items-center gap-4">
-                  <Shield className="w-6 h-6 text-blue-600 dark:text-blue-400 shrink-0" />
-                  <div>
-                    <p className="text-xs font-bold text-blue-900 dark:text-blue-200">
-                      Two-Factor Authentication (2FA)
-                    </p>
-                    <p className="text-[11px] text-blue-700 dark:text-blue-300 mt-0.5">
-                      {sessionInfo?.twoFactorStatus.message || "2FA enhances your administrator account protection."}
-                    </p>
-                  </div>
-                </div>
               </div>
             </div>
           )}

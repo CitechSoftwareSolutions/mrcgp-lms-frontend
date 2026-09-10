@@ -80,7 +80,7 @@ export interface SessionInfo {
     isCurrent: boolean;
     location: string;
   }>;
-  twoFactorStatus: {
+  twoFactorStatus?: {
     enabled: boolean;
     method: string;
     recommended: boolean;
