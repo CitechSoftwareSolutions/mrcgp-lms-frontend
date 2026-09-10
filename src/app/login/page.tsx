@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login, isAuthenticated, role, isLoading: authLoading } = useAuth();
+  const { login } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -15,17 +15,6 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-
-  // Auto-redirect if already logged in
-  useEffect(() => {
-    if (!authLoading && isAuthenticated && role) {
-      if (role === "ADMIN") {
-        router.push("/admin/dashboard");
-      } else {
-        router.push("/student/dashboard");
-      }
-    }
-  }, [isAuthenticated, role, authLoading, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

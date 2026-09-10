@@ -16,6 +16,8 @@ import {
   Menu,
   X,
   Cross,
+  User,
+  ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -33,7 +35,16 @@ const ADMIN_NAV_ITEMS = [
 export const AdminSidebar: React.FC = () => {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+
+  const getInitials = (name?: string) => {
+    if (!name) return "AD";
+    const parts = name.trim().split(" ");
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  };
 
   return (
     <>
@@ -42,7 +53,7 @@ export const AdminSidebar: React.FC = () => {
         <button
           type="button"
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white shadow-md"
+          className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white shadow-md cursor-pointer"
           aria-label="Toggle Admin Sidebar"
         >
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -95,7 +106,7 @@ export const AdminSidebar: React.FC = () => {
                   onClick={() => setMobileOpen(false)}
                   className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     isActive
-                      ? "bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 border border-slate-200 dark:border-slate-700 shadow-xs"
+                      ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60 shadow-xs"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60"
                   }`}
                 >
@@ -107,20 +118,48 @@ export const AdminSidebar: React.FC = () => {
           </nav>
         </div>
 
-        {/* Footer info & Logout */}
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        {/* Footer: Admin Profile Card & Logout */}
+        <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+          {/* Admin Profile Quick Glance */}
+          <Link
+            href="/admin/settings"
+            onClick={() => setMobileOpen(false)}
+            className="group flex items-center gap-3 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer"
+          >
+            <div className="relative w-9 h-9 shrink-0 rounded-xl overflow-hidden bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+              {user?.profileImage ? (
+                <img
+                  src={user.profileImage}
+                  alt={user.fullName || "Admin"}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span>{getInitials(user?.fullName)}</span>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-slate-900 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                {user?.fullName || "Administrator"}
+              </p>
+              <div className="flex items-center gap-1 mt-0.5">
+                <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Admin Active
+                </span>
+              </div>
+            </div>
+            <Settings className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors" />
+          </Link>
+
+          {/* Logout Button */}
           <button
             type="button"
             onClick={() => logout()}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-[#006c49] dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-all text-left cursor-pointer"
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all text-left cursor-pointer"
           >
-            <LogOut className="w-4 h-4 text-[#006c49] dark:text-emerald-400" />
+            <LogOut className="w-4 h-4 text-rose-500 dark:text-rose-400" />
             <span>Sign Out</span>
           </button>
-          <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs text-slate-500 dark:text-slate-400">
-            <p className="font-bold text-slate-900 dark:text-white">MRCGP LMS Platform</p>
-            <p className="mt-0.5 text-[11px]">Admin Control Suite</p>
-          </div>
         </div>
       </aside>
     </>
