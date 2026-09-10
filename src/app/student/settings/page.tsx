@@ -340,6 +340,7 @@ export default function StudentSettingsPage() {
       localStorage.setItem("mrcgp_accent_color", accentId);
       window.dispatchEvent(new Event("mrcgp_accent_updated"));
     } catch (e) {}
+    document.documentElement.setAttribute("data-accent", accentId);
   };
 
   // Save profile info

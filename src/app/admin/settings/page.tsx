@@ -365,6 +365,7 @@ export default function AdminSettingsPage() {
     if (typeof window === "undefined") return;
     try {
       localStorage.setItem("mrcgp_accent_color", accent);
+      window.dispatchEvent(new Event("mrcgp_accent_updated"));
     } catch (e) {}
     document.documentElement.setAttribute("data-accent", accent);
   };

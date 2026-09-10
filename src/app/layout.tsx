@@ -41,8 +41,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `
               (function() {
                 try {
-                  var accent = localStorage.getItem('mrcgp_accent_color') || 'emerald';
-                  document.documentElement.setAttribute('data-accent', accent);
+                  function updateAccent() {
+                    var acc = localStorage.getItem('mrcgp_accent_color') || 'emerald';
+                    document.documentElement.setAttribute('data-accent', acc);
+                  }
+                  updateAccent();
+                  window.addEventListener('mrcgp_accent_updated', updateAccent);
+                  window.addEventListener('storage', updateAccent);
                   
                   function updateTheme() {
                     var theme = localStorage.getItem('mrcgp_theme_mode') || 'light';
