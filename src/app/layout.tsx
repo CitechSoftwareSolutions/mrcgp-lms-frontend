@@ -42,10 +42,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 try {
                   var accent = localStorage.getItem('mrcgp_accent_color') || 'emerald';
                   document.documentElement.setAttribute('data-accent', accent);
-                  var sidebar = localStorage.getItem('mrcgp_sidebar_pref') || 'expanded';
-                  document.documentElement.setAttribute('data-sidebar', sidebar);
-                  var density = localStorage.getItem('mrcgp_density_pref') || 'comfortable';
-                  document.documentElement.setAttribute('data-density', density);
                   var theme = localStorage.getItem('mrcgp_theme_mode') || 'light';
                   if (theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                     document.documentElement.classList.add('dark');

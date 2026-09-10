@@ -186,8 +186,6 @@ export default function AdminSettingsPage() {
           setPreferences(prefsData.value);
           applyThemeMode(prefsData.value.appearance?.theme || "light");
           applyAccentColor(prefsData.value.appearance?.accentColor || "emerald");
-          applySidebarState(prefsData.value.appearance?.sidebarPreference || "expanded");
-          applyDensityState(prefsData.value.appearance?.interfaceDensity || "comfortable");
         }
         if (sysData.status === "fulfilled") {
           setSystemSettings(sysData.value);
@@ -236,24 +234,6 @@ export default function AdminSettingsPage() {
       localStorage.setItem("mrcgp_accent_color", accent);
     } catch (e) {}
     document.documentElement.setAttribute("data-accent", accent);
-  };
-
-  // Sidebar state application helper
-  const applySidebarState = (sidebar: "expanded" | "collapsed") => {
-    if (typeof window === "undefined") return;
-    try {
-      localStorage.setItem("mrcgp_sidebar_pref", sidebar);
-    } catch (e) {}
-    document.documentElement.setAttribute("data-sidebar", sidebar);
-  };
-
-  // Interface density application helper
-  const applyDensityState = (density: "comfortable" | "compact") => {
-    if (typeof window === "undefined") return;
-    try {
-      localStorage.setItem("mrcgp_density_pref", density);
-    } catch (e) {}
-    document.documentElement.setAttribute("data-density", density);
   };
 
   // Profile Save
@@ -420,12 +400,6 @@ export default function AdminSettingsPage() {
     if (updated.appearance?.accentColor) {
       applyAccentColor(updated.appearance.accentColor);
     }
-    if (updated.appearance?.sidebarPreference) {
-      applySidebarState(updated.appearance.sidebarPreference);
-    }
-    if (updated.appearance?.interfaceDensity) {
-      applyDensityState(updated.appearance.interfaceDensity);
-    }
 
     try {
       setSavingPreferences(true);
@@ -433,8 +407,6 @@ export default function AdminSettingsPage() {
       setPreferences(res);
       if (res.appearance?.theme) applyThemeMode(res.appearance.theme);
       if (res.appearance?.accentColor) applyAccentColor(res.appearance.accentColor);
-      if (res.appearance?.sidebarPreference) applySidebarState(res.appearance.sidebarPreference);
-      if (res.appearance?.interfaceDensity) applyDensityState(res.appearance.interfaceDensity);
       showToast("Preferences saved successfully!");
     } catch (err: any) {
       showToast(err.message || "Failed to save preferences", "error");
@@ -1073,51 +1045,6 @@ export default function AdminSettingsPage() {
                       </button>
                     );
                   })}
-                </div>
-              </div>
-
-              {/* Sidebar & Density Options */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6 border-t border-slate-100 dark:border-slate-800">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                    Sidebar Default State
-                  </label>
-                  <select
-                    value={preferences.appearance.sidebarPreference}
-                    onChange={(e) =>
-                      handleSavePreferences({
-                        appearance: {
-                          ...preferences.appearance,
-                          sidebarPreference: e.target.value as any,
-                        },
-                      })
-                    }
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:outline-hidden"
-                  >
-                    <option value="expanded">Always Expanded (Standard)</option>
-                    <option value="collapsed">Compact Floating</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                    Interface Density
-                  </label>
-                  <select
-                    value={preferences.appearance.interfaceDensity}
-                    onChange={(e) =>
-                      handleSavePreferences({
-                        appearance: {
-                          ...preferences.appearance,
-                          interfaceDensity: e.target.value as any,
-                        },
-                      })
-                    }
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:outline-hidden"
-                  >
-                    <option value="comfortable">Comfortable Spacing</option>
-                    <option value="compact">Compact Data-Dense</option>
-                  </select>
                 </div>
               </div>
             </div>
