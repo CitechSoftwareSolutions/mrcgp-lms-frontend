@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import React, { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { login, isAuthenticated, role, isLoading: authLoading } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -19,9 +20,9 @@ export default function LoginPage() {
   useEffect(() => {
     if (!authLoading && isAuthenticated && role) {
       if (role === "ADMIN") {
-        router.push("/admin/courses");
+        router.push("/admin/dashboard");
       } else {
-        router.push("/student/learn");
+        router.push("/student/dashboard");
       }
     }
   }, [isAuthenticated, role, authLoading, router]);
@@ -236,6 +237,17 @@ export default function LoginPage() {
           Sign in to view your records and study modules
         </p>
 
+        {/* Session Expired Notice */}
+        {searchParams.get("reason") === "session_expired" && !errorMessage && (
+          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2">
+            <svg className="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 14 16 14" />
+            </svg>
+            <span>Your session has expired due to 15 minutes of inactivity. Please sign in again.</span>
+          </div>
+        )}
+
         {/* Global Error Banner */}
         {errorMessage && (
           <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
@@ -363,5 +375,13 @@ export default function LoginPage() {
         </form>
       </main>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }
