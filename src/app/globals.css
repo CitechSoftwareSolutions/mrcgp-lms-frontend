@@ -189,3 +189,216 @@ body {
   color: var(--foreground);
   font-family: 'Inter', sans-serif;
 }
+
+/* -------------------------------------------------------------
+   ACCENT PALETTES (Emerald, Sapphire, Violet, Amber, Rose, Cyan)
+   ------------------------------------------------------------- */
+:root, [data-accent="emerald"] {
+  --primary: #006c49;
+  --primary-container: #10b981;
+  --primary-hover: #005237;
+  --primary-rgb: 0, 108, 73;
+  --primary-soft-bg: #ecfdf5;
+  --primary-soft-border: #a7f3d0;
+  --primary-soft-text: #047857;
+}
+
+[data-accent="sapphire"] {
+  --primary: #0284c7;
+  --primary-container: #38bdf8;
+  --primary-hover: #0369a1;
+  --primary-rgb: 2, 132, 199;
+  --primary-soft-bg: #f0f9ff;
+  --primary-soft-border: #bae6fd;
+  --primary-soft-text: #0369a1;
+}
+
+[data-accent="violet"] {
+  --primary: #7c3aed;
+  --primary-container: #a78bfa;
+  --primary-hover: #6d28d9;
+  --primary-rgb: 124, 58, 237;
+  --primary-soft-bg: #f5f3ff;
+  --primary-soft-border: #ddd6fe;
+  --primary-soft-text: #6d28d9;
+}
+
+[data-accent="amber"] {
+  --primary: #d97706;
+  --primary-container: #fbbf24;
+  --primary-hover: #b45309;
+  --primary-rgb: 217, 119, 6;
+  --primary-soft-bg: #fffbeb;
+  --primary-soft-border: #fde68a;
+  --primary-soft-text: #b45309;
+}
+
+[data-accent="rose"] {
+  --primary: #e11d48;
+  --primary-container: #fb7185;
+  --primary-hover: #be123c;
+  --primary-rgb: 225, 29, 72;
+  --primary-soft-bg: #fff1f2;
+  --primary-soft-border: #fecdd3;
+  --primary-soft-text: #be123c;
+}
+
+[data-accent="cyan"] {
+  --primary: #0891b2;
+  --primary-container: #22d3ee;
+  --primary-hover: #0e7490;
+  --primary-rgb: 8, 145, 178;
+  --primary-soft-bg: #ecfeff;
+  --primary-soft-border: #a5f3fc;
+  --primary-soft-text: #0e7490;
+}
+
+/* Dark mode accent overrides */
+.dark[data-accent="emerald"], .dark [data-accent="emerald"] {
+  --primary-soft-bg: rgba(6, 78, 59, 0.4);
+  --primary-soft-border: rgba(6, 95, 70, 0.6);
+  --primary-soft-text: #34d399;
+}
+.dark[data-accent="sapphire"], .dark [data-accent="sapphire"] {
+  --primary-soft-bg: rgba(12, 74, 110, 0.4);
+  --primary-soft-border: rgba(3, 105, 161, 0.6);
+  --primary-soft-text: #38bdf8;
+}
+.dark[data-accent="violet"], .dark [data-accent="violet"] {
+  --primary-soft-bg: rgba(76, 29, 149, 0.4);
+  --primary-soft-border: rgba(91, 33, 182, 0.6);
+  --primary-soft-text: #a78bfa;
+}
+.dark[data-accent="amber"], .dark [data-accent="amber"] {
+  --primary-soft-bg: rgba(120, 53, 15, 0.4);
+  --primary-soft-border: rgba(146, 64, 14, 0.6);
+  --primary-soft-text: #fbbf24;
+}
+.dark[data-accent="rose"], .dark [data-accent="rose"] {
+  --primary-soft-bg: rgba(136, 19, 55, 0.4);
+  --primary-soft-border: rgba(159, 18, 57, 0.6);
+  --primary-soft-text: #fb7185;
+}
+.dark[data-accent="cyan"], .dark [data-accent="cyan"] {
+  --primary-soft-bg: rgba(22, 78, 99, 0.4);
+  --primary-soft-border: rgba(21, 94, 117, 0.6);
+  --primary-soft-text: #22d3ee;
+}
+
+/* Dynamic Accent Overrides for all primary components */
+[data-accent] .bg-emerald-600,
+[data-accent].bg-emerald-600,
+[data-accent] .bg-emerald-500,
+[data-accent].bg-emerald-500 {
+  background-color: var(--primary) !important;
+}
+
+[data-accent] .hover\:bg-emerald-700:hover,
+[data-accent].hover\:bg-emerald-700:hover,
+[data-accent] .hover\:bg-emerald-600:hover,
+[data-accent].hover\:bg-emerald-600:hover {
+  background-color: var(--primary-hover) !important;
+}
+
+[data-accent] .hover\:bg-emerald-50:hover,
+[data-accent].hover\:bg-emerald-50:hover {
+  background-color: var(--primary-soft-bg) !important;
+}
+
+[data-accent] .hover\:text-emerald-600:hover,
+[data-accent] .group:hover .group-hover\:text-emerald-600,
+[data-accent] .group:hover .group-hover\:text-emerald-400 {
+  color: var(--primary) !important;
+}
+
+[data-accent] .text-emerald-600,
+[data-accent].text-emerald-600,
+[data-accent] .text-emerald-500,
+[data-accent].text-emerald-500 {
+  color: var(--primary) !important;
+}
+
+[data-accent] .text-emerald-700,
+[data-accent].text-emerald-700,
+[data-accent] .text-emerald-800 {
+  color: var(--primary-soft-text) !important;
+}
+
+[data-accent] .text-emerald-400,
+[data-accent].text-emerald-400,
+[data-accent] .dark\:text-emerald-400,
+[data-accent] .dark\:text-emerald-300 {
+  color: var(--primary-container) !important;
+}
+
+[data-accent] .border-emerald-600,
+[data-accent].border-emerald-600,
+[data-accent] .border-emerald-500,
+[data-accent].border-emerald-500 {
+  border-color: var(--primary) !important;
+}
+
+[data-accent] .border-emerald-200,
+[data-accent].border-emerald-200,
+[data-accent] .border-emerald-100,
+[data-accent] .border-emerald-300,
+[data-accent] .border-emerald-200\/60,
+[data-accent].border-emerald-200\/60 {
+  border-color: var(--primary-soft-border) !important;
+}
+
+[data-accent] .bg-emerald-50,
+[data-accent].bg-emerald-50,
+[data-accent] .bg-emerald-100,
+[data-accent] .bg-emerald-50\/50,
+[data-accent].bg-emerald-50\/50,
+[data-accent] .bg-emerald-50\/40,
+[data-accent] .bg-emerald-50\/80 {
+  background-color: var(--primary-soft-bg) !important;
+}
+
+[data-accent] .dark\:bg-emerald-950,
+[data-accent] .dark\:bg-emerald-950\/50,
+[data-accent] .dark\:bg-emerald-950\/60,
+[data-accent] .dark\:bg-emerald-950\/30,
+[data-accent] .dark\:bg-emerald-950\/40,
+[data-accent] .dark\:bg-emerald-900\/20,
+[data-accent] .dark\:bg-emerald-900\/30,
+[data-accent].dark\:bg-emerald-950\/50 {
+  background-color: var(--primary-soft-bg) !important;
+}
+
+[data-accent] .dark\:border-emerald-800,
+[data-accent] .dark\:border-emerald-800\/60,
+[data-accent] .dark\:border-emerald-800\/80,
+[data-accent] .dark\:border-emerald-900\/60,
+[data-accent].dark\:border-emerald-800\/60 {
+  border-color: var(--primary-soft-border) !important;
+}
+
+[data-accent] .shadow-emerald-600\/20,
+[data-accent].shadow-emerald-600\/20,
+[data-accent] .shadow-emerald-600\/30,
+[data-accent] .shadow-emerald-500\/20 {
+  box-shadow: 0 4px 14px 0 rgba(var(--primary-rgb), 0.25) !important;
+}
+
+[data-accent] .ring-emerald-600\/20,
+[data-accent] .ring-emerald-600\/30,
+[data-accent] .ring-emerald-500\/20,
+[data-accent] .ring-emerald-500\/30,
+[data-accent].ring-emerald-600\/20 {
+  --tw-ring-color: rgba(var(--primary-rgb), 0.3) !important;
+}
+
+[data-accent] .focus\:border-emerald-600:focus,
+[data-accent].focus\:border-emerald-600:focus,
+[data-accent] .focus\:border-emerald-500:focus {
+  border-color: var(--primary) !important;
+}
+
+[data-accent] .accent-emerald-600 {
+  accent-color: var(--primary) !important;
+}
+
+

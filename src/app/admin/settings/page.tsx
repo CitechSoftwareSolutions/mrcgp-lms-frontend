@@ -184,7 +184,8 @@ export default function AdminSettingsPage() {
         }
         if (prefsData.status === "fulfilled") {
           setPreferences(prefsData.value);
-          applyThemeMode(prefsData.value.appearance.theme);
+          applyThemeMode(prefsData.value.appearance?.theme || "light");
+          applyAccentColor(prefsData.value.appearance?.accentColor || "emerald");
         }
         if (sysData.status === "fulfilled") {
           setSystemSettings(sysData.value);
@@ -204,6 +205,9 @@ export default function AdminSettingsPage() {
   // Theme application helper
   const applyThemeMode = (theme: "light" | "dark" | "system") => {
     if (typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mrcgp_theme_mode", theme);
+    } catch (e) {}
     const root = document.documentElement;
     if (theme === "dark") {
       root.classList.add("dark");
@@ -221,6 +225,15 @@ export default function AdminSettingsPage() {
         root.classList.add("light");
       }
     }
+  };
+
+  // Accent color application helper
+  const applyAccentColor = (accent: string) => {
+    if (typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mrcgp_accent_color", accent);
+    } catch (e) {}
+    document.documentElement.setAttribute("data-accent", accent);
   };
 
   // Profile Save
@@ -367,13 +380,33 @@ export default function AdminSettingsPage() {
 
   // Appearance & Notification Preferences Save
   const handleSavePreferences = async (updated: Partial<UserPreferences>) => {
+    // Optimistically apply to DOM & local state for instant UI reaction
+    setPreferences((prev) => ({
+      ...prev,
+      ...updated,
+      appearance: {
+        ...prev.appearance,
+        ...(updated.appearance || {}),
+      },
+      notifications: {
+        ...prev.notifications,
+        ...(updated.notifications || {}),
+      },
+    }));
+
+    if (updated.appearance?.theme) {
+      applyThemeMode(updated.appearance.theme);
+    }
+    if (updated.appearance?.accentColor) {
+      applyAccentColor(updated.appearance.accentColor);
+    }
+
     try {
       setSavingPreferences(true);
       const res = await saveAdminPreferences(updated);
       setPreferences(res);
-      if (updated.appearance?.theme) {
-        applyThemeMode(updated.appearance.theme);
-      }
+      if (res.appearance?.theme) applyThemeMode(res.appearance.theme);
+      if (res.appearance?.accentColor) applyAccentColor(res.appearance.accentColor);
       showToast("Preferences saved successfully!");
     } catch (err: any) {
       showToast(err.message || "Failed to save preferences", "error");
@@ -965,9 +998,14 @@ export default function AdminSettingsPage() {
 
               {/* Accent Color Selection */}
               <div className="space-y-3 pt-6 border-t border-slate-100 dark:border-slate-800">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Primary Brand Accent Color
-                </label>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Primary Brand Accent Color
+                  </label>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Select a color palette to immediately re-theme all navigation bars, buttons, badges, and highlights across the entire portal.
+                  </p>
+                </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
                   {ACCENT_COLORS.map((color) => {
                     const isSelected = preferences.appearance.accentColor === color.id;
@@ -983,19 +1021,27 @@ export default function AdminSettingsPage() {
                             },
                           })
                         }
-                        className={`p-3 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center gap-2 ${
+                        className={`p-3.5 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center gap-2.5 ${
                           isSelected
-                            ? "border-slate-900 dark:border-white ring-2 ring-emerald-600/30 shadow-xs"
-                            : "border-slate-200 dark:border-slate-800 hover:border-slate-400"
+                            ? "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/40 ring-2 ring-emerald-600/30 shadow-xs scale-[1.02]"
+                            : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
                         }`}
                       >
                         <div
-                          className="w-7 h-7 rounded-full shadow-inner flex items-center justify-center text-white"
+                          className="w-8 h-8 rounded-full shadow-sm flex items-center justify-center text-white transition-transform duration-200"
                           style={{ backgroundColor: color.hex }}
                         >
-                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                          {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
                         </div>
-                        <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200">{color.name}</span>
+                        <span
+                          className={`text-[11px] leading-tight ${
+                            isSelected
+                              ? "font-extrabold text-emerald-700 dark:text-emerald-400"
+                              : "font-bold text-slate-800 dark:text-slate-200"
+                          }`}
+                        >
+                          {color.name}
+                        </span>
                       </button>
                     );
                   })}
