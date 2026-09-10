@@ -70,21 +70,21 @@ export const AdminSidebar: React.FC = () => {
 
       {/* Admin Sidebar Navigation */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+        className={`admin-sidebar fixed top-0 bottom-0 left-0 z-40 w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-all duration-300 ease-in-out lg:translate-x-0 ${
           mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}
       >
-        <div className="p-5 space-y-6">
+        <div className="p-4 space-y-6">
           {/* Admin Portal Branding */}
           <Link
             href="/admin/dashboard"
             className="flex items-center gap-3 px-2 pt-2"
             onClick={() => setMobileOpen(false)}
           >
-            <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-md shadow-emerald-600/20">
+            <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-md shadow-emerald-600/20 shrink-0">
               <Cross className="w-5 h-5 rotate-45" />
             </div>
-            <div>
+            <div className="sidebar-label">
               <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white block leading-snug">
                 MedLMS Admin
               </span>
@@ -103,6 +103,7 @@ export const AdminSidebar: React.FC = () => {
                 <Link
                   key={item.href}
                   href={item.href}
+                  title={item.label}
                   onClick={() => setMobileOpen(false)}
                   className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     isActive
@@ -110,8 +111,8 @@ export const AdminSidebar: React.FC = () => {
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60"
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? "text-emerald-600 dark:text-emerald-400" : ""}`} />
-                  <span>{item.label}</span>
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-emerald-600 dark:text-emerald-400" : ""}`} />
+                  <span className="sidebar-label">{item.label}</span>
                 </Link>
               );
             })}
@@ -119,14 +120,15 @@ export const AdminSidebar: React.FC = () => {
         </div>
 
         {/* Footer: Admin Profile Card & Logout */}
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+        <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
           {/* Admin Profile Quick Glance */}
           <Link
             href="/admin/settings"
+            title={user?.fullName || "Administrator"}
             onClick={() => setMobileOpen(false)}
-            className="group flex items-center gap-3 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer"
+            className="admin-profile-card group flex items-center gap-3 p-2 rounded-2xl bg-slate-50 dark:bg-slate-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer"
           >
-            <div className="relative w-9 h-9 shrink-0 rounded-xl overflow-hidden bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+            <div className="relative w-8 h-8 shrink-0 rounded-xl overflow-hidden bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
               {user?.profileImage ? (
                 <img
                   src={user.profileImage}
@@ -137,7 +139,7 @@ export const AdminSidebar: React.FC = () => {
                 <span>{getInitials(user?.fullName)}</span>
               )}
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="sidebar-label min-w-0 flex-1">
               <p className="text-xs font-bold text-slate-900 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                 {user?.fullName || "Administrator"}
               </p>
@@ -148,17 +150,18 @@ export const AdminSidebar: React.FC = () => {
                 </span>
               </div>
             </div>
-            <Settings className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors" />
+            <Settings className="sidebar-label w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors shrink-0" />
           </Link>
 
           {/* Logout Button */}
           <button
             type="button"
+            title="Sign Out"
             onClick={() => logout()}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all text-left cursor-pointer"
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all text-left cursor-pointer"
           >
-            <LogOut className="w-4 h-4 text-rose-500 dark:text-rose-400" />
-            <span>Sign Out</span>
+            <LogOut className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0" />
+            <span className="sidebar-label">Sign Out</span>
           </button>
         </div>
       </aside>

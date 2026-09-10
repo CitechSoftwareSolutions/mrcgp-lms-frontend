@@ -186,6 +186,8 @@ export default function AdminSettingsPage() {
           setPreferences(prefsData.value);
           applyThemeMode(prefsData.value.appearance?.theme || "light");
           applyAccentColor(prefsData.value.appearance?.accentColor || "emerald");
+          applySidebarState(prefsData.value.appearance?.sidebarPreference || "expanded");
+          applyDensityState(prefsData.value.appearance?.interfaceDensity || "comfortable");
         }
         if (sysData.status === "fulfilled") {
           setSystemSettings(sysData.value);
@@ -234,6 +236,24 @@ export default function AdminSettingsPage() {
       localStorage.setItem("mrcgp_accent_color", accent);
     } catch (e) {}
     document.documentElement.setAttribute("data-accent", accent);
+  };
+
+  // Sidebar state application helper
+  const applySidebarState = (sidebar: "expanded" | "collapsed") => {
+    if (typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mrcgp_sidebar_pref", sidebar);
+    } catch (e) {}
+    document.documentElement.setAttribute("data-sidebar", sidebar);
+  };
+
+  // Interface density application helper
+  const applyDensityState = (density: "comfortable" | "compact") => {
+    if (typeof window === "undefined") return;
+    try {
+      localStorage.setItem("mrcgp_density_pref", density);
+    } catch (e) {}
+    document.documentElement.setAttribute("data-density", density);
   };
 
   // Profile Save
@@ -400,6 +420,12 @@ export default function AdminSettingsPage() {
     if (updated.appearance?.accentColor) {
       applyAccentColor(updated.appearance.accentColor);
     }
+    if (updated.appearance?.sidebarPreference) {
+      applySidebarState(updated.appearance.sidebarPreference);
+    }
+    if (updated.appearance?.interfaceDensity) {
+      applyDensityState(updated.appearance.interfaceDensity);
+    }
 
     try {
       setSavingPreferences(true);
@@ -407,6 +433,8 @@ export default function AdminSettingsPage() {
       setPreferences(res);
       if (res.appearance?.theme) applyThemeMode(res.appearance.theme);
       if (res.appearance?.accentColor) applyAccentColor(res.appearance.accentColor);
+      if (res.appearance?.sidebarPreference) applySidebarState(res.appearance.sidebarPreference);
+      if (res.appearance?.interfaceDensity) applyDensityState(res.appearance.interfaceDensity);
       showToast("Preferences saved successfully!");
     } catch (err: any) {
       showToast(err.message || "Failed to save preferences", "error");
