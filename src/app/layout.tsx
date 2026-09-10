@@ -42,13 +42,29 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 try {
                   var accent = localStorage.getItem('mrcgp_accent_color') || 'emerald';
                   document.documentElement.setAttribute('data-accent', accent);
-                  var theme = localStorage.getItem('mrcgp_theme_mode') || 'light';
-                  if (theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                    document.documentElement.classList.add('dark');
-                    document.documentElement.classList.remove('light');
-                  } else {
-                    document.documentElement.classList.remove('dark');
-                    document.documentElement.classList.add('light');
+                  
+                  function updateTheme() {
+                    var theme = localStorage.getItem('mrcgp_theme_mode') || 'light';
+                    var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                    if (isDark) {
+                      document.documentElement.classList.add('dark');
+                      document.documentElement.classList.remove('light');
+                      document.documentElement.style.colorScheme = 'dark';
+                    } else {
+                      document.documentElement.classList.remove('dark');
+                      document.documentElement.classList.add('light');
+                      document.documentElement.style.colorScheme = 'light';
+                    }
+                  }
+                  updateTheme();
+
+                  var mq = window.matchMedia('(prefers-color-scheme: dark)');
+                  if (mq && mq.addEventListener) {
+                    mq.addEventListener('change', function() {
+                      if (localStorage.getItem('mrcgp_theme_mode') === 'system') {
+                        updateTheme();
+                      }
+                    });
                   }
                 } catch (e) {}
               })();
