@@ -31,6 +31,7 @@ import {
   StudentDashboardResponse,
 } from "@/lib/student-dashboard-api";
 import { useAuth } from "@/context/AuthContext";
+import { useSystemDateFormat } from "@/lib/date-utils";
 
 export default function StudentDashboardPage() {
   const router = useRouter();
@@ -109,26 +110,7 @@ export default function StudentDashboardPage() {
     }
   };
 
-  // Helper date formatters
-  const formatDate = (dateStr?: string | null) => {
-    if (!dateStr) return "N/A";
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return "N/A";
-    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  };
-
-  const formatDateTime = (dateStr?: string | null) => {
-    if (!dateStr) return "N/A";
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return "N/A";
-    return d.toLocaleString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-  };
+  const { formatDate, formatDateTime } = useSystemDateFormat();
 
   const formatCurrency = (amount: number) => {
     return `Rs. ${amount.toLocaleString()}`;

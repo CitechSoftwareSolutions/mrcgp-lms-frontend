@@ -15,6 +15,7 @@ import {
   CourseWithBatches,
   EnrollmentDetail,
 } from "@/lib/student-api";
+import { useSystemDateFormat } from "@/lib/date-utils";
 import { UISelect } from "@/components/common/UISelect";
 import { UIDatePicker } from "@/components/common/UIDatePicker";
 import {
@@ -87,6 +88,7 @@ export default function AdminEditStudentPage({
   const resolvedParams = use(params);
   const studentId = Number(resolvedParams.id);
   const router = useRouter();
+  const { formatDate } = useSystemDateFormat();
 
   const [student, setStudent] = useState<StudentRecord | null>(null);
   const [courses, setCourses] = useState<CourseWithBatches[]>([]);
@@ -675,9 +677,7 @@ export default function AdminEditStudentPage({
                     <div>
                       <span className="text-slate-400 block text-[11px] font-semibold">Start Schedule</span>
                       <span className="font-bold text-slate-800">
-                        {batch?.startDate
-                          ? new Date(batch.startDate).toLocaleDateString()
-                          : "Flexible"}
+                        {batch?.startDate ? formatDate(batch.startDate) : "Flexible"}
                       </span>
                     </div>
                     <div>
@@ -689,9 +689,7 @@ export default function AdminEditStudentPage({
                     <div>
                       <span className="text-slate-400 block text-[11px] font-semibold">Enrolled On</span>
                       <span className="font-bold text-slate-800">
-                        {enrollment.enrolledAt
-                          ? new Date(enrollment.enrolledAt).toLocaleDateString()
-                          : "N/A"}
+                        {formatDate(enrollment.enrolledAt)}
                       </span>
                     </div>
                   </div>

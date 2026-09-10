@@ -12,6 +12,7 @@ import {
   StudentRecord,
   StudentPagination,
 } from "@/lib/student-api";
+import { useSystemDateFormat } from "@/lib/date-utils";
 import { UISelect } from "@/components/common/UISelect";
 import { UIDatePicker } from "@/components/common/UIDatePicker";
 import {
@@ -36,6 +37,7 @@ import {
 } from "lucide-react";
 
 export default function AdminStudentsListPage() {
+  const { formatDate } = useSystemDateFormat();
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [pagination, setPagination] = useState<StudentPagination>({
     total: 0,
@@ -671,10 +673,7 @@ export default function AdminStudentsListPage() {
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-slate-400" />
                 <span>
-                  DOB:{" "}
-                  {selectedStudent.dob
-                    ? new Date(selectedStudent.dob).toLocaleDateString()
-                    : "Not provided"}
+                  DOB: {formatDate(selectedStudent.dob)}
                 </span>
               </div>
               <div className="flex items-start gap-2">

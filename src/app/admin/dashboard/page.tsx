@@ -39,6 +39,7 @@ import {
   Building2,
   UserCheck,
 } from "lucide-react";
+import { useSystemDateFormat } from "@/lib/date-utils";
 
 type TimeRangeFilter = "today" | "week" | "month" | "6months" | "year";
 
@@ -77,26 +78,7 @@ export default function AdminDashboardPage() {
     return `Rs. ${Number(val).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
   };
 
-  const formatDate = (dateStr: string | undefined | null) => {
-    if (!dateStr) return "N/A";
-    const d = new Date(dateStr);
-    return d.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
-
-  const formatDateTime = (dateStr: string | undefined | null) => {
-    if (!dateStr) return "N/A";
-    const d = new Date(dateStr);
-    return d.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const { formatDate, formatDateTime } = useSystemDateFormat();
 
   return (
     <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans space-y-8">

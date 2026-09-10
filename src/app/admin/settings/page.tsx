@@ -53,6 +53,7 @@ import {
   SystemSettings,
   SessionInfo,
 } from "@/lib/admin-settings-api";
+import { setStoredDateFormat, setStoredTimezone, formatDate } from "@/lib/date-utils";
 
 type SettingsTab =
   | "profile"
@@ -311,6 +312,12 @@ export default function AdminSettingsPage() {
         }
         if (sysData.status === "fulfilled") {
           setSystemSettings(sysData.value);
+          if (sysData.value.general?.dateFormat) {
+            setStoredDateFormat(sysData.value.general.dateFormat);
+          }
+          if (sysData.value.general?.timezone) {
+            setStoredTimezone(sysData.value.general.timezone);
+          }
           if (sysData.value.branding?.logoUrl) {
             try {
               localStorage.setItem("mrcgp_lms_logo", sysData.value.branding.logoUrl);
@@ -557,6 +564,12 @@ export default function AdminSettingsPage() {
       setSavingSystem(true);
       const res = await saveSystemSettings(systemSettings);
       setSystemSettings(res);
+      if (res.general?.dateFormat) {
+        setStoredDateFormat(res.general.dateFormat);
+      }
+      if (res.general?.timezone) {
+        setStoredTimezone(res.general.timezone);
+      }
       if (res.branding?.logoUrl) {
         try {
           localStorage.setItem("mrcgp_lms_logo", res.branding.logoUrl);
@@ -860,7 +873,7 @@ export default function AdminSettingsPage() {
                     <span>
                       Account Created:{" "}
                       <strong className="text-slate-900 dark:text-white">
-                        {profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString() : "Active"}
+                        {profile?.createdAt ? formatDate(profile.createdAt) : "Active"}
                       </strong>
                     </span>
                   </div>

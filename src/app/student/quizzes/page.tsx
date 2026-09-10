@@ -18,9 +18,11 @@ import {
   Info,
   Lock,
 } from "lucide-react";
+import { useSystemDateFormat } from "@/lib/date-utils";
 
 export default function StudentQuizzesPage() {
   const router = useRouter();
+  const { formatDateTime } = useSystemDateFormat();
   const [quizzes, setQuizzes] = useState<StudentQuizItem[]>([]);
   const [activeTab, setActiveTab] = useState<"upcoming" | "ongoing" | "completed">("upcoming");
   const [loading, setLoading] = useState(true);
@@ -188,9 +190,7 @@ export default function StudentQuizzesPage() {
                   <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
                     <div className="flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                      {startDateObj
-                        ? startDateObj.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
-                        : "TBD"}
+                      {startDateObj ? formatDateTime(startDateObj) : "TBD"}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-slate-400" />

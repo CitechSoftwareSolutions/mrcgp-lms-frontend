@@ -15,9 +15,11 @@ import {
 } from '@/lib/recordings-api';
 import SearchBar from '@/components/common/SearchBar';
 import CustomSelect from '@/components/common/CustomSelect';
+import { useSystemDateFormat } from '@/lib/date-utils';
 
 export default function RecordingsDashboardPage() {
   const router = useRouter();
+  const { formatDate } = useSystemDateFormat();
 
   // State
   const [recordings, setRecordings] = useState<RecordingItem[]>([]);
@@ -314,13 +316,7 @@ export default function RecordingsDashboardPage() {
                 ) : (
                   recordings.map((rec) => {
                     const isMenuActive = activeMenuId === rec.material_id;
-                    const formattedDate = rec.uploaded_at
-                      ? new Date(rec.uploaded_at).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                        })
-                      : 'Oct 12, 2023';
+                    const formattedDate = formatDate(rec.uploaded_at);
 
                     return (
                       <tr
