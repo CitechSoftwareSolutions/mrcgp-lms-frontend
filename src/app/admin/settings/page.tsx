@@ -30,6 +30,9 @@ import {
   Sun,
   Moon,
   Monitor,
+  ChevronDown,
+  Search,
+  Clock,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -67,6 +70,105 @@ const ACCENT_COLORS = [
   { id: "violet", name: "Vivid Violet", hex: "#7c3aed", bgClass: "bg-violet-600" },
   { id: "amber", name: "Warm Amber", hex: "#d97706", bgClass: "bg-amber-600" },
   { id: "black", name: "Midnight Black", hex: "#0f172a", bgClass: "bg-slate-900" },
+];
+
+const GLOBAL_TIMEZONES = [
+  // UTC / GMT
+  { value: "UTC (GMT+00:00)", label: "UTC / GMT (Coordinated Universal Time)", offset: "GMT+00:00", region: "UTC" },
+  { value: "Europe/London (GMT+00:00)", label: "Europe/London (United Kingdom, GMT/BST)", offset: "GMT+00:00", region: "Europe" },
+  { value: "Europe/Dublin (GMT+00:00)", label: "Europe/Dublin (Ireland, IST)", offset: "GMT+00:00", region: "Europe" },
+  { value: "Europe/Lisbon (GMT+00:00)", label: "Europe/Lisbon (Portugal, WET)", offset: "GMT+00:00", region: "Europe" },
+
+  // Europe
+  { value: "Europe/Paris (GMT+01:00)", label: "Europe/Paris (France, CET)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Berlin (GMT+01:00)", label: "Europe/Berlin (Germany, CET)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Rome (GMT+01:00)", label: "Europe/Rome (Italy, CET)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Madrid (GMT+01:00)", label: "Europe/Madrid (Spain, CET)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Amsterdam (GMT+01:00)", label: "Europe/Amsterdam (Netherlands)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Brussels (GMT+01:00)", label: "Europe/Brussels (Belgium)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Zurich (GMT+01:00)", label: "Europe/Zurich (Switzerland)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Vienna (GMT+01:00)", label: "Europe/Vienna (Austria)", offset: "GMT+01:00", region: "Europe" },
+  { value: "Europe/Athens (GMT+02:00)", label: "Europe/Athens (Greece, EET)", offset: "GMT+02:00", region: "Europe" },
+  { value: "Europe/Helsinki (GMT+02:00)", label: "Europe/Helsinki (Finland, EET)", offset: "GMT+02:00", region: "Europe" },
+  { value: "Europe/Bucharest (GMT+02:00)", label: "Europe/Bucharest (Romania)", offset: "GMT+02:00", region: "Europe" },
+  { value: "Europe/Moscow (GMT+03:00)", label: "Europe/Moscow (Russia, MSK)", offset: "GMT+03:00", region: "Europe" },
+  { value: "Europe/Istanbul (GMT+03:00)", label: "Europe/Istanbul (Turkey, TRT)", offset: "GMT+03:00", region: "Europe" },
+
+  // South Asia
+  { value: "Asia/Colombo (GMT+05:30)", label: "Asia/Colombo (Sri Lanka Standard Time, SLST)", offset: "GMT+05:30", region: "Asia" },
+  { value: "Asia/Kolkata (GMT+05:30)", label: "Asia/Kolkata (India Standard Time, IST)", offset: "GMT+05:30", region: "Asia" },
+  { value: "Asia/Karachi (GMT+05:00)", label: "Asia/Karachi (Pakistan Standard Time, PKT)", offset: "GMT+05:00", region: "Asia" },
+  { value: "Asia/Dhaka (GMT+06:00)", label: "Asia/Dhaka (Bangladesh Standard Time, BST)", offset: "GMT+06:00", region: "Asia" },
+  { value: "Asia/Kathmandu (GMT+05:45)", label: "Asia/Kathmandu (Nepal Time, NPT)", offset: "GMT+05:45", region: "Asia" },
+  { value: "Asia/Thimphu (GMT+06:00)", label: "Asia/Thimphu (Bhutan Time)", offset: "GMT+06:00", region: "Asia" },
+  { value: "Indian/Maldives (GMT+05:00)", label: "Indian/Maldives (Maldives Time, MVT)", offset: "GMT+05:00", region: "Asia" },
+
+  // Middle East
+  { value: "Asia/Dubai (GMT+04:00)", label: "Asia/Dubai (United Arab Emirates, GST)", offset: "GMT+04:00", region: "Middle East" },
+  { value: "Asia/Riyadh (GMT+03:00)", label: "Asia/Riyadh (Saudi Arabia, AST)", offset: "GMT+03:00", region: "Middle East" },
+  { value: "Asia/Qatar (GMT+03:00)", label: "Asia/Qatar (Qatar, AST)", offset: "GMT+03:00", region: "Middle East" },
+  { value: "Asia/Kuwait (GMT+03:00)", label: "Asia/Kuwait (Kuwait, AST)", offset: "GMT+03:00", region: "Middle East" },
+  { value: "Asia/Muscat (GMT+04:00)", label: "Asia/Muscat (Oman, GST)", offset: "GMT+04:00", region: "Middle East" },
+  { value: "Asia/Bahrain (GMT+03:00)", label: "Asia/Bahrain (Bahrain, AST)", offset: "GMT+03:00", region: "Middle East" },
+  { value: "Asia/Tehran (GMT+03:30)", label: "Asia/Tehran (Iran, IRST)", offset: "GMT+03:30", region: "Middle East" },
+  { value: "Asia/Jerusalem (GMT+02:00)", label: "Asia/Jerusalem (Israel, IST)", offset: "GMT+02:00", region: "Middle East" },
+  { value: "Asia/Beirut (GMT+02:00)", label: "Asia/Beirut (Lebanon, EET)", offset: "GMT+02:00", region: "Middle East" },
+  { value: "Asia/Amman (GMT+03:00)", label: "Asia/Amman (Jordan, EEST)", offset: "GMT+03:00", region: "Middle East" },
+
+  // East & Southeast Asia
+  { value: "Asia/Singapore (GMT+08:00)", label: "Asia/Singapore (Singapore Time, SGT)", offset: "GMT+08:00", region: "Asia" },
+  { value: "Asia/Kuala_Lumpur (GMT+08:00)", label: "Asia/Kuala_Lumpur (Malaysia Time, MYT)", offset: "GMT+08:00", region: "Asia" },
+  { value: "Asia/Hong_Kong (GMT+08:00)", label: "Asia/Hong_Kong (Hong Kong, HKT)", offset: "GMT+08:00", region: "Asia" },
+  { value: "Asia/Tokyo (GMT+09:00)", label: "Asia/Tokyo (Japan Standard Time, JST)", offset: "GMT+09:00", region: "Asia" },
+  { value: "Asia/Seoul (GMT+09:00)", label: "Asia/Seoul (Korea Standard Time, KST)", offset: "GMT+09:00", region: "Asia" },
+  { value: "Asia/Shanghai (GMT+08:00)", label: "Asia/Shanghai (China Standard Time, CST)", offset: "GMT+08:00", region: "Asia" },
+  { value: "Asia/Taipei (GMT+08:00)", label: "Asia/Taipei (Taiwan, CST)", offset: "GMT+08:00", region: "Asia" },
+  { value: "Asia/Bangkok (GMT+07:00)", label: "Asia/Bangkok (Thailand, ICT)", offset: "GMT+07:00", region: "Asia" },
+  { value: "Asia/Jakarta (GMT+07:00)", label: "Asia/Jakarta (Western Indonesia, WIB)", offset: "GMT+07:00", region: "Asia" },
+  { value: "Asia/Manila (GMT+08:00)", label: "Asia/Manila (Philippines, PHT)", offset: "GMT+08:00", region: "Asia" },
+  { value: "Asia/Ho_Chi_Minh (GMT+07:00)", label: "Asia/Ho_Chi_Minh (Vietnam, ICT)", offset: "GMT+07:00", region: "Asia" },
+
+  // Australia & Pacific
+  { value: "Australia/Sydney (GMT+10:00)", label: "Australia/Sydney (Eastern Time, AEST/AEDT)", offset: "GMT+10:00", region: "Pacific" },
+  { value: "Australia/Melbourne (GMT+10:00)", label: "Australia/Melbourne (Victoria, AEST/AEDT)", offset: "GMT+10:00", region: "Pacific" },
+  { value: "Australia/Brisbane (GMT+10:00)", label: "Australia/Brisbane (Queensland, AEST)", offset: "GMT+10:00", region: "Pacific" },
+  { value: "Australia/Adelaide (GMT+09:30)", label: "Australia/Adelaide (South Australia, ACST)", offset: "GMT+09:30", region: "Pacific" },
+  { value: "Australia/Perth (GMT+08:00)", label: "Australia/Perth (Western Australia, AWST)", offset: "GMT+08:00", region: "Pacific" },
+  { value: "Pacific/Auckland (GMT+12:00)", label: "Pacific/Auckland (New Zealand, NZST/NZDT)", offset: "GMT+12:00", region: "Pacific" },
+  { value: "Pacific/Fiji (GMT+12:00)", label: "Pacific/Fiji (Fiji Time, FJT)", offset: "GMT+12:00", region: "Pacific" },
+  { value: "Pacific/Honolulu (GMT-10:00)", label: "Pacific/Honolulu (Hawaii Time, HST)", offset: "GMT-10:00", region: "Pacific" },
+
+  // Americas
+  { value: "America/New_York (GMT-05:00)", label: "America/New_York (US Eastern Time, EST/EDT)", offset: "GMT-05:00", region: "Americas" },
+  { value: "America/Chicago (GMT-06:00)", label: "America/Chicago (US Central Time, CST/CDT)", offset: "GMT-06:00", region: "Americas" },
+  { value: "America/Denver (GMT-07:00)", label: "America/Denver (US Mountain Time, MST/MDT)", offset: "GMT-07:00", region: "Americas" },
+  { value: "America/Los_Angeles (GMT-08:00)", label: "America/Los_Angeles (US Pacific Time, PST/PDT)", offset: "GMT-08:00", region: "Americas" },
+  { value: "America/Anchorage (GMT-09:00)", label: "America/Anchorage (Alaska Time, AKST)", offset: "GMT-09:00", region: "Americas" },
+  { value: "America/Toronto (GMT-05:00)", label: "America/Toronto (Canada Eastern, EST)", offset: "GMT-05:00", region: "Americas" },
+  { value: "America/Vancouver (GMT-08:00)", label: "America/Vancouver (Canada Pacific, PST)", offset: "GMT-08:00", region: "Americas" },
+  { value: "America/Sao_Paulo (GMT-03:00)", label: "America/Sao_Paulo (Brazil, BRT)", offset: "GMT-03:00", region: "Americas" },
+  { value: "America/Buenos_Aires (GMT-03:00)", label: "America/Buenos_Aires (Argentina, ART)", offset: "GMT-03:00", region: "Americas" },
+  { value: "America/Mexico_City (GMT-06:00)", label: "America/Mexico_City (Mexico, CST)", offset: "GMT-06:00", region: "Americas" },
+  { value: "America/Bogota (GMT-05:00)", label: "America/Bogota (Colombia, COT)", offset: "GMT-05:00", region: "Americas" },
+  { value: "America/Lima (GMT-05:00)", label: "America/Lima (Peru, PET)", offset: "GMT-05:00", region: "Americas" },
+
+  // Africa
+  { value: "Africa/Cairo (GMT+02:00)", label: "Africa/Cairo (Egypt, EET)", offset: "GMT+02:00", region: "Africa" },
+  { value: "Africa/Johannesburg (GMT+02:00)", label: "Africa/Johannesburg (South Africa, SAST)", offset: "GMT+02:00", region: "Africa" },
+  { value: "Africa/Nairobi (GMT+03:00)", label: "Africa/Nairobi (Kenya / East Africa, EAT)", offset: "GMT+03:00", region: "Africa" },
+  { value: "Africa/Lagos (GMT+01:00)", label: "Africa/Lagos (Nigeria / West Africa, WAT)", offset: "GMT+01:00", region: "Africa" },
+  { value: "Africa/Accra (GMT+00:00)", label: "Africa/Accra (Ghana, GMT)", offset: "GMT+00:00", region: "Africa" },
+  { value: "Africa/Casablanca (GMT+01:00)", label: "Africa/Casablanca (Morocco, WET)", offset: "GMT+01:00", region: "Africa" },
+];
+
+const DATE_FORMATS = [
+  { value: "DD/MM/YYYY", label: "DD/MM/YYYY", example: "10/09/2026", desc: "UK & International Standard" },
+  { value: "MM/DD/YYYY", label: "MM/DD/YYYY", example: "09/10/2026", desc: "US Standard Format" },
+  { value: "YYYY-MM-DD", label: "YYYY-MM-DD", example: "2026-09-10", desc: "ISO 8601 International" },
+  { value: "D MMMM YYYY", label: "D MMMM YYYY", example: "10 September 2026", desc: "Long Expanded Date" },
+  { value: "MMM D, YYYY", label: "MMM D, YYYY", example: "Sep 10, 2026", desc: "Medium Abbreviated Date" },
+  { value: "DD.MM.YYYY", label: "DD.MM.YYYY", example: "10.09.2026", desc: "European Dot Notation" },
+  { value: "YYYY/MM/DD", label: "YYYY/MM/DD", example: "2026/09/10", desc: "East Asian Format" },
 ];
 
 export default function AdminSettingsPage() {
@@ -154,6 +256,28 @@ export default function AdminSettingsPage() {
   const [savingSystem, setSavingSystem] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
+
+  // Timezone & Date Dropdown State
+  const [timezoneDropdownOpen, setTimezoneDropdownOpen] = useState(false);
+  const [timezoneSearch, setTimezoneSearch] = useState("");
+  const [timezoneRegionFilter, setTimezoneRegionFilter] = useState("All");
+  const [dateDropdownOpen, setDateDropdownOpen] = useState(false);
+  const timezoneRef = useRef<HTMLDivElement>(null);
+  const dateRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdowns on click outside
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (timezoneRef.current && !timezoneRef.current.contains(e.target as Node)) {
+        setTimezoneDropdownOpen(false);
+      }
+      if (dateRef.current && !dateRef.current.contains(e.target as Node)) {
+        setDateDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   // Notifications / Toast
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
@@ -1240,52 +1364,242 @@ export default function AdminSettingsPage() {
                 </p>
               </div>
 
-              <form onSubmit={handleSaveSystemSettings} className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
+              <form onSubmit={handleSaveSystemSettings} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Custom Searchable Timezone Dropdown */}
+                  <div className="relative" ref={timezoneRef}>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
                       System Timezone
                     </label>
-                    <select
-                      value={systemSettings.general.timezone}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          general: { ...systemSettings.general, timezone: e.target.value },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:outline-hidden"
+
+                    {/* Trigger Button */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTimezoneDropdownOpen(!timezoneDropdownOpen);
+                        setDateDropdownOpen(false);
+                      }}
+                      className={`w-full px-4 py-3 rounded-2xl border bg-white dark:bg-slate-800 text-left flex items-center justify-between transition-all duration-200 cursor-pointer shadow-2xs ${
+                        timezoneDropdownOpen
+                          ? "border-emerald-600 ring-2 ring-emerald-600/20 shadow-sm"
+                          : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600"
+                      }`}
                     >
-                      <option value="Asia/Colombo (GMT+05:30)">Asia/Colombo (GMT+05:30)</option>
-                      <option value="Asia/Kolkata (GMT+05:30)">Asia/Kolkata (GMT+05:30)</option>
-                      <option value="Europe/London (GMT+00:00)">Europe/London (GMT+00:00)</option>
-                      <option value="Asia/Dubai (GMT+04:00)">Asia/Dubai (GMT+04:00)</option>
-                      <option value="Asia/Singapore (GMT+08:00)">Asia/Singapore (GMT+08:00)</option>
-                    </select>
+                      <div className="flex items-center gap-3 min-w-0 pr-2">
+                        <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <Globe className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                            {systemSettings.general.timezone || "Select Timezone"}
+                          </p>
+                          <p className="text-[11px] text-slate-400 truncate">
+                            {GLOBAL_TIMEZONES.find((t) => t.value === systemSettings.general.timezone)?.label || "Institutional Local Time"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                          {GLOBAL_TIMEZONES.find((t) => t.value === systemSettings.general.timezone)?.offset || "GMT"}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
+                            timezoneDropdownOpen ? "rotate-180 text-emerald-600" : ""
+                          }`}
+                        />
+                      </div>
+                    </button>
+
+                    {/* Popover Dropdown Menu */}
+                    {timezoneDropdownOpen && (
+                      <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[380px]">
+                        {/* Search Input Bar */}
+                        <div className="p-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 sticky top-0 z-10 space-y-2.5">
+                          <div className="relative">
+                            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              value={timezoneSearch}
+                              onChange={(e) => setTimezoneSearch(e.target.value)}
+                              placeholder="Search city, country, or GMT offset (+5:30, London, Colombo...)"
+                              className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-medium focus:outline-hidden focus:border-emerald-600"
+                              autoFocus
+                            />
+                          </div>
+
+                          {/* Quick Region Pills */}
+                          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[10px] font-bold scrollbar-none">
+                            {["All", "Asia", "Europe", "Middle East", "Americas", "Africa", "Pacific", "UTC"].map((reg) => (
+                              <button
+                                key={reg}
+                                type="button"
+                                onClick={() => setTimezoneRegionFilter(reg)}
+                                className={`px-2.5 py-1 rounded-lg transition-all shrink-0 cursor-pointer ${
+                                  timezoneRegionFilter === reg
+                                    ? "bg-emerald-600 text-white shadow-xs"
+                                    : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700"
+                                }`}
+                              >
+                                {reg}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Options List */}
+                        <div className="overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 p-1.5 flex-1">
+                          {(() => {
+                            const query = timezoneSearch.toLowerCase().trim();
+                            const filtered = GLOBAL_TIMEZONES.filter((tz) => {
+                              const matchesRegion =
+                                timezoneRegionFilter === "All" || tz.region === timezoneRegionFilter;
+                              const matchesSearch =
+                                !query ||
+                                tz.value.toLowerCase().includes(query) ||
+                                tz.label.toLowerCase().includes(query) ||
+                                tz.offset.toLowerCase().includes(query);
+                              return matchesRegion && matchesSearch;
+                            });
+
+                            if (filtered.length === 0) {
+                              return (
+                                <div className="p-6 text-center text-slate-400 text-xs">
+                                  <Globe className="w-6 h-6 mx-auto mb-1.5 opacity-40" />
+                                  <p className="font-semibold">No timezones matched</p>
+                                  <p className="text-[11px] mt-0.5">Try searching with city name or GMT offset</p>
+                                </div>
+                              );
+                            }
+
+                            return filtered.map((tz) => {
+                              const isSelected = systemSettings.general.timezone === tz.value;
+                              return (
+                                <button
+                                  key={tz.value}
+                                  type="button"
+                                  onClick={() => {
+                                    setSystemSettings({
+                                      ...systemSettings,
+                                      general: { ...systemSettings.general, timezone: tz.value },
+                                    });
+                                    setTimezoneDropdownOpen(false);
+                                  }}
+                                  className={`w-full px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                                    isSelected
+                                      ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 font-bold"
+                                      : "hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300"
+                                  }`}
+                                >
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <p className="text-xs font-bold truncate">{tz.value}</p>
+                                      <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0">
+                                        {tz.region}
+                                      </span>
+                                    </div>
+                                    <p className="text-[11px] text-slate-400 truncate mt-0.5">{tz.label}</p>
+                                  </div>
+
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                                      {tz.offset}
+                                    </span>
+                                    {isSelected && <Check className="w-4 h-4 text-emerald-600" />}
+                                  </div>
+                                </button>
+                              );
+                            });
+                          })()}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  <div>
+                  {/* Custom Date Format Dropdown */}
+                  <div className="relative" ref={dateRef}>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Date Format
+                      Date Display Format
                     </label>
-                    <select
-                      value={systemSettings.general.dateFormat}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          general: { ...systemSettings.general, dateFormat: e.target.value },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:outline-hidden"
+
+                    {/* Trigger Button */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDateDropdownOpen(!dateDropdownOpen);
+                        setTimezoneDropdownOpen(false);
+                      }}
+                      className={`w-full px-4 py-3 rounded-2xl border bg-white dark:bg-slate-800 text-left flex items-center justify-between transition-all duration-200 cursor-pointer shadow-2xs ${
+                        dateDropdownOpen
+                          ? "border-emerald-600 ring-2 ring-emerald-600/20 shadow-sm"
+                          : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600"
+                      }`}
                     >
-                      <option value="DD/MM/YYYY">DD/MM/YYYY (e.g. 10/09/2026)</option>
-                      <option value="MM/DD/YYYY">MM/DD/YYYY (e.g. 09/10/2026)</option>
-                      <option value="YYYY-MM-DD">YYYY-MM-DD (ISO standard)</option>
-                    </select>
+                      <div className="flex items-center gap-3 min-w-0 pr-2">
+                        <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 shrink-0">
+                          <Calendar className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                            {systemSettings.general.dateFormat || "DD/MM/YYYY"}
+                          </p>
+                          <p className="text-[11px] text-slate-400 truncate">
+                            Preview: {DATE_FORMATS.find((f) => f.value === systemSettings.general.dateFormat)?.example || "10/09/2026"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                          {DATE_FORMATS.find((f) => f.value === systemSettings.general.dateFormat)?.desc.split(" ")[0] || "Standard"}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
+                            dateDropdownOpen ? "rotate-180 text-emerald-600" : ""
+                          }`}
+                        />
+                      </div>
+                    </button>
+
+                    {/* Popover Dropdown Menu */}
+                    {dateDropdownOpen && (
+                      <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 divide-y divide-slate-100 dark:divide-slate-800/60 p-1.5 max-h-[340px] overflow-y-auto">
+                        {DATE_FORMATS.map((fmt) => {
+                          const isSelected = systemSettings.general.dateFormat === fmt.value;
+                          return (
+                            <button
+                              key={fmt.value}
+                              type="button"
+                              onClick={() => {
+                                setSystemSettings({
+                                  ...systemSettings,
+                                  general: { ...systemSettings.general, dateFormat: fmt.value },
+                                });
+                                setDateDropdownOpen(false);
+                              }}
+                              className={`w-full px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                                isSelected
+                                  ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 font-bold"
+                                  : "hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300"
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-slate-900 dark:text-white font-mono">{fmt.label}</p>
+                                <p className="text-[11px] text-slate-400 mt-0.5">
+                                  Preview: <span className="font-semibold text-slate-700 dark:text-slate-300">{fmt.example}</span> · {fmt.desc}
+                                </p>
+                              </div>
+
+                              {isSelected && <Check className="w-4 h-4 text-emerald-600 shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-4">
+                <div className="flex justify-end pt-2">
                   <button
                     type="submit"
                     disabled={savingSystem}
