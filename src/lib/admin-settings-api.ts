@@ -15,7 +15,7 @@ export interface AdminProfileData {
 export interface UserPreferences {
   appearance: {
     theme: "light" | "dark" | "system";
-    accentColor: "emerald" | "sapphire" | "violet" | "amber" | "rose" | "cyan";
+    accentColor: "emerald" | "sapphire" | "violet" | "amber" | "black" | "cyan";
     sidebarPreference: "expanded" | "collapsed";
     interfaceDensity: "comfortable" | "compact";
   };
