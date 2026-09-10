@@ -1,4 +1,5 @@
 import { API_BASE } from './api';
+import { authStorage } from './auth-api';
 
 export type StudentRecordingItem = {
   material_id: number;
@@ -21,6 +22,8 @@ export type StudentRecordingItem = {
 export type StudentRecordingsResponse = {
   student_name: string;
   student_code: string;
+  student_id?: string | number;
+  phone_number?: string;
   recordings: StudentRecordingItem[];
 };
 
@@ -41,6 +44,8 @@ export type SinglePlayerResponse = {
   watermark: {
     student_name: string;
     student_code: string;
+    student_id?: string | number;
+    phone_number?: string;
   };
   module_sidebar: {
     recordings: {
@@ -58,7 +63,12 @@ export type SinglePlayerResponse = {
 };
 
 async function safeJsonFetch(url: string, options?: RequestInit) {
-  const res = await fetch(url, options);
+  const headers = new Headers(options?.headers || {});
+  const token = authStorage.getAccessToken();
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  const res = await fetch(url, { ...options, headers });
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
     const text = await res.text();
@@ -184,6 +194,8 @@ export async function fetchStudentRecordingByIdApi(
       watermark: {
         student_name: 'Nethmi Perera',
         student_code: '2026-MED-042',
+        student_id: '2026-MED-042',
+        phone_number: '+44 7700 900077',
       },
       module_sidebar: {
         recordings: [
