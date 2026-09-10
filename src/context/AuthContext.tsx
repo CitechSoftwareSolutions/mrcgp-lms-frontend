@@ -50,9 +50,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         // Smart RBAC Redirection
         if (data.user.role === "ADMIN") {
-          router.push("/admin/courses");
+          router.push("/admin/dashboard");
         } else {
-          router.push("/student/learn");
+          router.push("/student/dashboard");
         }
 
         return data.user;

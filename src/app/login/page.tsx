@@ -20,9 +20,9 @@ function LoginForm() {
   useEffect(() => {
     if (!authLoading && isAuthenticated && role) {
       if (role === "ADMIN") {
-        router.push("/admin/courses");
+        router.push("/admin/dashboard");
       } else {
-        router.push("/student/learn");
+        router.push("/student/dashboard");
       }
     }
   }, [isAuthenticated, role, authLoading, router]);
