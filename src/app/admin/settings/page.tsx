@@ -51,6 +51,7 @@ import {
   SessionInfo,
 } from "@/lib/admin-settings-api";
 import { setStoredDateFormat, setStoredTimezone, formatDate } from "@/lib/date-utils";
+import { applyAdminTheme, applyAdminAccent } from "@/lib/theme-utils";
 
 type SettingsTab =
   | "profile"
@@ -333,41 +334,12 @@ export default function AdminSettingsPage() {
 
   // Theme application helper
   const applyThemeMode = (theme: "light" | "dark" | "system") => {
-    if (typeof window === "undefined") return;
-    try {
-      localStorage.setItem("mrcgp_theme_mode", theme);
-    } catch (e) {}
-    const root = document.documentElement;
-    if (theme === "dark") {
-      root.classList.add("dark");
-      root.classList.remove("light");
-      root.style.colorScheme = "dark";
-    } else if (theme === "light") {
-      root.classList.remove("dark");
-      root.classList.add("light");
-      root.style.colorScheme = "light";
-    } else {
-      const isSystemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      if (isSystemDark) {
-        root.classList.add("dark");
-        root.classList.remove("light");
-        root.style.colorScheme = "dark";
-      } else {
-        root.classList.remove("dark");
-        root.classList.add("light");
-        root.style.colorScheme = "light";
-      }
-    }
+    applyAdminTheme(theme);
   };
 
   // Accent color application helper
   const applyAccentColor = (accent: string) => {
-    if (typeof window === "undefined") return;
-    try {
-      localStorage.setItem("mrcgp_accent_color", accent);
-      window.dispatchEvent(new Event("mrcgp_accent_updated"));
-    } catch (e) {}
-    document.documentElement.setAttribute("data-accent", accent);
+    applyAdminAccent(accent);
   };
 
   // Profile Save

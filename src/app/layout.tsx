@@ -41,8 +41,34 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `
               (function() {
                 try {
+                  function getPath() {
+                    return window.location.pathname || '';
+                  }
+
+                  function getActiveAccent() {
+                    var path = getPath();
+                    if (path.indexOf('/admin') === 0) {
+                      return localStorage.getItem('mrcgp_admin_accent_color') || localStorage.getItem('mrcgp_accent_color') || 'emerald';
+                    }
+                    if (path.indexOf('/student') === 0) {
+                      return localStorage.getItem('mrcgp_student_accent_color') || 'emerald';
+                    }
+                    return localStorage.getItem('mrcgp_accent_color') || 'emerald';
+                  }
+
+                  function getActiveTheme() {
+                    var path = getPath();
+                    if (path.indexOf('/admin') === 0) {
+                      return localStorage.getItem('mrcgp_admin_theme_mode') || localStorage.getItem('mrcgp_theme_mode') || 'light';
+                    }
+                    if (path.indexOf('/student') === 0) {
+                      return localStorage.getItem('mrcgp_student_theme_mode') || 'light';
+                    }
+                    return localStorage.getItem('mrcgp_theme_mode') || 'light';
+                  }
+
                   function updateAccent() {
-                    var acc = localStorage.getItem('mrcgp_accent_color') || 'emerald';
+                    var acc = getActiveAccent();
                     document.documentElement.setAttribute('data-accent', acc);
                   }
                   updateAccent();
@@ -50,7 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   window.addEventListener('storage', updateAccent);
                   
                   function updateTheme() {
-                    var theme = localStorage.getItem('mrcgp_theme_mode') || 'light';
+                    var theme = getActiveTheme();
                     var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
                     if (isDark) {
                       document.documentElement.classList.add('dark');
@@ -63,11 +89,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     }
                   }
                   updateTheme();
+                  window.addEventListener('mrcgp_theme_updated', updateTheme);
 
                   var mq = window.matchMedia('(prefers-color-scheme: dark)');
                   if (mq && mq.addEventListener) {
                     mq.addEventListener('change', function() {
-                      if (localStorage.getItem('mrcgp_theme_mode') === 'system') {
+                      var theme = getActiveTheme();
+                      if (theme === 'system') {
                         updateTheme();
                       }
                     });
