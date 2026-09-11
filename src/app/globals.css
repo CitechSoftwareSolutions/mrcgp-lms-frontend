@@ -449,12 +449,69 @@ body {
 }
 
 /* Shadows */
-[data-accent] [class*="shadow-emerald-600"],
-[data-accent] [class*="shadow-emerald-700"],
-[data-accent] [class*="shadow-emerald-800"],
 [data-accent] [class*="shadow-emerald-900"],
 [data-accent] [class*="shadow-emerald-500"] {
   box-shadow: 0 4px 14px 0 rgba(var(--primary-rgb), 0.25) !important;
 }
 
 
+
+/* ========================================================================= */
+/* DISABLE BROWSER NATIVE PASSWORD REVEAL & CLEAR ICONS                      */
+/* Eliminates duplicate eye icon in Edge, Chrome, Safari, and other browsers */
+/* ========================================================================= */
+input[type="password"]::-ms-reveal {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  -webkit-appearance: none !important;
+}
+
+input[type="password"]::-ms-clear {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  -webkit-appearance: none !important;
+}
+
+input::-ms-reveal {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  -webkit-appearance: none !important;
+}
+
+input::-ms-clear {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  -webkit-appearance: none !important;
+}
+
+input[type="password"]::-webkit-credentials-auto-fill-button {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  right: 0 !important;
+}
+
+input[type="password"]::-webkit-contacts-auto-fill-button {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  right: 0 !important;
+}
+
+input::-webkit-credentials-auto-fill-button {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  right: 0 !important;
+}
+
+input::-webkit-contacts-auto-fill-button {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  right: 0 !important;
+}

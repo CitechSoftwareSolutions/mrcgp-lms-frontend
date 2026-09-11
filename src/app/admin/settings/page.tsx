@@ -194,6 +194,7 @@ export default function AdminSettingsPage() {
   const [emailModalOpen, setEmailModalOpen] = useState(false);
   const [newEmail, setNewEmail] = useState("");
   const [emailPwConfirm, setEmailPwConfirm] = useState("");
+  const [showEmailPwConfirm, setShowEmailPwConfirm] = useState(false);
   const [savingEmail, setSavingEmail] = useState(false);
 
   // Sessions state
@@ -869,7 +870,7 @@ export default function AdminSettingsPage() {
                       <button
                         type="button"
                         onClick={() => setShowCurrentPw(!showCurrentPw)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
                       >
                         {showCurrentPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -898,7 +899,7 @@ export default function AdminSettingsPage() {
                       <button
                         type="button"
                         onClick={() => setShowNewPw(!showNewPw)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
                       >
                         {showNewPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -943,7 +944,7 @@ export default function AdminSettingsPage() {
                       <button
                         type="button"
                         onClick={() => setShowConfirmPw(!showConfirmPw)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
                       >
                         {showConfirmPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -1773,17 +1774,26 @@ export default function AdminSettingsPage() {
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   Confirm Current Password *
                 </label>
-                <input
-                  type="password"
-                  value={emailPwConfirm}
-                  onChange={(e) => setEmailPwConfirm(e.target.value)}
-                  placeholder="••••••••••••"
-                  className={`w-full px-4 py-2.5 rounded-xl border bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:outline-hidden ${
-                    fieldErrors.emailPwConfirm
-                      ? "border-rose-400 focus:border-rose-500"
-                      : "border-slate-200 dark:border-slate-700 focus:border-emerald-600"
-                  }`}
-                />
+                <div className="relative">
+                  <input
+                    type={showEmailPwConfirm ? "text" : "password"}
+                    value={emailPwConfirm}
+                    onChange={(e) => setEmailPwConfirm(e.target.value)}
+                    placeholder="••••••••••••"
+                    className={`w-full px-4 py-2.5 pr-10 rounded-xl border bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:outline-hidden ${
+                      fieldErrors.emailPwConfirm
+                        ? "border-rose-400 focus:border-rose-500"
+                        : "border-slate-200 dark:border-slate-700 focus:border-emerald-600"
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowEmailPwConfirm(!showEmailPwConfirm)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+                  >
+                    {showEmailPwConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
                 {fieldErrors.emailPwConfirm && (
                   <p className="text-[11px] text-rose-500 font-semibold mt-1">{fieldErrors.emailPwConfirm}</p>
                 )}
