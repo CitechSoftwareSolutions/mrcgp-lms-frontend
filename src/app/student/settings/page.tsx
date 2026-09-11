@@ -539,22 +539,22 @@ export default function StudentSettingsPage() {
   }
 
   return (
-    <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl mx-auto w-full min-h-screen font-sans space-y-8">
-      {/* Toast Alert */}
+    <main className="flex-1 p-4 md:p-8 lg:p-10 max-w-7xl mx-auto w-full min-h-screen font-sans text-slate-900 dark:text-slate-100">
+      {/* Toast Notification Banner */}
       {toast && (
         <div
-          className={`fixed top-6 right-6 z-50 p-4 rounded-2xl border shadow-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-300 ${
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl border text-sm font-semibold animate-in fade-in slide-in-from-bottom-4 duration-300 ${
             toast.type === "success"
-              ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100"
-              : "bg-rose-50 dark:bg-rose-950 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-100"
+              ? "bg-emerald-950 text-emerald-100 border-emerald-800 shadow-emerald-900/20"
+              : "bg-rose-950 text-rose-100 border-rose-800 shadow-rose-900/20"
           }`}
         >
           {toast.type === "success" ? (
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
           ) : (
-            <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
+            <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
           )}
-          <span className="text-xs font-bold">{toast.message}</span>
+          <span>{toast.message}</span>
         </div>
       )}
 
@@ -585,15 +585,17 @@ export default function StudentSettingsPage() {
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => setActiveTab(item.id)}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-2 transition-all cursor-pointer ${
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                 isActive
-                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
-                  : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  ? "bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-emerald-900 dark:text-emerald-300 shadow-xs"
+                  : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
               }`}
             >
               <Icon className="w-4 h-4" />
               <span>{item.label}</span>
+              {isActive && <div className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />}
             </button>
           );
         })}
@@ -603,37 +605,42 @@ export default function StudentSettingsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Desktop Sidebar Navigation */}
         <div className="hidden lg:block lg:col-span-4 sticky top-6">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-3 shadow-xs space-y-1">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-1.5">
+            <div className="px-3 py-2.5 mb-1">
+              <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                Student Account Center
+              </p>
+            </div>
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full p-3.5 rounded-2xl text-left flex items-start gap-3.5 transition-all cursor-pointer group ${
+                  className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-left transition-all cursor-pointer group ${
                     isActive
-                      ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
-                      : "hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-400"
+                      ? "bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-emerald-900 dark:text-emerald-300 shadow-xs"
+                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
-                  <div
-                    className={`p-2 rounded-xl transition-colors ${
-                      isActive
-                        ? "bg-white/20 text-white"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div
+                      className={`p-2.5 rounded-xl transition-colors ${
+                        isActive
+                          ? "bg-emerald-600 text-white shadow-xs"
+                          : "bg-slate-100 dark:bg-slate-800 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white"
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold leading-tight truncate">{item.label}</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">{item.desc}</p>
+                    </div>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-xs font-bold ${isActive ? "text-white" : "text-slate-900 dark:text-white"}`}>
-                      {item.label}
-                    </p>
-                    <p className={`text-[11px] truncate mt-0.5 ${isActive ? "text-emerald-100" : "text-slate-400"}`}>
-                      {item.desc}
-                    </p>
-                  </div>
+                  {isActive && <div className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />}
                 </button>
               );
             })}
