@@ -8,6 +8,7 @@ import {
   FinalMockStatus,
 } from "@/lib/mockExams/api";
 import { getCourses, getCourseModules, Course, CourseModule } from "@/lib/api";
+import { authStorage } from "@/lib/auth-api";
 import {
   BookOpen,
   Layers,
@@ -24,7 +25,16 @@ import {
 
 export default function MockExamsLandingPage() {
   const router = useRouter();
-  const studentId = 1; // Current student ID
+  const [studentId, setStudentId] = useState<number>(85);
+
+  useEffect(() => {
+    const user = authStorage.getUser();
+    if (user?.student?.studentId) {
+      setStudentId(user.student.studentId);
+    } else if (user?.userId) {
+      setStudentId(user.userId);
+    }
+  }, []);
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<number>(1);

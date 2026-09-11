@@ -1,6 +1,6 @@
 import { API_BASE, ApiError } from '@/lib/api';
 
-export type BulkOption = { option_text: string; is_correct: boolean };
+export type BulkOption = { option_text: string; is_correct: boolean; explanation?: string };
 export type BulkUploadItem = {
   item_id: number;
   row_number: number;

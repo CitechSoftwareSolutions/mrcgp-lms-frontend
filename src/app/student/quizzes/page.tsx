@@ -8,6 +8,7 @@ import {
   startQuizAttemptApi,
   StudentQuizItem,
 } from "@/lib/studentQuizzes/api";
+import { authStorage } from "@/lib/auth-api";
 import {
   Calendar,
   Clock,
@@ -30,7 +31,9 @@ export default function StudentQuizzesPage() {
 
   useEffect(() => {
     setLoading(true);
-    getStudentQuizzesApi(1)
+    const user = authStorage.getUser();
+    const studentId = user?.student?.studentId || user?.userId || 1;
+    getStudentQuizzesApi(studentId)
       .then((data) => {
         const list = data || [];
         setQuizzes(list);
@@ -50,10 +53,12 @@ export default function StudentQuizzesPage() {
   const handleStartOrResume = async (quiz: StudentQuizItem) => {
     setStartingQuizId(quiz.quiz_id);
     try {
+      const user = authStorage.getUser();
+      const studentId = user?.student?.studentId || user?.userId || 1;
       if (quiz.attempt?.status === "IN_PROGRESS") {
         router.push(`/student/quizzes/${quiz.quiz_id}/take`);
       } else {
-        await startQuizAttemptApi(quiz.quiz_id, 1);
+        await startQuizAttemptApi(quiz.quiz_id, studentId);
         router.push(`/student/quizzes/${quiz.quiz_id}/take`);
       }
     } catch (err: any) {

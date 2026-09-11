@@ -8,7 +8,29 @@ import {
   saveStudentRecordingProgressApi,
   SinglePlayerResponse,
 } from '@/lib/student-recordings-api';
+import { authStorage } from '@/lib/auth-api';
 import SearchBar from '@/components/common/SearchBar';
+
+const WATERMARK_ZONES = [
+  { top: [8, 18], left: [6, 20] },    // Top-Left
+  { top: [8, 18], left: [35, 50] },   // Top-Center
+  { top: [8, 18], left: [56, 68] },   // Top-Right
+  { top: [35, 48], left: [6, 18] },   // Mid-Left
+  { top: [35, 48], left: [28, 46] },  // Center
+  { top: [35, 48], left: [54, 68] },  // Mid-Right
+  { top: [65, 75], left: [6, 20] },   // Bottom-Left
+  { top: [65, 75], left: [30, 48] },  // Bottom-Center
+  { top: [65, 75], left: [54, 68] },  // Bottom-Right
+];
+
+function getRandomWatermarkPosition(currentZone: number = -1) {
+  const available = WATERMARK_ZONES.map((_, i) => i).filter((i) => i !== currentZone);
+  const nextZone = available[Math.floor(Math.random() * available.length)];
+  const zone = WATERMARK_ZONES[nextZone];
+  const top = Math.floor(Math.random() * (zone.top[1] - zone.top[0] + 1)) + zone.top[0];
+  const left = Math.floor(Math.random() * (zone.left[1] - zone.left[0] + 1)) + zone.left[0];
+  return { pos: { top, left }, nextZone };
+}
 
 interface SecurePlayerPageProps {
   params: Promise<{ id: string }>;
@@ -22,6 +44,34 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   // Data state
   const [data, setData] = useState<SinglePlayerResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [currentUser, setCurrentUser] = useState<ReturnType<typeof authStorage.getUser>>(null);
+
+  // Flash watermark state: appears in random places across the player
+  const [watermarkPos, setWatermarkPos] = useState<{ top: number; left: number }>({ top: 12, left: 10 });
+  const [isWatermarkVisible, setIsWatermarkVisible] = useState<boolean>(true);
+
+  useEffect(() => {
+    setCurrentUser(authStorage.getUser());
+
+    // Immediately pick an initial random place
+    let currentZone = -1;
+    const initial = getRandomWatermarkPosition(-1);
+    currentZone = initial.nextZone;
+    setWatermarkPos(initial.pos);
+
+    // Flash and appear at a new random place across the video player periodically
+    const interval = setInterval(() => {
+      setIsWatermarkVisible(false); // flash out
+      setTimeout(() => {
+        const next = getRandomWatermarkPosition(currentZone);
+        currentZone = next.nextZone;
+        setWatermarkPos(next.pos);
+        setIsWatermarkVisible(true); // flash in at new random place
+      }, 200);
+    }, 3500);
+
+    return () => clearInterval(interval);
+  }, []);
 
   // Video Player Controls state
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -179,9 +229,9 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   }
 
   const rec = data?.recording;
-  const watermarkText = `${data?.watermark.student_name || 'Nethmi Perera'} | ID: ${
-    data?.watermark.student_code || '2026-MED-042'
-  }`;
+  const studentName = data?.watermark?.student_name || currentUser?.fullName || 'Nethmi Perera';
+  const studentId = data?.watermark?.student_id || data?.watermark?.student_code || currentUser?.student?.studentCode || (currentUser?.userId ? `STU-${currentUser.userId}` : '2026-MED-042');
+  const phoneNumber = data?.watermark?.phone_number || currentUser?.phone || '+44 7700 900077';
   const sidebar = data?.module_sidebar;
 
   return (
@@ -237,13 +287,28 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
               onContextMenu={(e) => e.preventDefault()}
               className="video-container flex-1 flex flex-col justify-center items-center w-full relative bg-black select-none"
             >
-              {/* Dynamic Security Watermark Overlay */}
-              <div className="watermark-overlay font-headline-md tracking-widest text-white/20 pointer-events-none select-none z-20">
-                {watermarkText} &nbsp;&nbsp;&nbsp;&nbsp; {watermarkText}
-              </div>
-
               {/* Video Element */}
               <div className="w-full aspect-video bg-black max-h-full flex items-center justify-center relative overflow-hidden group">
+                {/* Single Flash Security Watermark - Low Opacity Ash Color (ID, Phone, Name) */}
+                <div
+                  className={`absolute pointer-events-none select-none z-20 transition-opacity duration-200 ${
+                    isWatermarkVisible ? 'opacity-100' : 'opacity-0'
+                  }`}
+                  style={{
+                    top: `${watermarkPos.top}%`,
+                    left: `${watermarkPos.left}%`,
+                  }}
+                  aria-hidden="true"
+                >
+                  <div className="flex items-center gap-1.5 text-[#b2babb]/50 font-mono text-[11px] sm:text-xs tracking-wider whitespace-nowrap">
+                    <span className="font-semibold text-[#b2babb]/60">{studentName}</span>
+                    <span>•</span>
+                    <span>ID: {studentId}</span>
+                    <span>•</span>
+                    <span>{phoneNumber}</span>
+                  </div>
+                </div>
+
                 <video
                   ref={videoRef}
                   src={rec?.file_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}
