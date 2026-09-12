@@ -1,5 +1,6 @@
 import React from "react";
 import { BatchStatus, AccessStatus, BatchType } from "../../types/batch.types";
+import { CourseStatus } from "../../types/course.types";
 
 export interface BadgeProps {
   children: React.ReactNode;
@@ -117,5 +118,30 @@ export function BatchTypeBadge({ batchType }: { batchType: BatchType | null | un
           Unclassified
         </Badge>
       );
+  }
+}
+
+export function CourseStatusBadge({ status }: { status: CourseStatus }) {
+  switch (status) {
+    case "ACTIVE":
+      return (
+        <Badge variant="success" dot>
+          Active
+        </Badge>
+      );
+    case "INACTIVE":
+      return (
+        <Badge variant="neutral" dot>
+          Inactive
+        </Badge>
+      );
+    case "DRAFT":
+      return (
+        <Badge variant="warning" dot>
+          Draft
+        </Badge>
+      );
+    default:
+      return <Badge variant="neutral">{status}</Badge>;
   }
 }
