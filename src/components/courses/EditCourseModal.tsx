@@ -10,6 +10,7 @@ import { Modal } from "../ui/Modal";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
+import { formatCurrencyDecimal } from "../../utils/currency";
 
 interface EditCourseModalProps {
   isOpen: boolean;
@@ -51,11 +52,19 @@ function EditCourseModalForm({
 
   const [modeIndividual, setModeIndividual] = useState(initialModeInd);
   const [modeGroup, setModeGroup] = useState(initialModeGrp);
-  const [individualPrice, setIndividualPrice] = useState<number | "">(
-    indOpt?.price !== undefined ? Number(indOpt.price) : Number(course.price) || 650
+  const [individualPrice, setIndividualPrice] = useState<string>(
+    indOpt?.price !== undefined
+      ? formatCurrencyDecimal(indOpt.price)
+      : course.price !== undefined
+      ? formatCurrencyDecimal(course.price)
+      : "650.00"
   );
-  const [groupPrice, setGroupPrice] = useState<number | "">(
-    grpOpt?.price !== undefined ? Number(grpOpt.price) : Number(course.price) || 450
+  const [groupPrice, setGroupPrice] = useState<string>(
+    grpOpt?.price !== undefined
+      ? formatCurrencyDecimal(grpOpt.price)
+      : course.price !== undefined
+      ? formatCurrencyDecimal(course.price)
+      : "450.00"
   );
 
   // Payment options
@@ -247,13 +256,21 @@ function EditCourseModalForm({
             {modeIndividual && (
               <Input
                 label={`Individual Price (${currencyCode})`}
-                type="number"
-                step="0.01"
-                min="0"
-                value={individualPrice === "" ? "" : individualPrice}
-                onChange={(e) =>
-                  setIndividualPrice(e.target.value === "" ? "" : parseFloat(e.target.value))
-                }
+                type="text"
+                inputMode="decimal"
+                placeholder="650.00"
+                value={individualPrice}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "" || /^\d*\.?\d*$/.test(val)) {
+                    setIndividualPrice(val);
+                  }
+                }}
+                onBlur={() => {
+                  if (individualPrice !== "") {
+                    setIndividualPrice(formatCurrencyDecimal(individualPrice));
+                  }
+                }}
                 error={errors.individualPrice}
               />
             )}
@@ -278,13 +295,21 @@ function EditCourseModalForm({
             {modeGroup && (
               <Input
                 label={`Group Price (${currencyCode})`}
-                type="number"
-                step="0.01"
-                min="0"
-                value={groupPrice === "" ? "" : groupPrice}
-                onChange={(e) =>
-                  setGroupPrice(e.target.value === "" ? "" : parseFloat(e.target.value))
-                }
+                type="text"
+                inputMode="decimal"
+                placeholder="450.00"
+                value={groupPrice}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "" || /^\d*\.?\d*$/.test(val)) {
+                    setGroupPrice(val);
+                  }
+                }}
+                onBlur={() => {
+                  if (groupPrice !== "") {
+                    setGroupPrice(formatCurrencyDecimal(groupPrice));
+                  }
+                }}
                 error={errors.groupPrice}
               />
             )}

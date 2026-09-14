@@ -12,7 +12,7 @@ import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { CourseScheduleBuilder, ScheduleBuilderValues } from "./CourseScheduleBuilder";
-import { formatCurrency } from "../../utils/currency";
+import { formatCurrency, formatCurrencyDecimal } from "../../utils/currency";
 
 interface CreateCourseModalProps {
   isOpen: boolean;
@@ -44,8 +44,8 @@ export function CreateCourseModal({
   const [currencyCode, setCurrencyCode] = useState("GBP");
   const [modeIndividual, setModeIndividual] = useState(true);
   const [modeGroup, setModeGroup] = useState(true);
-  const [individualPrice, setIndividualPrice] = useState<number | "">(650);
-  const [groupPrice, setGroupPrice] = useState<number | "">(450);
+  const [individualPrice, setIndividualPrice] = useState<string>("650.00");
+  const [groupPrice, setGroupPrice] = useState<string>("450.00");
 
   const [payFull, setPayFull] = useState(true);
   const [payTwoInstallments, setPayTwoInstallments] = useState(true);
@@ -109,8 +109,8 @@ export function CreateCourseModal({
     setCurrencyCode("GBP");
     setModeIndividual(true);
     setModeGroup(true);
-    setIndividualPrice(650);
-    setGroupPrice(450);
+    setIndividualPrice("650.00");
+    setGroupPrice("450.00");
     setPayFull(true);
     setPayTwoInstallments(true);
     setPayMonthly(false);
@@ -616,17 +616,22 @@ export function CreateCourseModal({
                   {modeIndividual && (
                     <Input
                       label={`Individual Tuition Price (${currencyCode})`}
-                      type="number"
-                      step="0.01"
-                      min="0"
+                      type="text"
+                      inputMode="decimal"
                       required
                       placeholder="650.00"
-                      value={individualPrice === "" ? "" : individualPrice}
-                      onChange={(e) =>
-                        setIndividualPrice(
-                          e.target.value === "" ? "" : parseFloat(e.target.value)
-                        )
-                      }
+                      value={individualPrice}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "" || /^\d*\.?\d*$/.test(val)) {
+                          setIndividualPrice(val);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (individualPrice !== "") {
+                          setIndividualPrice(formatCurrencyDecimal(individualPrice));
+                        }
+                      }}
                       error={errors.individualPrice}
                     />
                   )}
@@ -654,17 +659,22 @@ export function CreateCourseModal({
                   {modeGroup && (
                     <Input
                       label={`Group Tuition Price (${currencyCode})`}
-                      type="number"
-                      step="0.01"
-                      min="0"
+                      type="text"
+                      inputMode="decimal"
                       required
                       placeholder="450.00"
-                      value={groupPrice === "" ? "" : groupPrice}
-                      onChange={(e) =>
-                        setGroupPrice(
-                          e.target.value === "" ? "" : parseFloat(e.target.value)
-                        )
-                      }
+                      value={groupPrice}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "" || /^\d*\.?\d*$/.test(val)) {
+                          setGroupPrice(val);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (groupPrice !== "") {
+                          setGroupPrice(formatCurrencyDecimal(groupPrice));
+                        }
+                      }}
                       error={errors.groupPrice}
                     />
                   )}
