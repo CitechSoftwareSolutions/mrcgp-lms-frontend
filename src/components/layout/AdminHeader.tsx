@@ -27,7 +27,7 @@ export function AdminHeader({ onToggleMobileMenu, isMobileMenuOpen }: AdminHeade
             </svg>
           </button>
 
-          <Link href="/admin/batches" className="flex items-center gap-2.5 group">
+          <Link href="/admin/dashboard" className="flex items-center gap-2.5 group">
             <div className="w-9 h-9 rounded-lg bg-emerald-700 flex items-center justify-center text-white shadow-xs group-hover:bg-emerald-800 transition-colors">
               <GraduationCapIcon className="w-5 h-5" />
             </div>
