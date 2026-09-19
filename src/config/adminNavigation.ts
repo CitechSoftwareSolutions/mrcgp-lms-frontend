@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  LayoutDashboardIcon,
   LayersIcon,
   BookOpenIcon,
   FileTextIcon,
@@ -27,6 +28,18 @@ export interface NavSection {
 }
 
 export const ADMIN_NAV_SECTIONS: NavSection[] = [
+  {
+    title: "Overview",
+    items: [
+      {
+        label: "Dashboard",
+        href: "/admin/dashboard",
+        icon: LayoutDashboardIcon,
+        section: "Overview",
+        isImplemented: true,
+      },
+    ],
+  },
   {
     title: "Academic Management",
     items: [
@@ -77,8 +90,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         href: "/admin/materials",
         icon: FileTextIcon,
         section: "Academic Management",
-        badge: "Upcoming",
-        isImplemented: false,
+        isImplemented: true,
       },
     ],
   },
@@ -90,8 +102,14 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         href: "/admin/payments",
         icon: CreditCardIcon,
         section: "Finance",
-        badge: "Upcoming",
-        isImplemented: false,
+        isImplemented: true,
+      },
+      {
+        label: "Bank Slips",
+        href: "/admin/payment-slips",
+        icon: ShieldCheckIcon,
+        section: "Finance",
+        isImplemented: true,
       },
     ],
   },
@@ -99,24 +117,17 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
     title: "System",
     items: [
       {
-        label: "Administration",
-        href: "/admin/administration",
-        icon: ShieldCheckIcon,
-        section: "System",
-        badge: "Upcoming",
-        isImplemented: false,
-      },
-      {
         label: "Settings",
         href: "/admin/settings",
         icon: SettingsIcon,
         section: "System",
-        badge: "Upcoming",
-        isImplemented: false,
+        isImplemented: true,
       },
     ],
   },
 ];
 
 /** Flat list of all admin navigation items */
-export const ADMIN_NAV_ITEMS: NavItem[] = ADMIN_NAV_SECTIONS.flatMap((sec) => sec.items);
+export const ADMIN_NAV_ITEMS: NavItem[] =
+  ADMIN_NAV_SECTIONS.flatMap((sec) => sec.items);
+

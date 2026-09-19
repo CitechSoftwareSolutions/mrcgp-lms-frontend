@@ -27,19 +27,19 @@ export function AdminHeader({ onToggleMobileMenu, isMobileMenuOpen }: AdminHeade
             </svg>
           </button>
 
-          <Link href="/admin/batches" className="flex items-center gap-2.5 group">
+          <Link href="/admin/dashboard" className="flex items-center gap-2.5 group">
             <div className="w-9 h-9 rounded-lg bg-emerald-700 flex items-center justify-center text-white shadow-xs group-hover:bg-emerald-800 transition-colors">
               <GraduationCapIcon className="w-5 h-5" />
             </div>
             <div className="flex flex-col">
               <span className="text-sm font-bold text-slate-900 tracking-tight leading-tight flex items-center gap-1.5">
-                MRCGP LMS
+                MRCGP Fast Track LMS
                 <span className="text-[10px] px-1.5 py-0.2 bg-emerald-100 text-emerald-800 font-semibold rounded uppercase tracking-wider">
                   Admin
                 </span>
               </span>
               <span className="text-[11px] text-slate-500 font-medium leading-none mt-0.5">
-                Royal College Training Portal
+                Family Medicine Forum
               </span>
             </div>
           </Link>

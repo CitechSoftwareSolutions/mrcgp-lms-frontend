@@ -115,11 +115,18 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
-        (e.ctrlKey && (e.key === 's' || e.key === 'S' || e.key === 'u' || e.key === 'U')) ||
+        e.key === 'PrintScreen' ||
+        (e.ctrlKey && (e.key === 'p' || e.key === 'P' || e.key === 's' || e.key === 'S' || e.key === 'u' || e.key === 'U')) ||
+        (e.metaKey && (e.key === 'p' || e.key === 'P' || e.key === 's' || e.key === 'S')) ||
         e.key === 'F12' ||
-        (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'C' || e.key === 'c'))
+        (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'C' || e.key === 'c' || e.key === 'S' || e.key === 's'))
       ) {
         e.preventDefault();
+        if (e.key === 'PrintScreen') {
+          try {
+            navigator.clipboard.writeText('');
+          } catch {}
+        }
         return false;
       }
     };

@@ -14,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MRCGP LMS — Royal College Training Portal",
+  title: "MRCGP Fast Track LMS — Family Medicine Forum",
   description:
-    "Learning, training, and administration portal for MRCGP programs.",
+    "Learning, training, and portal for MRCGP programs.",
 };
 
 export default function RootLayout({
