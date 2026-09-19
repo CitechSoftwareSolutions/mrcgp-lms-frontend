@@ -7,8 +7,8 @@ import {
   getFinalMockStatusApi,
   FinalMockStatus,
 } from "@/lib/mockExams/api";
-import { getCourses, getCourseModules, Course, CourseModule } from "@/lib/api";
-import { authStorage } from "@/lib/auth-api";
+import { getStudentEnrolledCourses, getCourseModules, Course, CourseModule } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import {
   BookOpen,
   Layers,
@@ -25,16 +25,8 @@ import {
 
 export default function MockExamsLandingPage() {
   const router = useRouter();
-  const [studentId, setStudentId] = useState<number>(85);
-
-  useEffect(() => {
-    const user = authStorage.getUser();
-    if (user?.student?.studentId) {
-      setStudentId(user.student.studentId);
-    } else if (user?.userId) {
-      setStudentId(user.userId);
-    }
-  }, []);
+  const { user } = useAuth();
+  const studentId = user?.student?.studentId || user?.userId || 1;
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<number>(1);
@@ -54,15 +46,15 @@ export default function MockExamsLandingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Initial load: courses
+  // Initial load: enrolled courses
   useEffect(() => {
-    getCourses().then((list) => {
+    getStudentEnrolledCourses(studentId).then((list) => {
       setCourses(list);
       if (list.length > 0) {
         setSelectedCourseId(list[0].course_id);
       }
     });
-  }, []);
+  }, [studentId]);
 
   // When course changes, load modules & final mock status
   useEffect(() => {

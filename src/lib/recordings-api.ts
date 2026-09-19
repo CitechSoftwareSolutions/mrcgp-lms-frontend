@@ -124,7 +124,7 @@ export async function fetchRecordingsApi(params: {
           course_name: 'Cardiology Fundamentals',
           batch_id: 1,
           batch_name: 'Batch A - Fall 2023',
-          uploaded_by_name: 'Dr. Sarah Jenkins',
+          uploaded_by_name: 'Admin',
         },
         {
           material_id: 2,
@@ -144,7 +144,7 @@ export async function fetchRecordingsApi(params: {
           course_name: 'Clinical Neurology',
           batch_id: 2,
           batch_name: 'Batch B - Spring 2024',
-          uploaded_by_name: 'Dr. Sarah Jenkins',
+          uploaded_by_name: 'Admin',
         },
         {
           material_id: 3,
@@ -164,7 +164,7 @@ export async function fetchRecordingsApi(params: {
           course_name: 'Respiratory Medicine',
           batch_id: 1,
           batch_name: 'Batch A - Fall 2023',
-          uploaded_by_name: 'Dr. Sarah Jenkins',
+          uploaded_by_name: 'Admin',
         },
         {
           material_id: 4,
@@ -184,7 +184,7 @@ export async function fetchRecordingsApi(params: {
           course_name: 'Gastroenterology',
           batch_id: 3,
           batch_name: 'Batch C - Winter 2023',
-          uploaded_by_name: 'Dr. Sarah Jenkins',
+          uploaded_by_name: 'Admin',
         },
       ],
       pagination: {
@@ -223,7 +223,7 @@ export async function fetchRecordingByIdApi(id: number | string): Promise<Record
       course_name: 'Cardiology Fundamentals',
       batch_id: 1,
       batch_name: 'Batch A - Fall 2023',
-      uploaded_by_name: 'Dr. Sarah Jenkins',
+      uploaded_by_name: 'Admin',
     };
   }
 }

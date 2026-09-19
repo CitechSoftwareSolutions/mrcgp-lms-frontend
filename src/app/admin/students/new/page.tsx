@@ -12,6 +12,9 @@ import {
 import { formatCurrency, formatCurrencyDecimal } from "@/utils/currency";
 import { UISelect } from "@/components/common/UISelect";
 import { UIDatePicker } from "@/components/common/UIDatePicker";
+import { useCurrencySymbol } from "@/components/payments/useCurrencySymbol";
+import { formatMoney } from "@/utils/paymentAnalytics";
+import { useSystemDateFormat } from "@/lib/date-utils";
 import {
   ArrowLeft,
   User,
@@ -101,8 +104,11 @@ export default function AddNewStudentPage() {
     email: string;
     studentCode: string;
     password: string;
+    /** What became of the payment plan chosen in step 3 */
+    planNote: { saved: boolean; text: string } | null;
   } | null>(null);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const currencySymbol = useCurrencySymbol();
+  const { formatDate } = useSystemDateFormat();
 
   // Section 1: Course (First) & Enrollment Mode
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
@@ -200,160 +206,33 @@ export default function AddNewStudentPage() {
     return { todayStr: today, yesterdayStr: yesterday };
   }, []);
 
-  // Candidate must be at least 18 years old (DOB max allowable date)
-  const maxDobDate = useMemo(() => {
-    const d = new Date();
-    d.setFullYear(d.getFullYear() - 18);
-    return d.toISOString().split("T")[0];
-  }, []);
+  // The installments must add up to the course fee exactly (the server enforces the same rule)
+  const feeCents = selectedCourse ? Math.round(Number(selectedCourse.price) * 100) || 0 : 0;
+  const installmentTotalCents = installments.reduce(
+    (sum, row) => sum + (Math.round(Number(row.amount) * 100) || 0),
+    0
+  );
+  const installmentGapCents = feeCents - installmentTotalCents;
 
-  // End date must be strictly greater than start date (at minimum startDate + 1 day)
-  const minEndDate = useMemo(() => {
-    if (!startDate) return todayStr;
-    const d = new Date(startDate);
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split("T")[0];
-  }, [startDate, todayStr]);
+  // Filter available batches specifically for the selected course
+  const batchesForSelectedCourse = React.useMemo(() => {
+    if (!selectedCourse || !selectedCourse.batches) return [];
+    return selectedCourse.batches.filter(
+      (b) => b.status === "ACTIVE" || b.accessStatus === "OPEN"
+    );
+  }, [selectedCourse]);
 
-  // Helper: calculate even installment amount & due dates distributed across course duration
-  const calculateInstallmentSchedule = (
-    totalPrice: number | string | undefined,
-    startStr: string,
-    endStr: string,
-    durationWeeks: number = 4,
-    count: number = 2
-  ): InstallmentRow[] => {
-    const numRows = Math.max(1, count);
-    const priceNum = parseFloat(String(totalPrice || 0)) || 0;
-    const baseAmount = (priceNum / numRows).toFixed(2);
-
-    let start = startStr ? new Date(startStr) : new Date();
-    if (isNaN(start.getTime())) start = new Date();
-
-    let totalDays = (durationWeeks || 4) * 7;
-    if (endStr && startStr) {
-      const end = new Date(endStr);
-      if (!isNaN(end.getTime()) && end.getTime() > start.getTime()) {
-        totalDays = Math.max(1, Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
-      }
-    }
-
-    const rows: InstallmentRow[] = [];
-    for (let i = 1; i <= numRows; i++) {
-      const fraction = i / numRows;
-      const daysOffset = Math.max(1, Math.round(totalDays * fraction));
-      const dueDate = new Date(start);
-      dueDate.setDate(dueDate.getDate() + daysOffset);
-      const dueDateStr = dueDate.toISOString().split("T")[0];
-
-      let periodLabel = `${i}${i === 1 ? "st" : i === 2 ? "nd" : i === 3 ? "rd" : "th"} Installment`;
-      if (numRows === 2) {
-        periodLabel = i === 1 ? "1st Installment (Enrollment Deposit)" : "2nd Installment (Final Balance)";
-      } else if (i === 1) {
-        periodLabel = "1st Installment (Enrollment Deposit)";
-      } else if (i === numRows) {
-        periodLabel = `${i}th Installment (Final Balance)`;
-      }
-
-      rows.push({
-        id: `inst-${i}-${Date.now()}`,
-        installmentNo: i,
-        amount: baseAmount,
-        dueDate: dueDateStr,
-        periodLabel,
-      });
-    }
-
-    return rows;
-  };
-
-  // When course changes, reset batch selection and sync individual dates
-  const handleCourseChange = (courseId: string) => {
-    setSelectedCourseId(courseId);
-    setSelectedBatchId("");
-
-    const c = courses.find((item) => String(item.courseId) === String(courseId));
-    let curStart = startDate || todayStr;
-    let curEnd = endDate;
-
-    if (enrollmentType === "INDIVIDUAL") {
-      curStart = todayStr;
-      setStartDate(curStart);
-      const weeks = c?.durationWeeks || 4;
-      const d = new Date(curStart);
-      d.setDate(d.getDate() + weeks * 7);
-      curEnd = d.toISOString().split("T")[0];
-      setEndDate(curEnd);
-    }
-
-    // Auto-calculate initial 2 installments based on course price and duration
-    if (c) {
-      const initialSchedule = calculateInstallmentSchedule(
-        c.price,
-        curStart,
-        curEnd,
-        c.durationWeeks || 4,
-        2
-      );
-      setInstallments(initialSchedule);
-    }
-  };
-
-  // Safe enrollment type switcher
-  const handleEnrollmentTypeChange = (type: "INDIVIDUAL" | "BATCH") => {
-    setEnrollmentType(type);
-    if (type === "INDIVIDUAL") {
-      let curStart = startDate;
-      if (!curStart || curStart < yesterdayStr) {
-        curStart = todayStr;
-        setStartDate(curStart);
-      }
-      let curEnd = endDate;
-      if (!curEnd || curEnd <= curStart) {
-        const d = new Date(curStart);
-        const weeks = selectedCourse?.durationWeeks || 4;
-        d.setDate(d.getDate() + weeks * 7);
-        curEnd = d.toISOString().split("T")[0];
-        setEndDate(curEnd);
-      }
-      if (selectedCourse) {
-        setInstallments(
-          calculateInstallmentSchedule(
-            selectedCourse.price,
-            curStart,
-            curEnd,
-            selectedCourse.durationWeeks || 4,
-            installments.length || 2
-          )
-        );
-      }
-    }
-  };
-
-  // When batch is selected in Batch mode, optionally copy its dates
-  const handleBatchChange = (batchId: string) => {
-    setSelectedBatchId(batchId);
-    const batch = availableBatches.find((b) => String(b.batchId) === String(batchId));
-    let curStart = startDate;
-    let curEnd = endDate;
-    if (batch?.startDate) {
-      curStart = batch.startDate.split("T")[0];
-      setStartDate(curStart);
-    }
-    if (batch?.endDate) {
-      curEnd = batch.endDate.split("T")[0];
-      setEndDate(curEnd);
-    }
-    if (selectedCourse && curStart) {
-      setInstallments(
-        calculateInstallmentSchedule(
-          selectedCourse.price,
-          curStart,
-          curEnd,
-          selectedCourse.durationWeeks || 4,
-          installments.length || 2
-        )
-      );
+  // Handle Course Selection Change
+  const handleCourseChange = (courseIdStr: string) => {
+    setSelectedCourseId(courseIdStr);
+    const targetCourse = courses.find((c) => String(c.courseId) === courseIdStr);
+    const firstActiveBatch = targetCourse?.batches?.find(
+      (b) => b.status === "ACTIVE" || b.accessStatus === "OPEN"
+    ) || targetCourse?.batches?.[0];
+    if (firstActiveBatch) {
+      setSelectedBatchId(String(firstActiveBatch.batchId));
+    } else {
+      setSelectedBatchId("");
     }
   };
 
@@ -426,12 +305,24 @@ export default function AddNewStudentPage() {
       return false;
     }
 
-    // 3. Full payment: standard course price
-    return false;
-  };
+    if (paymentPlanType === "FULL" && paymentDeadlinePreset === "CUSTOM" && !customDeadlineDate) {
+      showToast("error", "Please pick the custom payment deadline date");
+      return;
+    }
+    if (paymentPlanType === "INSTALLMENTS") {
+      if (installments.some((row) => !(Number(row.amount) > 0) || !row.dueDate)) {
+        showToast("error", "Every installment needs an amount and a due date");
+        return;
+      }
+      if (feeCents > 0 && installmentGapCents !== 0) {
+        showToast(
+          "error",
+          `The installments add up to ${formatMoney(installmentTotalCents / 100, currencySymbol)} but the course fee is ${formatMoney(feeCents / 100, currencySymbol)}`
+        );
+        return;
+      }
+    }
 
-  // Execution of student registration with chosen scope
-  const executeRegistration = async (scope: "THIS_STUDENT_ONLY" | "ALL_FUTURE_INDIVIDUAL_STUDENTS" = "THIS_STUDENT_ONLY") => {
     try {
       setSubmitting(true);
 
@@ -490,13 +381,32 @@ export default function AddNewStudentPage() {
         },
       });
 
-      setShowScopeModal(false);
-      showToast("success", "Student registered and credentials emailed successfully!");
+      const plan = result?.paymentPlan as
+        | { saved: true; planName: string; installments: number; firstDueDate: string }
+        | { saved: false; reason: string }
+        | undefined;
+      let planNote: { saved: boolean; text: string } | null = null;
+      if (plan?.saved) {
+        planNote = {
+          saved: true,
+          text: `${plan.planName}: ${plan.installments} ${plan.installments === 1 ? "payment" : "payments"}, first due ${formatDate(plan.firstDueDate)}`,
+        };
+      } else if (plan) {
+        planNote = { saved: false, text: `Payment plan was NOT saved. ${plan.reason}.` };
+      }
+
+      showToast(
+        plan && !plan.saved ? "error" : "success",
+        plan && !plan.saved
+          ? "Student registered, but the payment plan was not saved"
+          : "Student registered and credentials emailed successfully!"
+      );
       setSuccessModalData({
         fullName: fullName.trim(),
         email: email.trim(),
         studentCode: studentCode.trim(),
         password,
+        planNote,
       });
     } catch (err: any) {
       showToast("error", err.message || "Failed to register student");
@@ -656,8 +566,8 @@ export default function AddNewStudentPage() {
                   Select the main course track for the student
                 </span>
                 {selectedCourse && (
-                  <span className="text-[11px] font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20">
-                    Fee: {formatCurrency(selectedCourse.price, courseCurrency)} • {selectedCourse.durationWeeks} Weeks
+                  <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                    Fee: {formatMoney(Number(selectedCourse.price), currencySymbol)} • {selectedCourse.durationWeeks} Weeks
                   </span>
                 )}
               </div>
@@ -672,7 +582,7 @@ export default function AddNewStudentPage() {
                 <option value="">-- Choose Course to Enroll In --</option>
                 {courses.map((c) => (
                   <option key={c.courseId} value={c.courseId}>
-                    {c.courseName} — {formatCurrency(c.price, c.currencyCode || "GBP")} ({c.durationWeeks} weeks)
+                    {c.courseName} — {formatMoney(Number(c.price), currencySymbol)} ({c.durationWeeks} weeks)
                   </option>
                 ))}
               </UISelect>
@@ -1094,19 +1004,10 @@ export default function AddNewStudentPage() {
           <div className="p-6 space-y-5">
             {/* Payment Mode Selector */}
             <div>
-              <div className="flex items-center justify-between mb-3">
-                <label className="block font-bold text-slate-900 text-xs">
-                  Select Tuition Payment Mode
-                </label>
-                {selectedCourse && courseCurrency && (
-                  <span className="text-[11px] font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20">
-                    Course Currency: <strong className="font-bold">{courseCurrency}</strong>
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                {/* 1. Full Payment Option */}
+              <label className="block font-bold text-slate-800 mb-2">
+                Choose Payment Structure {selectedCourse && `(Total: ${formatMoney(Number(selectedCourse.price), currencySymbol)})`}
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label
                   onClick={() => setPaymentPlanType("FULL")}
                   className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between ${
@@ -1477,22 +1378,22 @@ export default function AddNewStudentPage() {
                           />
                         </div>
 
-                        <div className="sm:col-span-4">
-                          <label className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-0.5">
-                            Amount {courseCurrency ? `(${courseCurrency})` : ""}
-                          </label>
-                          <input
-                            type="number"
-                            step="0.01"
-                            required
-                            placeholder={selectedCourse ? (parseFloat(String(selectedCourse.price || 0)) / Math.max(1, installments.length)).toFixed(2) : "0.00"}
-                            value={inst.amount}
-                            onChange={(e) =>
-                              updateInstallment(inst.id, "amount", e.target.value)
-                            }
-                            className="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs py-1.5 px-2.5 text-slate-800 font-semibold focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                          />
-                        </div>
+                      <div className="sm:col-span-4">
+                        <label className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-0.5">
+                          Amount ({currencySymbol})
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          placeholder="e.g. 250.00"
+                          className="w-full bg-[#FAFDFB] border border-slate-200 rounded-lg p-2 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
+                          value={inst.amount}
+                          onChange={(e) =>
+                            updateInstallment(inst.id, "amount", e.target.value)
+                          }
+                          required
+                        />
+                      </div>
 
                         <div className="sm:col-span-4">
                           <label className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-0.5">
@@ -1524,6 +1425,35 @@ export default function AddNewStudentPage() {
                     ))}
                   </div>
                 </div>
+
+                {feeCents > 0 && (
+                  <div
+                    role="status"
+                    className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold ${
+                      installmentGapCents === 0
+                        ? "border-green-200 bg-green-50 text-green-800"
+                        : "border-amber-200 bg-amber-50 text-amber-800"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      {installmentGapCents === 0 ? (
+                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      {installmentGapCents === 0
+                        ? "The installments match the course fee"
+                        : installmentGapCents > 0
+                          ? `${formatMoney(installmentGapCents / 100, currencySymbol)} still to allocate`
+                          : `${formatMoney(-installmentGapCents / 100, currencySymbol)} over the course fee`}
+                    </span>
+                    <span>
+                      {formatMoney(installmentTotalCents / 100, currencySymbol)} of {formatMoney(feeCents / 100, currencySymbol)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
 
                 {/* Payment Deadline for Initial Installment (Below Milestone Schedule) */}
                 <div className="pt-2 border-t border-slate-200/80">
@@ -1765,6 +1695,23 @@ export default function AddNewStudentPage() {
                 <span className="font-mono font-bold text-primary bg-white border border-primary/20 px-2 py-0.5 rounded-md select-all">{successModalData.password}</span>
               </div>
             </div>
+
+            {successModalData.planNote && (
+              <p
+                className={`mb-5 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold ${
+                  successModalData.planNote.saved
+                    ? "border-green-200 bg-green-50 text-green-800"
+                    : "border-amber-200 bg-amber-50 text-amber-800"
+                }`}
+              >
+                {successModalData.planNote.saved ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                )}
+                <span>{successModalData.planNote.text}</span>
+              </p>
+            )}
 
             {/* Action Buttons */}
             <div className="grid grid-cols-2 gap-3">

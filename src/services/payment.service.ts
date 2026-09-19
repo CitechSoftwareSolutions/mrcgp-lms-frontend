@@ -1,0 +1,158 @@
+import {
+  BatchFinancialRow,
+  BatchSummaryResult,
+  PaymentApiResponse,
+  PaymentDetail,
+  PaymentListParams,
+  PaymentListResult,
+  PaymentMethodOption,
+  PaymentRecord,
+  PaymentSummaryResponse,
+} from "../types/payment.types";
+import { apiRequest } from "./api";
+
+function buildQuery(params: PaymentListParams): string {
+  const query = new URLSearchParams();
+  if (params.page) query.append("page", String(params.page));
+  if (params.limit) query.append("limit", String(params.limit));
+  if (params.status) query.append("status", params.status);
+  if (params.paymentMethod) query.append("paymentMethod", params.paymentMethod);
+  if (params.transactionRef) query.append("transactionRef", params.transactionRef);
+  if (params.courseId) query.append("courseId", String(params.courseId));
+  if (params.batchId) query.append("batchId", String(params.batchId));
+  if (params.startDate) query.append("startDate", params.startDate);
+  if (params.endDate) query.append("endDate", params.endDate);
+  if (params.sortBy) query.append("sortBy", params.sortBy);
+  if (params.sortOrder) query.append("sortOrder", params.sortOrder);
+  const qs = query.toString();
+  return qs ? `?${qs}` : "";
+}
+
+/**
+ * Fetch a single page of payments.
+ * Calls GET /api/payments
+ */
+export async function getPayments(params: PaymentListParams = {}): Promise<PaymentListResult> {
+  const response = await apiRequest<PaymentApiResponse<PaymentRecord[]>>(
+    `/api/payments${buildQuery(params)}`
+  );
+  const data = response.data || [];
+  return {
+    data,
+    pagination: response.pagination || {
+      total: data.length,
+      page: params.page || 1,
+      limit: params.limit || data.length || 10,
+      totalPages: 1,
+    },
+  };
+}
+
+const ALL_PAYMENTS_PAGE_SIZE = 500;
+const ALL_PAYMENTS_MAX_PAGES = 20;
+
+export interface AllPaymentsResult {
+  payments: PaymentRecord[];
+  /** Total rows the server reports for the query */
+  total: number;
+  /** True when more rows exist than the page cap allowed us to load */
+  truncated: boolean;
+}
+
+/**
+ * Fetch every payment matching the query by walking the paginated endpoint.
+ * The backend exposes no aggregate endpoint, so charts, stat cards and reports
+ * are computed from this full in-range dataset.
+ * Loads at most ALL_PAYMENTS_MAX_PAGES × ALL_PAYMENTS_PAGE_SIZE rows (newest first).
+ */
+export async function getAllPayments(
+  params: Omit<PaymentListParams, "page" | "limit" | "sortBy" | "sortOrder"> = {}
+): Promise<AllPaymentsResult> {
+  const base: PaymentListParams = {
+    ...params,
+    limit: ALL_PAYMENTS_PAGE_SIZE,
+    sortBy: "paidAt",
+    sortOrder: "desc",
+  };
+
+  const first = await getPayments({ ...base, page: 1 });
+  const payments: PaymentRecord[] = [...first.data];
+  const totalPages = Math.min(first.pagination.totalPages, ALL_PAYMENTS_MAX_PAGES);
+
+  if (totalPages > 1) {
+    const rest = await Promise.all(
+      Array.from({ length: totalPages - 1 }, (_, i) => getPayments({ ...base, page: i + 2 }))
+    );
+    for (const page of rest) payments.push(...page.data);
+  }
+
+  return {
+    payments,
+    total: first.pagination.total,
+    truncated: first.pagination.totalPages > ALL_PAYMENTS_MAX_PAGES,
+  };
+}
+
+/**
+ * Fetch one payment with its enrollment and the installments it settled.
+ * Calls GET /api/payments/:id
+ */
+export async function getPaymentById(paymentId: number): Promise<PaymentDetail> {
+  const response = await apiRequest<PaymentApiResponse<PaymentDetail>>(
+    `/api/payments/${paymentId}`
+  );
+  return response.data;
+}
+
+/**
+ * Payment methods for the filter: the standard set plus any already recorded.
+ * Calls GET /api/payments/methods
+ */
+export async function getPaymentMethods(): Promise<PaymentMethodOption[]> {
+  const response = await apiRequest<PaymentApiResponse<PaymentMethodOption[]>>("/api/payments/methods");
+  return response.data || [];
+}
+
+/**
+ * Collected money plus upcoming / overdue installments as of today,
+ * optionally limited to one course and/or batch.
+ * Calls GET /api/payments/summary
+ */
+export async function getPaymentSummary(
+  scope: { courseId?: number; batchId?: number } = {}
+): Promise<PaymentSummaryResponse> {
+  const query = new URLSearchParams();
+  if (scope.courseId) query.append("courseId", String(scope.courseId));
+  if (scope.batchId) query.append("batchId", String(scope.batchId));
+  const qs = query.toString();
+  const response = await apiRequest<PaymentApiResponse<PaymentSummaryResponse>>(
+    `/api/payments/summary${qs ? `?${qs}` : ""}`
+  );
+  return response.data;
+}
+
+/**
+ * One financial row per batch (students, collected in the period, upcoming and overdue).
+ * Calls GET /api/payments/batch-summary
+ */
+export async function getBatchSummary(
+  params: { courseId?: number; startDate?: string; endDate?: string } = {}
+): Promise<BatchSummaryResult> {
+  const query = new URLSearchParams();
+  if (params.courseId) query.append("courseId", String(params.courseId));
+  if (params.startDate) query.append("startDate", params.startDate);
+  if (params.endDate) query.append("endDate", params.endDate);
+  const qs = query.toString();
+  const response = await apiRequest<PaymentApiResponse<BatchFinancialRow[]> & { meta?: BatchSummaryResult["meta"] }>(
+    `/api/payments/batch-summary${qs ? `?${qs}` : ""}`
+  );
+  return {
+    batches: response.data || [],
+    meta: response.meta ?? {
+      asOf: new Date().toISOString(),
+      courseId: params.courseId ?? null,
+      startDate: params.startDate ?? null,
+      endDate: params.endDate ?? null,
+    },
+  };
+}
