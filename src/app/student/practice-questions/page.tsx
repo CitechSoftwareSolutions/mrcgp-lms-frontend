@@ -13,7 +13,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import ProgressBar from "@/components/practice-questions/ProgressBar";
 import ModuleTabs from "@/components/practice-questions/ModuleTabs";
-import QuestionAccordionItem from "@/components/practice-questions/QuestionAccordionItem";
+import PracticeQuestionCard from "@/components/practice-questions/PracticeQuestionCard";
 import {
   AlertCircle,
   HelpCircle,
@@ -21,9 +21,6 @@ import {
   ChevronDown,
   GraduationCap,
   Sparkles,
-  CheckCircle2,
-  Layers,
-  Clock,
   Check,
 } from "lucide-react";
 
@@ -47,12 +44,10 @@ export default function PracticeQuestionsPage() {
 
   // Questions state for selected course & module
   const [questions, setQuestions] = useState<PracticeQuestion[]>([]);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
   const [progress, setProgress] = useState<ModuleProgress>({ reviewed: 0, total: 0 });
   const [questionsLoading, setQuestionsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Single expanded question accordion state
-  const [expandedQuestionId, setExpandedQuestionId] = useState<number | null>(null);
 
   // Close course dropdown on outside click
   useEffect(() => {
@@ -104,6 +99,7 @@ export default function PracticeQuestionsPage() {
     if (!selectedCourseId) {
       setModules([]);
       setActiveTab("final");
+      setCurrentQuestionIndex(0);
       return;
     }
 
@@ -119,6 +115,7 @@ export default function PracticeQuestionsPage() {
           } else {
             setActiveTab("final");
           }
+          setCurrentQuestionIndex(0);
         }
       })
       .catch((err) => {
@@ -126,6 +123,7 @@ export default function PracticeQuestionsPage() {
         if (isMounted) {
           setModules([]);
           setActiveTab("final");
+          setCurrentQuestionIndex(0);
         }
       })
       .finally(() => {
@@ -143,6 +141,7 @@ export default function PracticeQuestionsPage() {
   const loadQuestions = useCallback(() => {
     if (!selectedCourseId) {
       setQuestions([]);
+      setCurrentQuestionIndex(0);
       setProgress({ reviewed: 0, total: 0 });
       return;
     }
@@ -161,18 +160,13 @@ export default function PracticeQuestionsPage() {
         const fetchedQuestions = res?.questions || [];
         setQuestions(fetchedQuestions);
         setProgress(res?.module_progress || { reviewed: 0, total: fetchedQuestions.length });
-
-        // Auto-expand the first question by default
-        if (fetchedQuestions.length > 0) {
-          setExpandedQuestionId(fetchedQuestions[0].question_id);
-        } else {
-          setExpandedQuestionId(null);
-        }
+        setCurrentQuestionIndex(0);
       })
       .catch((err) => {
         console.error("Failed to load practice questions:", err);
         setError(err.message || "Failed to load practice questions for this course.");
         setQuestions([]);
+        setCurrentQuestionIndex(0);
         setProgress({ reviewed: 0, total: 0 });
       })
       .finally(() => {
@@ -184,10 +178,54 @@ export default function PracticeQuestionsPage() {
     loadQuestions();
   }, [loadQuestions]);
 
-  // Handle accordion expansion
-  const handleAccordionToggle = (questionId: number) => {
-    setExpandedQuestionId((prev) => (prev === questionId ? null : questionId));
+  // Handle module tab change (resets index to 0)
+  const handleModuleTabChange = (newTab: number | "final") => {
+    setActiveTab(newTab);
+    setCurrentQuestionIndex(0);
   };
+
+  // Handle Next Question
+  const handleNextQuestion = useCallback(() => {
+    setCurrentQuestionIndex((prev) => Math.min(questions.length - 1, prev + 1));
+  }, [questions.length]);
+
+  // Handle Previous Question
+  const handlePreviousQuestion = useCallback(() => {
+    setCurrentQuestionIndex((prev) => Math.max(0, prev - 1));
+  }, []);
+
+  // Handle direct jump to question
+  const handleJumpToQuestion = useCallback((index: number) => {
+    if (index >= 0 && index < questions.length) {
+      setCurrentQuestionIndex(index);
+    }
+  }, [questions.length]);
+
+  // Keyboard navigation shortcuts
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      const activeElement = document.activeElement;
+      const isInput =
+        activeElement?.tagName === "INPUT" ||
+        activeElement?.tagName === "TEXTAREA" ||
+        activeElement?.getAttribute("contenteditable") === "true";
+
+      if (isInput) return;
+
+      if (e.key === "ArrowRight" && currentQuestionIndex < questions.length - 1) {
+        e.preventDefault();
+        handleNextQuestion();
+      } else if (e.key === "ArrowLeft" && currentQuestionIndex > 0) {
+        e.preventDefault();
+        handlePreviousQuestion();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [currentQuestionIndex, questions.length, handleNextQuestion, handlePreviousQuestion]);
 
   // Handle progress update when a question is reviewed
   const handleQuestionReviewed = (questionId: number) => {
@@ -221,6 +259,8 @@ export default function PracticeQuestionsPage() {
     return courses.find((c) => c.course_id === selectedCourseId) || null;
   }, [courses, selectedCourseId]);
 
+  const currentQuestion = questions[currentQuestionIndex] || null;
+
   return (
     <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 sm:py-8 space-y-6">
       {/* Page Header & Enrolled Course Selector */}
@@ -236,7 +276,7 @@ export default function PracticeQuestionsPage() {
               </h1>
             </div>
             <p className="text-sm font-body-md text-on-surface-variant">
-              Select your enrolled course and module to practice self-study revision questions.
+              Select your enrolled course and module to practice self-study revision questions one by one.
             </p>
           </div>
 
@@ -380,13 +420,11 @@ export default function PracticeQuestionsPage() {
           <ProgressBar reviewed={progress.reviewed} total={progress.total} />
 
           {/* Module Tabs & Questions for Selected Course */}
-          <section className="space-y-4">
+          <section className="space-y-5">
             <ModuleTabs
               modules={modules}
               activeTab={activeTab}
-              onChange={(newTab) => {
-                setActiveTab(newTab);
-              }}
+              onChange={handleModuleTabChange}
               loading={questionsLoading || modulesLoading}
             />
 
@@ -400,16 +438,17 @@ export default function PracticeQuestionsPage() {
 
             {/* Loading Skeletons */}
             {questionsLoading ? (
-              <div className="space-y-4 pt-2">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="bg-surface border border-outline-variant rounded-2xl p-lg space-y-3 animate-pulse"
-                  >
-                    <div className="h-4 bg-surface-variant rounded-md w-1/4" />
-                    <div className="h-4 bg-surface-variant rounded-md w-3/4" />
-                  </div>
-                ))}
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 animate-pulse">
+                <div className="flex items-center justify-between">
+                  <div className="h-6 bg-slate-200 dark:bg-slate-800 rounded-xl w-36" />
+                  <div className="h-8 bg-slate-200 dark:bg-slate-800 rounded-xl w-24" />
+                </div>
+                <div className="h-20 bg-slate-100 dark:bg-slate-800/60 rounded-2xl w-full" />
+                <div className="space-y-3">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="h-14 bg-slate-100 dark:bg-slate-800/60 rounded-2xl w-full" />
+                  ))}
+                </div>
               </div>
             ) : questions.length === 0 ? (
               /* Empty State */
@@ -427,20 +466,22 @@ export default function PracticeQuestionsPage() {
                 </p>
               </div>
             ) : (
-              /* Vertical Accordion List of Course-Specific Questions */
-              <div className="space-y-4 pt-2">
-                {questions.map((question, idx) => (
-                  <QuestionAccordionItem
-                    key={question.question_id}
-                    question={question}
-                    index={idx + 1}
-                    isExpanded={expandedQuestionId === question.question_id}
-                    onToggle={() => handleAccordionToggle(question.question_id)}
-                    studentId={studentId}
-                    onQuestionReviewed={handleQuestionReviewed}
-                  />
-                ))}
-              </div>
+              /* Step-by-Step Question Card with Next/Previous Controls */
+              currentQuestion && (
+                <PracticeQuestionCard
+                  question={currentQuestion}
+                  currentIndex={currentQuestionIndex}
+                  totalQuestions={questions.length}
+                  studentId={studentId}
+                  onQuestionReviewed={handleQuestionReviewed}
+                  onNext={handleNextQuestion}
+                  onPrevious={handlePreviousQuestion}
+                  hasNext={currentQuestionIndex < questions.length - 1}
+                  hasPrevious={currentQuestionIndex > 0}
+                  questions={questions}
+                  onJumpToQuestion={handleJumpToQuestion}
+                />
+              )
             )}
           </section>
         </>
