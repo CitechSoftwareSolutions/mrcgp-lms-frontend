@@ -18,7 +18,7 @@ export function formatCurrency(
 
   // Graceful handling for legacy rows where currency was not configured
   if (!currencyCode || !currencyCode.trim()) {
-    return `${numeric.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Currency not configured)`;
+    return numeric.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   try {
