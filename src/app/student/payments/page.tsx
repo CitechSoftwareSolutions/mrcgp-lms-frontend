@@ -1,0 +1,255 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertCircle, CreditCard, RefreshCw } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import {
+  StudentCoursePayments,
+  StudentSlip,
+  fetchStudentPayments,
+  fetchStudentSlips,
+} from "@/lib/student-payments-api";
+import { sortCoursesForDisplay } from "@/utils/studentPayments";
+import { DEFAULT_CURRENCY_SYMBOL } from "@/utils/paymentAnalytics";
+import { StudentPaymentSummary } from "@/components/student-payments/StudentPaymentSummary";
+import { CoursePaymentCard } from "@/components/student-payments/CoursePaymentCard";
+import { PayInstallmentDialog } from "@/components/student-payments/PayInstallmentDialog";
+import { PayTarget, payTargetKey } from "@/components/student-payments/payTarget";
+import { StudentSlipViewerModal } from "@/components/student-payments/StudentSlipViewerModal";
+import { UrgencyLegend } from "@/components/student-payments/UrgencyBadge";
+import { ToastContainer, ToastMessage } from "@/components/ui/Toast";
+
+interface LoadResult {
+  /** The request this result answers */
+  key: string;
+  courses: StudentCoursePayments[] | null;
+  /** The student's uploaded bank slips; an empty list when they could not be loaded */
+  slips: StudentSlip[];
+  error: string | null;
+}
+
+const NO_SLIPS: StudentSlip[] = [];
+
+const CLOCK_TICK_MS = 60_000;
+
+function PaymentsSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse" aria-busy="true" aria-label="Loading payments">
+      <div className="h-28 rounded-2xl bg-slate-200/70" />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="h-28 rounded-2xl bg-slate-200/70" />
+        ))}
+      </div>
+      <div className="h-96 rounded-2xl bg-slate-200/70" />
+    </div>
+  );
+}
+
+export default function StudentPaymentsPage() {
+  const { user } = useAuth();
+  const studentId = user?.student?.studentId ?? null;
+
+  const [reloadToken, setReloadToken] = useState(0);
+  const [result, setResult] = useState<LoadResult | null>(null);
+  // "Today" is state so urgency colours stay correct if the tab is left open
+  const [now, setNow] = useState(() => new Date());
+  const [payTarget, setPayTarget] = useState<PayTarget | null>(null);
+  const [viewSlip, setViewSlip] = useState<StudentSlip | null>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const requestKey = `${studentId}|${reloadToken}`;
+
+  useEffect(() => {
+    if (studentId === null) return;
+    let cancelled = false;
+    // The slips are a bonus: if they cannot be loaded the payments still show
+    Promise.allSettled([fetchStudentPayments(studentId), fetchStudentSlips(studentId)]).then(
+      ([paymentsResult, slipsResult]) => {
+        if (cancelled) return;
+        if (paymentsResult.status === "fulfilled") {
+          setResult((prev) => ({
+            key: requestKey,
+            courses: paymentsResult.value.courses,
+            slips: slipsResult.status === "fulfilled" ? slipsResult.value : prev?.slips ?? NO_SLIPS,
+            error: null,
+          }));
+          setNow(new Date());
+        } else {
+          const err: unknown = paymentsResult.reason;
+          setResult((prev) => ({
+            key: requestKey,
+            courses: prev?.courses ?? null,
+            slips: prev?.slips ?? NO_SLIPS,
+            error: err instanceof Error ? err.message : "Unable to load your payments. Please try again.",
+          }));
+        }
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [studentId, requestKey]);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), CLOCK_TICK_MS);
+    return () => clearInterval(id);
+  }, []);
+
+  const addToast = useCallback((type: ToastMessage["type"], message: string, title?: string) => {
+    const id = `${Date.now()}-${Math.random()}`;
+    setToasts((prev) => [...prev, { id, type, title, message }]);
+    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 5000);
+  }, []);
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const reload = () => setReloadToken((t) => t + 1);
+
+  const courses = result?.courses ?? null;
+  const slips = result?.slips ?? NO_SLIPS;
+  const isLoading = studentId !== null && result?.key !== requestKey;
+  const loadError = result?.key === requestKey ? result.error : null;
+  const sortedCourses = useMemo(() => (courses ? sortCoursesForDisplay(courses) : []), [courses]);
+
+  const handleSlipUploaded = (message: string) => {
+    setPayTarget(null);
+    addToast("success", message, "Slip uploaded");
+    reload();
+  };
+
+  const handlePaid = (message?: string) => {
+    setPayTarget(null);
+    addToast("success", message || "Your payment was received. Thank you!", "Payment complete");
+    reload();
+  };
+
+  return (
+    <div className="flex-1 bg-[#f8f9fa] min-h-screen text-[#191c1d]">
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 py-4 pr-4 pl-16 sm:pr-6 lg:px-8">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-xs shrink-0">
+                <CreditCard className="w-4 h-4" />
+              </div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Payments</h1>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Your installment dates and payment history for each course.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={reload}
+            disabled={isLoading}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-slate-900 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {studentId === null ? (
+          <div role="alert" className="bg-white max-w-md mx-auto p-8 rounded-2xl border border-slate-200 shadow-sm text-center">
+            <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 mx-auto flex items-center justify-center mb-4">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <h2 className="text-lg font-bold text-slate-900 mb-1">Student profile not found</h2>
+            <p className="text-sm text-slate-500">
+              This page is only available to student accounts. Please sign in with your student login.
+            </p>
+          </div>
+        ) : !courses && isLoading ? (
+          <PaymentsSkeleton />
+        ) : !courses ? (
+          <div role="alert" className="bg-white max-w-md mx-auto p-8 rounded-2xl border border-slate-200 shadow-sm text-center">
+            <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 mx-auto flex items-center justify-center mb-4">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <h2 className="text-lg font-bold text-slate-900 mb-1">Payments unavailable</h2>
+            <p className="text-sm text-slate-500 mb-6">{loadError || "Unable to retrieve your payment information."}</p>
+            <button
+              type="button"
+              onClick={reload}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-xl transition-colors shadow-sm cursor-pointer"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Try again
+            </button>
+          </div>
+        ) : courses.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-12 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-4">
+              <CreditCard className="w-6 h-6" />
+            </div>
+            <h2 className="text-base font-bold text-slate-900 mb-1">No payments to show yet</h2>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto">
+              Once you are enrolled in a course, its installment schedule and payment history will appear here.
+            </p>
+          </div>
+        ) : (
+          <>
+            {loadError && (
+              <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                <span className="flex-1">{loadError} Showing the last information that loaded.</span>
+                <button type="button" onClick={reload} className="font-semibold underline cursor-pointer">
+                  Retry
+                </button>
+              </div>
+            )}
+
+            <div className={`space-y-6 transition-opacity duration-200 ${isLoading ? "opacity-60" : ""}`}>
+              <StudentPaymentSummary
+                courses={sortedCourses}
+                now={now}
+                symbol={DEFAULT_CURRENCY_SYMBOL}
+                onPay={setPayTarget}
+                slips={slips}
+                onViewSlip={setViewSlip}
+              />
+
+              <UrgencyLegend />
+
+              <div className="space-y-6">
+                {sortedCourses.map((course) => (
+                  <CoursePaymentCard
+                    key={course.enrollmentId}
+                    course={course}
+                    now={now}
+                    symbol={DEFAULT_CURRENCY_SYMBOL}
+                    onPay={(c, installment) => setPayTarget({ kind: "installment", course: c, installment })}
+                    onPayBalance={(c, amount) => setPayTarget({ kind: "balance", course: c, amount })}
+                    slips={slips}
+                    onViewSlip={setViewSlip}
+                  />
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+      </main>
+
+      {payTarget && studentId !== null && (
+        <PayInstallmentDialog
+          key={payTargetKey(payTarget)}
+          studentId={studentId}
+          target={payTarget}
+          now={now}
+          symbol={DEFAULT_CURRENCY_SYMBOL}
+          onClose={() => setPayTarget(null)}
+          onPaid={handlePaid}
+          onSlipUploaded={handleSlipUploaded}
+        />
+      )}
+
+      {viewSlip && <StudentSlipViewerModal key={viewSlip.slipId} slip={viewSlip} onClose={() => setViewSlip(null)} />}
+    </div>
+  );
+}

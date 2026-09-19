@@ -9,6 +9,7 @@ import {
   CheckCircleIcon,
   VideoIcon,
   CreditCardIcon,
+  ShieldCheckIcon,
   SettingsIcon,
 } from "../components/ui/Icons";
 
@@ -101,8 +102,14 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         href: "/admin/payments",
         icon: CreditCardIcon,
         section: "Finance",
-        badge: "Upcoming",
-        isImplemented: false,
+        isImplemented: true,
+      },
+      {
+        label: "Bank Slips",
+        href: "/admin/payment-slips",
+        icon: ShieldCheckIcon,
+        section: "Finance",
+        isImplemented: true,
       },
     ],
   },

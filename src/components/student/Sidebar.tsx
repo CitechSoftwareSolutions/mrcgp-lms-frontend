@@ -14,6 +14,7 @@ import {
   Menu,
   X,
   Sparkles,
+  CreditCard,
   Layers,
   BarChart3,
 } from "lucide-react";
@@ -26,6 +27,7 @@ const STUDENT_NAV_ITEMS = [
   { href: "/student/practice-questions", label: "Practice Questions", icon: GraduationCap },
   { href: "/student/mock-exams", label: "Mock Exams", icon: Layers },
   { href: "/student/quizzes", label: "Quizzes", icon: HelpCircle },
+  { href: "/student/payments", label: "Payments", icon: CreditCard },
   { href: "/student/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/student/assessments", label: "Assessments", icon: Award },
 ];
