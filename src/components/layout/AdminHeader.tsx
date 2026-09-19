@@ -33,13 +33,13 @@ export function AdminHeader({ onToggleMobileMenu, isMobileMenuOpen }: AdminHeade
             </div>
             <div className="flex flex-col">
               <span className="text-sm font-bold text-slate-900 tracking-tight leading-tight flex items-center gap-1.5">
-                MRCGP LMS
+                MRCGP Fast Track LMS
                 <span className="text-[10px] px-1.5 py-0.2 bg-emerald-100 text-emerald-800 font-semibold rounded uppercase tracking-wider">
                   Admin
                 </span>
               </span>
               <span className="text-[11px] text-slate-500 font-medium leading-none mt-0.5">
-                Royal College Training Portal
+                Family Medicine Forum
               </span>
             </div>
           </Link>

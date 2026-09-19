@@ -105,7 +105,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     loadRecordingData();
   }, [recordingId]);
 
-  // Security: Prevent right-click, text selection, and keyboard inspect/save shortcuts
+  // Security: Prevent right-click, text selection, screenshots, and keyboard inspect/save/print shortcuts
   useEffect(() => {
     const handleContextMenu = (e: MouseEvent) => {
       e.preventDefault();
@@ -113,13 +113,19 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Prevent Ctrl+S, Ctrl+U, F12, Ctrl+Shift+I, Ctrl+Shift+C
       if (
-        (e.ctrlKey && (e.key === 's' || e.key === 'S' || e.key === 'u' || e.key === 'U')) ||
+        e.key === 'PrintScreen' ||
+        (e.ctrlKey && (e.key === 'p' || e.key === 'P' || e.key === 's' || e.key === 'S' || e.key === 'u' || e.key === 'U')) ||
+        (e.metaKey && (e.key === 'p' || e.key === 'P' || e.key === 's' || e.key === 'S')) ||
         e.key === 'F12' ||
-        (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'C' || e.key === 'c'))
+        (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'C' || e.key === 'c' || e.key === 'S' || e.key === 's'))
       ) {
         e.preventDefault();
+        if (e.key === 'PrintScreen') {
+          try {
+            navigator.clipboard.writeText('');
+          } catch {}
+        }
         return false;
       }
     };

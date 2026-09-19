@@ -34,7 +34,7 @@ export function Button({
     secondary:
       "bg-slate-800 hover:bg-slate-900 text-white shadow-xs focus:ring-slate-700 border border-slate-900 active:bg-slate-950",
     outline:
-      "bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-xs focus:ring-emerald-500 active:bg-slate-100",
+      "bg-slate-50/90 hover:bg-slate-100 text-slate-700 hover:text-slate-900 border border-slate-200/90 hover:border-slate-300 shadow-2xs focus:ring-2 focus:ring-emerald-600/30 active:bg-slate-200/70 font-semibold",
     ghost:
       "bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 focus:ring-slate-400 active:bg-slate-200",
     danger:

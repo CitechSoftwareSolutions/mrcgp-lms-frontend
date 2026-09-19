@@ -499,3 +499,18 @@ body {
   accent-color: var(--primary) !important;
 }
 
+/* Print Protection & Security */
+@media print {
+  html, body {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
+
+.secure-protected-content {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+}
+

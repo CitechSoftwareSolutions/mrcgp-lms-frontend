@@ -125,7 +125,7 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
             <span>Sign Out</span>
           </button>
           <div className="text-[11px] text-slate-400 text-center font-medium">
-            MRCGP LMS
+            MRCGP Fast Track LMS
           </div>
         </div>
       </aside>
@@ -143,7 +143,7 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
                 <div className="w-7 h-7 rounded bg-emerald-700 flex items-center justify-center text-white">
                   <GraduationCapIcon className="w-4 h-4" />
                 </div>
-                <span className="font-bold text-sm text-slate-900">MRCGP LMS</span>
+                <span className="font-bold text-sm text-slate-900">MRCGP Fast Track LMS</span>
               </div>
               <button
                 type="button"
@@ -182,7 +182,7 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
                 <span>Sign Out</span>
               </button>
               <div className="text-[11px] text-slate-400 text-center font-medium">
-                MRCGP LMS
+                MRCGP Fast Track LMS
               </div>
             </div>
           </div>

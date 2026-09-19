@@ -9,7 +9,6 @@ import {
   CheckCircleIcon,
   VideoIcon,
   CreditCardIcon,
-  ShieldCheckIcon,
   SettingsIcon,
 } from "../components/ui/Icons";
 
@@ -90,8 +89,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         href: "/admin/materials",
         icon: FileTextIcon,
         section: "Academic Management",
-        badge: "Upcoming",
-        isImplemented: false,
+        isImplemented: true,
       },
     ],
   },
@@ -111,14 +109,6 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
   {
     title: "System",
     items: [
-      {
-        label: "Administration",
-        href: "/admin/administration",
-        icon: ShieldCheckIcon,
-        section: "System",
-        badge: "Upcoming",
-        isImplemented: false,
-      },
       {
         label: "Settings",
         href: "/admin/settings",
