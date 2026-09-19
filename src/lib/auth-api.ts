@@ -1,5 +1,5 @@
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
 
 export interface LoginPayload {
   email: string;
@@ -281,6 +281,11 @@ export async function authFetch(url: string, options: RequestInit = {}): Promise
     if (newToken) {
       headers.set("Authorization", `Bearer ${newToken}`);
       response = await fetch(url, { ...options, headers });
+    } else {
+      authStorage.clearAuth();
+      if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
+        window.location.href = "/login?reason=session_expired";
+      }
     }
   }
 
