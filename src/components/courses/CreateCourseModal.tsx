@@ -44,8 +44,8 @@ export function CreateCourseModal({
   const [currencyCode, setCurrencyCode] = useState("GBP");
   const [modeIndividual, setModeIndividual] = useState(true);
   const [modeGroup, setModeGroup] = useState(true);
-  const [individualPrice, setIndividualPrice] = useState<string>("650.00");
-  const [groupPrice, setGroupPrice] = useState<string>("450.00");
+  const [individualPrice, setIndividualPrice] = useState<string>("00.00");
+  const [groupPrice, setGroupPrice] = useState<string>("00.00");
 
   const [payFull, setPayFull] = useState(true);
   const [payTwoInstallments, setPayTwoInstallments] = useState(true);
@@ -109,8 +109,8 @@ export function CreateCourseModal({
     setCurrencyCode("GBP");
     setModeIndividual(true);
     setModeGroup(true);
-    setIndividualPrice("650.00");
-    setGroupPrice("450.00");
+    setIndividualPrice("00.00");
+    setGroupPrice("00.00");
     setPayFull(true);
     setPayTwoInstallments(true);
     setPayMonthly(false);

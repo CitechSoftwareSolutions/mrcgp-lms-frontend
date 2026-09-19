@@ -57,14 +57,14 @@ function EditCourseModalForm({
       ? formatCurrencyDecimal(indOpt.price)
       : course.price !== undefined
       ? formatCurrencyDecimal(course.price)
-      : "650.00"
+      : "00.00"
   );
   const [groupPrice, setGroupPrice] = useState<string>(
     grpOpt?.price !== undefined
       ? formatCurrencyDecimal(grpOpt.price)
       : course.price !== undefined
       ? formatCurrencyDecimal(course.price)
-      : "450.00"
+      : "00.00"
   );
 
   // Payment options
