@@ -300,9 +300,37 @@ export default function AdminSettingsPage() {
           setFullName(profileData.value.fullName || "");
         }
         if (prefsData.status === "fulfilled") {
-          setPreferences(prefsData.value);
-          applyThemeMode(prefsData.value.appearance?.theme || "light");
-          applyAccentColor(prefsData.value.appearance?.accentColor || "emerald");
+          let savedAccent: "emerald" | "teal" | "sapphire" | "violet" | "amber" | "black" = "emerald";
+          let savedTheme: "light" | "dark" | "system" = "light";
+          if (typeof window !== "undefined") {
+            const localAcc = localStorage.getItem("mrcgp_accent_color") as typeof savedAccent | null;
+            const localTh = localStorage.getItem("mrcgp_theme_mode") as typeof savedTheme | null;
+            if (localAcc) {
+              savedAccent = localAcc;
+            } else if (prefsData.value.appearance?.accentColor) {
+              savedAccent = prefsData.value.appearance.accentColor;
+            }
+
+            if (localTh) {
+              savedTheme = localTh;
+            } else if (prefsData.value.appearance?.theme) {
+              savedTheme = prefsData.value.appearance.theme;
+            }
+          } else {
+            savedAccent = prefsData.value.appearance?.accentColor || "emerald";
+            savedTheme = prefsData.value.appearance?.theme || "light";
+          }
+
+          setPreferences({
+            ...prefsData.value,
+            appearance: {
+              ...prefsData.value.appearance,
+              accentColor: savedAccent,
+              theme: savedTheme,
+            },
+          });
+          applyThemeMode(savedTheme);
+          applyAccentColor(savedAccent);
         }
         if (sysData.status === "fulfilled") {
           setSystemSettings(sysData.value);

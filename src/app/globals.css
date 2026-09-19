@@ -361,8 +361,13 @@ body {
 }
 
 [data-accent] .hover\:text-emerald-600:hover,
+[data-accent] .hover\:text-emerald-700:hover,
+[data-accent] .hover\:text-emerald-800:hover,
+[data-accent] .hover\:text-emerald-500:hover,
 [data-accent] .group:hover .group-hover\:text-emerald-600,
 [data-accent] .group:hover .group-hover\:text-emerald-400,
+[data-accent] .group:hover .group-hover\:text-emerald-500,
+[data-accent] .group:hover .group-hover\:text-emerald-700,
 [data-accent] .hover\:text-\[\#006c49\]:hover,
 [data-accent] [class*="hover:text-[#006c49]"]:hover {
   color: var(--primary) !important;
