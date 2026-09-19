@@ -10,6 +10,9 @@ import {
 } from "@/lib/student-api";
 import { UISelect } from "@/components/common/UISelect";
 import { UIDatePicker } from "@/components/common/UIDatePicker";
+import { useCurrencySymbol } from "@/components/payments/useCurrencySymbol";
+import { formatMoney } from "@/utils/paymentAnalytics";
+import { useSystemDateFormat } from "@/lib/date-utils";
 import {
   ArrowLeft,
   User,
@@ -94,7 +97,11 @@ export default function AddNewStudentPage() {
     email: string;
     studentCode: string;
     password: string;
+    /** What became of the payment plan chosen in step 3 */
+    planNote: { saved: boolean; text: string } | null;
   } | null>(null);
+  const currencySymbol = useCurrencySymbol();
+  const { formatDate } = useSystemDateFormat();
 
   // Section 1: Course (First) & Enrollment Mode
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
@@ -174,6 +181,14 @@ export default function AddNewStudentPage() {
 
   // Selected Course details
   const selectedCourse = courses.find((c) => String(c.courseId) === String(selectedCourseId));
+
+  // The installments must add up to the course fee exactly (the server enforces the same rule)
+  const feeCents = selectedCourse ? Math.round(Number(selectedCourse.price) * 100) || 0 : 0;
+  const installmentTotalCents = installments.reduce(
+    (sum, row) => sum + (Math.round(Number(row.amount) * 100) || 0),
+    0
+  );
+  const installmentGapCents = feeCents - installmentTotalCents;
 
   // Filter available batches specifically for the selected course
   const batchesForSelectedCourse = React.useMemo(() => {
@@ -258,6 +273,24 @@ export default function AddNewStudentPage() {
       return;
     }
 
+    if (paymentPlanType === "FULL" && paymentDeadlinePreset === "CUSTOM" && !customDeadlineDate) {
+      showToast("error", "Please pick the custom payment deadline date");
+      return;
+    }
+    if (paymentPlanType === "INSTALLMENTS") {
+      if (installments.some((row) => !(Number(row.amount) > 0) || !row.dueDate)) {
+        showToast("error", "Every installment needs an amount and a due date");
+        return;
+      }
+      if (feeCents > 0 && installmentGapCents !== 0) {
+        showToast(
+          "error",
+          `The installments add up to ${formatMoney(installmentTotalCents / 100, currencySymbol)} but the course fee is ${formatMoney(feeCents / 100, currencySymbol)}`
+        );
+        return;
+      }
+    }
+
     try {
       setSubmitting(true);
 
@@ -306,12 +339,32 @@ export default function AddNewStudentPage() {
         },
       });
 
-      showToast("success", "Student registered and credentials emailed successfully!");
+      const plan = result?.paymentPlan as
+        | { saved: true; planName: string; installments: number; firstDueDate: string }
+        | { saved: false; reason: string }
+        | undefined;
+      let planNote: { saved: boolean; text: string } | null = null;
+      if (plan?.saved) {
+        planNote = {
+          saved: true,
+          text: `${plan.planName}: ${plan.installments} ${plan.installments === 1 ? "payment" : "payments"}, first due ${formatDate(plan.firstDueDate)}`,
+        };
+      } else if (plan) {
+        planNote = { saved: false, text: `Payment plan was NOT saved. ${plan.reason}.` };
+      }
+
+      showToast(
+        plan && !plan.saved ? "error" : "success",
+        plan && !plan.saved
+          ? "Student registered, but the payment plan was not saved"
+          : "Student registered and credentials emailed successfully!"
+      );
       setSuccessModalData({
         fullName: fullName.trim(),
         email: email.trim(),
         studentCode: studentCode.trim(),
         password,
+        planNote,
       });
     } catch (err: any) {
       showToast("error", err.message || "Failed to register student");
@@ -391,7 +444,7 @@ export default function AddNewStudentPage() {
                 </span>
                 {selectedCourse && (
                   <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                    Fee: ${Number(selectedCourse.price).toFixed(2)} • {selectedCourse.durationWeeks} Weeks
+                    Fee: {formatMoney(Number(selectedCourse.price), currencySymbol)} • {selectedCourse.durationWeeks} Weeks
                   </span>
                 )}
               </div>
@@ -407,7 +460,7 @@ export default function AddNewStudentPage() {
                 <option value="">-- Choose Course to Enroll In --</option>
                 {courses.map((c) => (
                   <option key={c.courseId} value={c.courseId}>
-                    {c.courseName} — ${Number(c.price).toFixed(2)} ({c.durationWeeks} weeks)
+                    {c.courseName} — {formatMoney(Number(c.price), currencySymbol)} ({c.durationWeeks} weeks)
                   </option>
                 ))}
               </UISelect>
@@ -779,7 +832,7 @@ export default function AddNewStudentPage() {
             {/* Payment Plan Type Selection */}
             <div>
               <label className="block font-bold text-slate-800 mb-2">
-                Choose Payment Structure {selectedCourse && `(Total: $${Number(selectedCourse.price).toFixed(2)})`}
+                Choose Payment Structure {selectedCourse && `(Total: ${formatMoney(Number(selectedCourse.price), currencySymbol)})`}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label
@@ -918,7 +971,7 @@ export default function AddNewStudentPage() {
 
                       <div className="sm:col-span-4">
                         <label className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-0.5">
-                          Amount ($ / £)
+                          Amount ({currencySymbol})
                         </label>
                         <input
                           type="number"
@@ -958,6 +1011,33 @@ export default function AddNewStudentPage() {
                     </div>
                   ))}
                 </div>
+
+                {feeCents > 0 && (
+                  <div
+                    role="status"
+                    className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold ${
+                      installmentGapCents === 0
+                        ? "border-green-200 bg-green-50 text-green-800"
+                        : "border-amber-200 bg-amber-50 text-amber-800"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      {installmentGapCents === 0 ? (
+                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      {installmentGapCents === 0
+                        ? "The installments match the course fee"
+                        : installmentGapCents > 0
+                          ? `${formatMoney(installmentGapCents / 100, currencySymbol)} still to allocate`
+                          : `${formatMoney(-installmentGapCents / 100, currencySymbol)} over the course fee`}
+                    </span>
+                    <span>
+                      {formatMoney(installmentTotalCents / 100, currencySymbol)} of {formatMoney(feeCents / 100, currencySymbol)}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1075,6 +1155,23 @@ export default function AddNewStudentPage() {
                 <span className="font-mono font-bold text-[#006c49] bg-white border border-emerald-200 px-2 py-0.5 rounded-md select-all">{successModalData.password}</span>
               </div>
             </div>
+
+            {successModalData.planNote && (
+              <p
+                className={`mb-5 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold ${
+                  successModalData.planNote.saved
+                    ? "border-green-200 bg-green-50 text-green-800"
+                    : "border-amber-200 bg-amber-50 text-amber-800"
+                }`}
+              >
+                {successModalData.planNote.saved ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                )}
+                <span>{successModalData.planNote.text}</span>
+              </p>
+            )}
 
             {/* Action Buttons */}
             <div className="grid grid-cols-2 gap-3">
