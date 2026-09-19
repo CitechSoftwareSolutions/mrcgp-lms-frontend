@@ -41,8 +41,9 @@ export async function apiRequest<T>(
   const url = `${API_HOST}${fullPath}`;
   const token = getAuthToken();
 
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
   const headers: HeadersInit = {
-    "Content-Type": "application/json",
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
     ...(options.headers || {}),
   };
 

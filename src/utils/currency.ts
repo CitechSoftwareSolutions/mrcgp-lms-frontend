@@ -33,3 +33,21 @@ export function formatCurrency(
     return `${currencyCode.toUpperCase()} ${numeric.toFixed(2)}`;
   }
 }
+
+/**
+ * Formats a numeric or string value to a standard 2-decimal currency string (e.g. 1540 -> "1540.00").
+ * Returns an empty string if input is empty, null, or undefined.
+ */
+export function formatCurrencyDecimal(
+  value: number | string | null | undefined
+): string {
+  if (value === null || value === undefined || value === "") {
+    return "";
+  }
+  const numeric =
+    typeof value === "string" ? parseFloat(value.replace(/,/g, "").trim()) : value;
+  if (isNaN(numeric)) {
+    return "";
+  }
+  return numeric.toFixed(2);
+}
