@@ -1,6 +1,6 @@
 import { authFetch } from "./auth-api";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
 
 export { API_BASE };
 
@@ -165,6 +165,48 @@ export async function getCourses(): Promise<Course[]> {
       createdAt: (item.createdAt as string) ?? (item.created_at as string) ?? "",
     };
   });
+}
+
+export async function getStudentEnrolledCourses(studentId?: number): Promise<Course[]> {
+  const user = authStorage.getUser();
+  const sId = studentId || user?.student?.studentId || user?.userId;
+  const headers: HeadersInit = {
+    "Content-Type": "application/json",
+  };
+  const token = authStorage.getAccessToken();
+  if (token) {
+    (headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
+  }
+
+  const endpoint = sId
+    ? `${API_BASE}/students/${sId}/courses`
+    : `${API_BASE}/courses/enrolled`;
+
+  try {
+    const res = await fetch(endpoint, { headers });
+    const json = await res.json();
+    if (res.ok && json.success && Array.isArray(json.data)) {
+      return json.data.map((item: any) => {
+        const courseId = (item.courseId as number) ?? (item.course_id as number) ?? 0;
+        const courseName = (item.courseName as string) ?? (item.course_name as string) ?? "";
+        return {
+          course_id: courseId,
+          course_name: courseName,
+          courseId,
+          courseName,
+          description: (item.description as string) ?? null,
+          price: (item.price as string | number) ?? 0,
+          durationWeeks: (item.durationWeeks as number) ?? (item.duration_weeks as number) ?? 0,
+          status: (item.status as string) ?? "ACTIVE",
+          createdAt: (item.createdAt as string) ?? "",
+        };
+      });
+    }
+  } catch (err) {
+    console.warn("Could not fetch student enrolled courses, falling back to all courses:", err);
+  }
+
+  return getCourses();
 }
 
 export async function getCourseModules(courseId: number): Promise<CourseModule[]> {
