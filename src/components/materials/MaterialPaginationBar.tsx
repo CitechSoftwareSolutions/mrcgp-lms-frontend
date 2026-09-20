@@ -7,6 +7,8 @@ interface MaterialPaginationBarProps {
   onPageChange: (newPage: number) => void;
   onLimitChange: (newLimit: number) => void;
   isLoading?: boolean;
+  /** What is being counted, e.g. "recordings" */
+  itemLabel?: string;
 }
 
 export function MaterialPaginationBar({
@@ -14,6 +16,7 @@ export function MaterialPaginationBar({
   onPageChange,
   onLimitChange,
   isLoading,
+  itemLabel = "materials",
 }: MaterialPaginationBarProps) {
   const { page, limit, total, totalPages } = pagination;
 
@@ -27,7 +30,7 @@ export function MaterialPaginationBar({
         <span>
           Showing <strong className="text-slate-900">{startItem}</strong> to{" "}
           <strong className="text-slate-900">{endItem}</strong> of{" "}
-          <strong className="text-slate-900">{total}</strong> materials
+          <strong className="text-slate-900">{total}</strong> {itemLabel}
         </span>
       </div>
 
