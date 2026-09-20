@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { Batch, AssignStudentInput, AccessStatus, EnrollmentStatus } from "../../types/batch.types";
 import { Modal } from "../ui/Modal";
-import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
 import { UserPlusIcon, AlertCircleIcon, UsersIcon } from "../ui/Icons";
 import { ApiError } from "../../services/api";
+import { StudentRecord } from "../../lib/student-api";
+import { StudentPicker } from "./StudentPicker";
 
 interface AssignStudentModalProps {
   isOpen: boolean;
@@ -20,7 +21,7 @@ export function AssignStudentModal({
   batch,
   onAssign,
 }: AssignStudentModalProps) {
-  const [studentId, setStudentId] = useState<number | "">("");
+  const [student, setStudent] = useState<StudentRecord | null>(null);
   const [accessStatus, setAccessStatus] = useState<AccessStatus>("OPEN");
   const [status, setStatus] = useState<EnrollmentStatus>("ACTIVE");
 
@@ -29,10 +30,18 @@ export function AssignStudentModal({
 
   if (!batch) return null;
 
+  function handleClose() {
+    setStudent(null);
+    setAccessStatus("OPEN");
+    setStatus("ACTIVE");
+    setError(null);
+    onClose();
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!studentId || Number(studentId) <= 0) {
-      setError("Please enter a valid positive Student ID.");
+    if (!student) {
+      setError("Choose a student from the list.");
       return;
     }
 
@@ -41,16 +50,12 @@ export function AssignStudentModal({
 
     try {
       await onAssign(batch!.batchId, {
-        studentId: Number(studentId),
+        studentCode: student.studentCode,
         accessStatus,
         status,
       });
 
-      // Reset
-      setStudentId("");
-      setAccessStatus("OPEN");
-      setStatus("ACTIVE");
-      onClose();
+      handleClose();
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         if (err.statusCode === 401) {
@@ -61,8 +66,6 @@ export function AssignStudentModal({
           } else {
             setError("This batch has reached its capacity.");
           }
-        } else if (err.statusCode === 404) {
-          setError("Student not found in the system.");
         } else {
           setError(err.message);
         }
@@ -79,7 +82,7 @@ export function AssignStudentModal({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       title="Assign Student to Batch"
       subtitle={`Enrolling student into ${batch.batchName}`}
       maxWidth="md"
@@ -91,7 +94,7 @@ export function AssignStudentModal({
           <div>
             <span className="font-semibold block">Batch Capacity: {batch.capacity} Students</span>
             <span className="text-[11px] text-slate-500 block mt-0.5">
-              Ensure student account exists before enrolling.
+              Students already in this batch are hidden from the list.
             </span>
           </div>
         </div>
@@ -103,17 +106,8 @@ export function AssignStudentModal({
           </div>
         )}
 
-        {/* Numeric Student ID Input */}
-        <Input
-          label="Student ID"
-          type="number"
-          min={1}
-          required
-          placeholder="e.g. 1"
-          value={studentId}
-          onChange={(e) => setStudentId(e.target.value ? Number(e.target.value) : "")}
-          helperText="Enter the registered student's primary database ID."
-        />
+        {/* Type part of an ID, name or email; only students not already in this batch are listed */}
+        <StudentPicker batchId={batch.batchId} value={student} onChange={setStudent} disabled={isSubmitting} />
 
         {/* Enrollment Access & Status */}
         <div className="grid grid-cols-2 gap-3">
@@ -139,7 +133,7 @@ export function AssignStudentModal({
 
         {/* Action Buttons */}
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 mt-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
+          <Button type="button" variant="outline" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </Button>
           <Button
