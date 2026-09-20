@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Course, CourseSession, BatchItem, ExamItem } from "../../types/course.types";
+import { CourseModuleManager } from "./CourseModuleManager";
+import { CourseProgramOverview } from "./CourseProgramOverview";
 import { Drawer } from "../ui/Drawer";
+import { ConfirmationModal } from "../ui/ConfirmationModal";
 import { CourseStatusBadge, Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
@@ -36,7 +39,7 @@ interface CourseDetailDrawerProps {
   onCourseUpdated?: () => void;
 }
 
-type TabType = "overview" | "pricing" | "sessions" | "exams" | "academic";
+type TabType = "overview" | "pricing" | "sessions" | "exams" | "academic" | "modules";
 
 export function CourseDetailDrawer({
   isOpen,
@@ -67,12 +70,16 @@ export function CourseDetailDrawer({
   const [addExamModalOpen, setAddExamModalOpen] = useState(false);
   const [examTitle, setExamTitle] = useState("");
   const [examType, setExamType] = useState<"MOCK" | "FINAL">("MOCK");
-  const [examDate, setExamDate] = useState(new Date().toISOString().split("T")[0]);
+  const [examDate, setExamDate] = useState("");
   const [examStart, setExamStart] = useState("09:00");
-  const [examEnd, setExamEnd] = useState("11:00");
+  const [examEnd, setExamEnd] = useState("12:00");
   const [examTotalMarks, setExamTotalMarks] = useState(100);
   const [examPassMarks, setExamPassMarks] = useState(50);
   const [isAddingExam, setIsAddingExam] = useState(false);
+
+  // Delete exam confirmation state
+  const [deletingExamId, setDeletingExamId] = useState<number | null>(null);
+  const [isDeletingExam, setIsDeletingExam] = useState(false);
 
   // Reload rich course details when drawer opens
   useEffect(() => {
@@ -205,7 +212,7 @@ export function CourseDetailDrawer({
       onClose={onClose}
       title={course.courseName}
       subtitle={`Course ID: #${course.courseId}`}
-      width="lg"
+      width="2xl"
       footer={
         <div className="flex items-center justify-between w-full">
           <Button
@@ -263,7 +270,7 @@ export function CourseDetailDrawer({
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Pricing & Modes
+            Pricing &amp; Modes
           </button>
           <button
             type="button"
@@ -296,53 +303,34 @@ export function CourseDetailDrawer({
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Analytics & Cutoffs
+            Analytics &amp; Cutoffs
           </button>
+          {course.modules && course.modules.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setCurrentTab("modules")}
+              className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-lg transition-all ${
+                currentTab === "modules"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Modules ({course.modules.length})
+            </button>
+          )}
         </div>
 
-        {/* TAB 1: Overview */}
+        {/* TAB 1: Overview matching reference design */}
         {currentTab === "overview" && (
-          <div className="flex flex-col gap-5">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 border border-slate-200/80 p-3.5 rounded-xl">
-              <div>
-                <span className="text-[11px] text-slate-400 font-medium block">Status</span>
-                <div className="mt-1">
-                  <CourseStatusBadge status={course.status} />
-                </div>
-              </div>
-              <div>
-                <span className="text-[11px] text-slate-400 font-medium block">Academic Weeks</span>
-                <div className="mt-1 text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                  <ClockIcon className="w-3.5 h-3.5 text-slate-400" />
-                  {course.durationWeeks} {course.durationWeeks === 1 ? "Week" : "Weeks"}
-                </div>
-              </div>
-              <div>
-                <span className="text-[11px] text-slate-400 font-medium block">Currency</span>
-                <div className="mt-1 text-xs font-semibold text-slate-900">
-                  {currency ? currency : <span className="text-slate-400 italic">Unconfigured</span>}
-                </div>
-              </div>
-              <div>
-                <span className="text-[11px] text-slate-400 font-medium block">Created</span>
-                <div className="mt-1 text-xs font-semibold text-slate-700">{createdDate}</div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200/90 rounded-xl p-4">
-              <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-2">
-                <BookOpenIcon className="w-4 h-4 text-emerald-600" />
-                Curriculum Description
-              </h4>
-              <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">
-                {course.description || "No curriculum description has been provided for this course."}
-              </p>
-            </div>
+          <div className="flex flex-col gap-6">
+            <CourseProgramOverview course={course} />
 
             {/* Quick Summary of Associated Cohorts */}
-            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4">
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="text-xs font-bold text-slate-900">Associated Delivery Batches</h4>
+            <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 sm:p-5">
+              <div className="flex items-center justify-between mb-2.5">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                  Associated Delivery Batches
+                </h4>
                 <span className="text-xs text-slate-500 font-medium">
                   {batches.length} {batches.length === 1 ? "Cohort" : "Cohorts"}
                 </span>
@@ -352,7 +340,7 @@ export function CourseDetailDrawer({
               ) : (
                 <div className="divide-y divide-slate-200/60">
                   {batches.map((b) => (
-                    <div key={b.batchId} className="py-2 flex items-center justify-between text-xs">
+                    <div key={b.batchId} className="py-2.5 flex items-center justify-between text-xs">
                       <div>
                         <span className="font-semibold text-slate-900">{b.batchName}</span>
                         <span className="text-slate-500 ml-2 text-[11px]">
@@ -532,7 +520,7 @@ export function CourseDetailDrawer({
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleDeleteExam(exam.examId)}
+                      onClick={() => setDeletingExamId(exam.examId)}
                       className="text-rose-500 hover:text-rose-700 text-xs font-medium cursor-pointer"
                     >
                       Delete
@@ -587,6 +575,11 @@ export function CourseDetailDrawer({
               </Link>
             </div>
           </div>
+        )}
+
+        {/* TAB 6: Modules */}
+        {currentTab === "modules" && (
+          <CourseModuleManager courseId={course.courseId} />
         )}
       </div>
 
@@ -717,6 +710,28 @@ export function CourseDetailDrawer({
           </div>
         </form>
       </Modal>
+
+      {/* Delete Exam Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={deletingExamId !== null}
+        onClose={() => setDeletingExamId(null)}
+        onConfirm={async () => {
+          if (deletingExamId) {
+            setIsDeletingExam(true);
+            try {
+              await handleDeleteExam(deletingExamId);
+              setDeletingExamId(null);
+            } finally {
+              setIsDeletingExam(false);
+            }
+          }
+        }}
+        title="Delete Exam?"
+        message="Are you sure you want to delete this exam? This action cannot be undone."
+        confirmText="Yes, Delete Exam"
+        variant="danger"
+        isLoading={isDeletingExam}
+      />
     </Drawer>
   );
 }

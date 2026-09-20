@@ -17,6 +17,7 @@ export function Button({
   rightIcon,
   className = "",
   disabled,
+  type = "button",
   ...props
 }: ButtonProps) {
   const baseStyles =
@@ -45,6 +46,7 @@ export function Button({
 
   return (
     <button
+      type={type}
       className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${className}`}
       disabled={disabled || isLoading}
       {...props}
