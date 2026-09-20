@@ -8,7 +8,7 @@ export interface DrawerProps {
   subtitle?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  width?: "md" | "lg" | "xl";
+  width?: "md" | "lg" | "xl" | "2xl";
 }
 
 export function Drawer({
@@ -43,7 +43,8 @@ export function Drawer({
   const widthStyles = {
     md: "max-w-md",
     lg: "max-w-xl",
-    xl: "max-w-2xl",
+    xl: "max-w-3xl",
+    "2xl": "max-w-5xl",
   };
 
   return (
