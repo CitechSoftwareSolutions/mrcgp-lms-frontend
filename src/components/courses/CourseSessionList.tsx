@@ -4,6 +4,7 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { Input } from "../ui/Input";
+import { ConfirmationModal } from "../ui/ConfirmationModal";
 
 interface CourseSessionListProps {
   sessions: CourseSession[];
@@ -37,6 +38,10 @@ export function CourseSessionList({
   const [isUpdatingUrl, setIsUpdatingUrl] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
+  // Confirmations
+  const [confirmRescheduleOpen, setConfirmRescheduleOpen] = useState(false);
+  const [confirmLiveUrlOpen, setConfirmLiveUrlOpen] = useState(false);
+
   function openRescheduleModal(session: CourseSession) {
     setSelectedSession(session);
     const start = new Date(session.scheduledStartAt);
@@ -61,7 +66,7 @@ export function CourseSessionList({
     setLiveUrlModalOpen(true);
   }
 
-  async function handleRescheduleSubmit(e: React.FormEvent) {
+  function handleRescheduleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedSession) return;
     setRescheduleError(null);
@@ -78,6 +83,16 @@ export function CourseSessionList({
       setRescheduleError("End time must be after start time.");
       return;
     }
+
+    setConfirmRescheduleOpen(true);
+  }
+
+  async function executeReschedule() {
+    if (!selectedSession) return;
+    setConfirmRescheduleOpen(false);
+
+    const [startH, startM] = rescheduleStartTime.split(":").map(Number);
+    const [endH, endM] = rescheduleEndTime.split(":").map(Number);
 
     const newStart = new Date(rescheduleDate);
     newStart.setHours(startH, startM, 0, 0);
@@ -100,7 +115,7 @@ export function CourseSessionList({
     }
   }
 
-  async function handleLiveUrlSubmit(e: React.FormEvent) {
+  function handleLiveUrlSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedSession) return;
     setLiveUrlError(null);
@@ -122,6 +137,12 @@ export function CourseSessionList({
       }
     }
 
+    setConfirmLiveUrlOpen(true);
+  }
+
+  async function executeLiveUrl() {
+    if (!selectedSession) return;
+    setConfirmLiveUrlOpen(false);
     setIsUpdatingUrl(true);
     try {
       await onUpdateLiveUrl(
@@ -327,7 +348,7 @@ export function CourseSessionList({
 
           <Input
             label="Reason for Rescheduling (Optional)"
-            placeholder="e.g. Faculty clinical roster conflict"
+            placeholder="e.g. Instructor clinical roster conflict"
             value={rescheduleReason}
             onChange={(e) => setRescheduleReason(e.target.value)}
             helperText="Recorded for administrative tracking."
@@ -388,6 +409,32 @@ export function CourseSessionList({
           </div>
         </form>
       </Modal>
+
+      {/* Confirmation for Rescheduling */}
+      <ConfirmationModal
+        isOpen={confirmRescheduleOpen}
+        title="Reschedule Session?"
+        message={`Are you sure you want to reschedule Week ${selectedSession?.sessionNumber} to ${rescheduleDate} (${rescheduleStartTime} - ${rescheduleEndTime})?`}
+        confirmLabel="Yes, Reschedule"
+        cancelLabel="Cancel"
+        variant="primary"
+        isLoading={isRescheduling}
+        onConfirm={executeReschedule}
+        onCancel={() => setConfirmRescheduleOpen(false)}
+      />
+
+      {/* Confirmation for Live URL */}
+      <ConfirmationModal
+        isOpen={confirmLiveUrlOpen}
+        title="Update Live Lesson Link?"
+        message={`Are you sure you want to update the live lesson URL for Week ${selectedSession?.sessionNumber}?`}
+        confirmLabel="Yes, Update"
+        cancelLabel="Cancel"
+        variant="primary"
+        isLoading={isUpdatingUrl}
+        onConfirm={executeLiveUrl}
+        onCancel={() => setConfirmLiveUrlOpen(false)}
+      />
     </div>
   );
 }

@@ -31,8 +31,10 @@ import {
   Layers,
   Sparkles,
 } from "lucide-react";
+import { useSystemDateFormat } from "@/lib/date-utils";
 
 export default function QuizzesManagementPage() {
+  const { formatDate } = useSystemDateFormat();
   const [quizzes, setQuizzes] = useState<QuizItem[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [modules, setModules] = useState<CourseModule[]>([]);
@@ -345,7 +347,7 @@ export default function QuizzesManagementPage() {
                           {startDateObj ? (
                             <div>
                               <p className="font-medium text-slate-800 dark:text-slate-200">
-                                {startDateObj.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                                {formatDate(startDateObj)}
                               </p>
                               <p className="text-[11px] text-slate-400">
                                 {startDateObj.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}

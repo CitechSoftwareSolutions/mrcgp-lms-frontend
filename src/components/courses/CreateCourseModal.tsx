@@ -7,12 +7,14 @@ import {
   ExamType,
 } from "../../types/course.types";
 import { Modal } from "../ui/Modal";
+import { ConfirmationModal } from "../ui/ConfirmationModal";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { CourseScheduleBuilder, ScheduleBuilderValues } from "./CourseScheduleBuilder";
-import { formatCurrency } from "../../utils/currency";
+import { formatCurrency, formatCurrencyDecimal } from "../../utils/currency";
+import { serializeCourseOverviewMetadata, DEFAULT_CURRICULUM_TOPICS } from "./CourseProgramOverview";
 
 interface CreateCourseModalProps {
   isOpen: boolean;
@@ -39,13 +41,23 @@ export function CreateCourseModal({
   const [description, setDescription] = useState("");
   const [durationWeeks, setDurationWeeks] = useState<number | "">(12);
   const [status, setStatus] = useState<CourseStatus>("DRAFT");
+  const [instructorName, setInstructorName] = useState("Dr. Malkanthi Galhena");
+  const [level, setLevel] = useState("Exam Prep");
+  const [moduleStructure, setModuleStructure] = useState<"single" | "modular">("single");
+  const [singleCurriculumText, setSingleCurriculumText] = useState(
+    "APPLIED BASIC AND CLINICAL SCIENCES\nCOMMON ACUTE AND CHRONIC CONDITIONS IN PRIMARY CARE\nCLINICAL REASONING AND DIFFERENTIAL DIAGNOSIS\nINVESTIGATION SELECTION AND INTERPRETATION\nEVIDENCE-BASED MANAGEMENT AND PRESCRIBING\nPREVENTIVE CARE AND HEALTH PROMOTION\nWOMEN'S HEALTH, CHILD HEALTH AND ELDERLY CARE\nMENTAL HEALTH AND PSYCHOSOCIAL MEDICINE\nETHICS, COMMUNICATION AND PROFESSIONALISM\nMCQ, SBA, SEQ AND PRACTICAL EXAMINATION TECHNIQUES"
+  );
+  const [initialModules, setInitialModules] = useState<Array<{ moduleName: string; description: string }>>([
+    { moduleName: "Module 1", description: "" },
+    { moduleName: "Module 2", description: "" },
+  ]);
 
   // STEP 2: Delivery & Pricing
   const [currencyCode, setCurrencyCode] = useState("GBP");
   const [modeIndividual, setModeIndividual] = useState(true);
   const [modeGroup, setModeGroup] = useState(true);
-  const [individualPrice, setIndividualPrice] = useState<number | "">(650);
-  const [groupPrice, setGroupPrice] = useState<number | "">(450);
+  const [individualPrice, setIndividualPrice] = useState<string>("00.00");
+  const [groupPrice, setGroupPrice] = useState<string>("00.00");
 
   const [payFull, setPayFull] = useState(true);
   const [payTwoInstallments, setPayTwoInstallments] = useState(true);
@@ -99,9 +111,11 @@ export function CreateCourseModal({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [confirmCreateOpen, setConfirmCreateOpen] = useState(false);
 
   function resetForm() {
     setCurrentStep(1);
+    setConfirmCreateOpen(false);
     setCourseName("");
     setDescription("");
     setDurationWeeks(12);
@@ -109,8 +123,8 @@ export function CreateCourseModal({
     setCurrencyCode("GBP");
     setModeIndividual(true);
     setModeGroup(true);
-    setIndividualPrice(650);
-    setGroupPrice(450);
+    setIndividualPrice("00.00");
+    setGroupPrice("00.00");
     setPayFull(true);
     setPayTwoInstallments(true);
     setPayMonthly(false);
@@ -144,6 +158,14 @@ export function CreateCourseModal({
     setFinalExamEndTime("12:00");
     setFinalExamTotalMarks(100);
     setFinalExamPassMarks(50);
+    setInstructorName("Dr. Malkanthi Galhena");
+    setLevel("Exam Prep");
+    setModuleStructure("single");
+    setSingleCurriculumText(DEFAULT_CURRICULUM_TOPICS.join("\n"));
+    setInitialModules([
+      { moduleName: "Module 1", description: "" },
+      { moduleName: "Module 2", description: "" },
+    ]);
     setErrors({});
     setApiError(null);
   }
@@ -242,6 +264,23 @@ export function CreateCourseModal({
     setCurrentStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4) : prev));
   }
 
+  function handleStepClick(targetStep: 1 | 2 | 3 | 4) {
+    if (targetStep === currentStep) return;
+    if (targetStep < currentStep) {
+      setErrors({});
+      setCurrentStep(targetStep);
+      return;
+    }
+    for (let s = currentStep; s < targetStep; s++) {
+      if (!validateStep(s as 1 | 2 | 3 | 4)) {
+        setCurrentStep(s as 1 | 2 | 3 | 4);
+        return;
+      }
+    }
+    setErrors({});
+    setCurrentStep(targetStep);
+  }
+
   function getExamDurationDisplay(startTime: string, endTime: string): string {
     if (!startTime || !endTime) return "—";
     const [sh, sm] = startTime.split(":").map(Number);
@@ -271,15 +310,51 @@ export function CreateCourseModal({
     setMockExams((prev) => prev.filter((_, idx) => idx !== index));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleFormKeyDown(e: React.KeyboardEvent<HTMLFormElement>) {
+    if (e.key === "Enter") {
+      const target = e.target as HTMLElement;
+      if (target.tagName === "TEXTAREA") return;
+      e.preventDefault();
+      if (currentStep < 4) {
+        handleNext();
+      } else {
+        handleSubmit(e);
+      }
+    }
+  }
+
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setApiError(null);
 
-    // Validate all steps
-    if (!validateStep(1) || !validateStep(2)) return;
-    if (configureInitialBatch && !validateStep(3)) return;
+    // CRITICAL SAFETY GUARD: Course can ONLY be created from Step 4 (Exams & Review)!
+    // If Enter key or mobile keyboard action triggers form submit prematurely, advance to next step.
+    if (currentStep < 4) {
+      handleNext();
+      return;
+    }
 
+    // Validate all steps thoroughly before submitting
+    if (!validateStep(1)) {
+      setCurrentStep(1);
+      return;
+    }
+    if (!validateStep(2)) {
+      setCurrentStep(2);
+      return;
+    }
+    if (configureInitialBatch && !validateStep(3)) {
+      setCurrentStep(3);
+      return;
+    }
+
+    setConfirmCreateOpen(true);
+  }
+
+  async function executeCreate() {
+    setConfirmCreateOpen(false);
     setIsSubmitting(true);
+    setApiError(null);
 
     try {
       // 1. Build delivery options
@@ -394,19 +469,62 @@ export function CreateCourseModal({
         };
       }
 
-      await onSubmit({
-        courseName: courseName.trim(),
-        description: description.trim().length > 0 ? description.trim() : null,
-        durationWeeks: Number(durationWeeks),
-        price: fallbackPrice,
-        currencyCode,
-        status,
-        deliveryOptions,
-        paymentOptions,
-        initialBatch: initialBatchData,
-      });
+        // Modules payload
+        let modulesPayload: Array<{
+          moduleName: string;
+          moduleOrder?: number;
+          description?: string | null;
+          curriculumText?: string | null;
+        }> | undefined = undefined;
 
-      handleClose();
+        if (moduleStructure === "modular") {
+          modulesPayload = initialModules
+            .filter((m) => m.moduleName.trim().length > 0)
+            .map((m, idx) => ({
+              moduleName: m.moduleName.trim(),
+              moduleOrder: idx + 1,
+              description: m.description.trim() || null,
+            }));
+        } else {
+          // Single unified module representing the course
+          modulesPayload = [
+            {
+              moduleName: courseName.trim() || "Course Content",
+              moduleOrder: 1,
+              description: "Unified course curriculum",
+              curriculumText: singleCurriculumText.trim() || null,
+            },
+          ];
+        }
+
+        const metadataTag = serializeCourseOverviewMetadata({
+          instructor: instructorName.trim() || "Dr. Malkanthi Galhena",
+          level: level || "Exam Prep",
+          deliveryModes: ["Online access", "Self-paced learning"],
+          whoCanApply: [
+            "Postgraduate medical students",
+            "Doctors preparing for postgraduate exams",
+          ],
+        });
+
+        const finalDescription = description.trim().length > 0
+          ? `${description.trim()}\n\n${metadataTag}`
+          : metadataTag;
+
+        await onSubmit({
+          courseName: courseName.trim(),
+          description: finalDescription,
+          durationWeeks: Number(durationWeeks),
+          price: fallbackPrice,
+          currencyCode,
+          status,
+          deliveryOptions,
+          paymentOptions,
+          initialBatch: initialBatchData,
+          modules: modulesPayload,
+        });
+
+        handleClose();
     } catch (err) {
       setApiError(err instanceof Error ? err.message : "Failed to create course.");
     } finally {
@@ -424,75 +542,91 @@ export function CreateCourseModal({
     >
       {/* Step Progress Header */}
       <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-200">
-        <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => handleStepClick(1)}
+          className="flex items-center gap-2 cursor-pointer group bg-transparent border-0 p-0 text-left focus:outline-none"
+        >
           <span
-            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
               currentStep === 1
-                ? "bg-emerald-600 text-white"
+                ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30"
                 : currentStep > 1
-                ? "bg-emerald-100 text-emerald-800"
+                ? "bg-emerald-100 text-emerald-800 group-hover:bg-emerald-200"
                 : "bg-slate-100 text-slate-500"
             }`}
           >
             1
           </span>
-          <span className={`text-xs font-semibold ${currentStep === 1 ? "text-slate-900" : "text-slate-500"}`}>
+          <span className={`text-xs font-semibold ${currentStep === 1 ? "text-slate-900" : "text-slate-500 group-hover:text-slate-700"}`}>
             Details
           </span>
-        </div>
+        </button>
 
         <div className="w-6 h-0.5 bg-slate-200" />
 
-        <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => handleStepClick(2)}
+          className="flex items-center gap-2 cursor-pointer group bg-transparent border-0 p-0 text-left focus:outline-none"
+        >
           <span
-            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
               currentStep === 2
-                ? "bg-emerald-600 text-white"
+                ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30"
                 : currentStep > 2
-                ? "bg-emerald-100 text-emerald-800"
+                ? "bg-emerald-100 text-emerald-800 group-hover:bg-emerald-200"
                 : "bg-slate-100 text-slate-500"
             }`}
           >
             2
           </span>
-          <span className={`text-xs font-semibold ${currentStep === 2 ? "text-slate-900" : "text-slate-500"}`}>
-            Delivery & Pricing
+          <span className={`text-xs font-semibold ${currentStep === 2 ? "text-slate-900" : "text-slate-500 group-hover:text-slate-700"}`}>
+            Delivery &amp; Pricing
           </span>
-        </div>
+        </button>
 
         <div className="w-6 h-0.5 bg-slate-200" />
 
-        <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => handleStepClick(3)}
+          className="flex items-center gap-2 cursor-pointer group bg-transparent border-0 p-0 text-left focus:outline-none"
+        >
           <span
-            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
               currentStep === 3
-                ? "bg-emerald-600 text-white"
+                ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30"
                 : currentStep > 3
-                ? "bg-emerald-100 text-emerald-800"
+                ? "bg-emerald-100 text-emerald-800 group-hover:bg-emerald-200"
                 : "bg-slate-100 text-slate-500"
             }`}
           >
             3
           </span>
-          <span className={`text-xs font-semibold ${currentStep === 3 ? "text-slate-900" : "text-slate-500"}`}>
+          <span className={`text-xs font-semibold ${currentStep === 3 ? "text-slate-900" : "text-slate-500 group-hover:text-slate-700"}`}>
             Delivery Batch
           </span>
-        </div>
+        </button>
 
         <div className="w-6 h-0.5 bg-slate-200" />
 
-        <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => handleStepClick(4)}
+          className="flex items-center gap-2 cursor-pointer group bg-transparent border-0 p-0 text-left focus:outline-none"
+        >
           <span
-            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-              currentStep === 4 ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-500"
+            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+              currentStep === 4 ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30" : "bg-slate-100 text-slate-500"
             }`}
           >
             4
           </span>
-          <span className={`text-xs font-semibold ${currentStep === 4 ? "text-slate-900" : "text-slate-500"}`}>
-            Exams & Review
+          <span className={`text-xs font-semibold ${currentStep === 4 ? "text-slate-900" : "text-slate-500 group-hover:text-slate-700"}`}>
+            Exams &amp; Review
           </span>
-        </div>
+        </button>
       </div>
 
       {apiError && (
@@ -501,7 +635,7 @@ export function CreateCourseModal({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className="flex flex-col gap-4">
         {/* STEP 1: Details */}
         {currentStep === 1 && (
           <div className="flex flex-col gap-4">
@@ -560,6 +694,160 @@ export function CreateCourseModal({
                 <option value="INACTIVE">Inactive — Archived</option>
               </Select>
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <Input
+                label="Instructor"
+                placeholder="Dr. Malkanthi Galhena"
+                value={instructorName}
+                onChange={(e) => setInstructorName(e.target.value)}
+                helperText="Displayed prominently under program overview."
+              />
+
+              <Select
+                label="Course Level"
+                value={level}
+                onChange={(e) => setLevel(e.target.value)}
+                helperText="Educational tier displayed on course details card."
+              >
+                <option value="Exam Prep">Exam Prep</option>
+                <option value="Postgraduate Diploma">Postgraduate Diploma</option>
+                <option value="Advanced Clinical Mastery">Advanced Clinical Mastery</option>
+                <option value="Foundation Clinical Training">Foundation Clinical Training</option>
+              </Select>
+            </div>
+
+            {/* Course Module Structure */}
+            <div className="flex flex-col gap-3 p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+              <div>
+                <span className="text-xs font-semibold text-slate-900 block">
+                  Course Structure &amp; Modules
+                </span>
+                <span className="text-[11px] text-slate-500 block mt-0.5">
+                  Choose whether this course operates as a single unified course or with multiple distinct modules.
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setModuleStructure("single")}
+                  className={`p-3 rounded-lg border text-left transition-all ${
+                    moduleStructure === "single"
+                      ? "border-emerald-600 bg-emerald-50/50 text-emerald-950 ring-1 ring-emerald-600"
+                      : "border-slate-200 bg-white hover:border-slate-300 text-slate-700"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold">Single Unified Course</span>
+                    {moduleStructure === "single" && (
+                      <span className="text-[10px] font-semibold bg-emerald-600 text-white px-1.5 py-0.5 rounded-full">
+                        Selected
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1 leading-normal">
+                    Runs as a unified course — no separate module sections or badges.
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setModuleStructure("modular")}
+                  className={`p-3 rounded-lg border text-left transition-all ${
+                    moduleStructure === "modular"
+                      ? "border-emerald-600 bg-emerald-50/50 text-emerald-950 ring-1 ring-emerald-600"
+                      : "border-slate-200 bg-white hover:border-slate-300 text-slate-700"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold">Multi-Module Structure</span>
+                    {moduleStructure === "modular" && (
+                      <span className="text-[10px] font-semibold bg-emerald-600 text-white px-1.5 py-0.5 rounded-full">
+                        Selected
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1 leading-normal">
+                    Multiple structured modules with separate banners, curriculum, and notes.
+                  </div>
+                </button>
+              </div>
+
+              {/* Single unified curriculum definition */}
+              {moduleStructure === "single" && (
+                <div className="mt-2 pt-3 border-t border-slate-200 flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-700">
+                      Unified Course Curriculum Topics
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSingleCurriculumText(DEFAULT_CURRICULUM_TOPICS.join("\n"))}
+                      className="text-[11px] text-emerald-700 hover:text-emerald-800 font-medium underline"
+                    >
+                      Reset to Default Topics
+                    </button>
+                  </div>
+                  <textarea
+                    rows={6}
+                    className="w-full text-xs font-mono rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    placeholder="Add curriculum topics (one per line)..."
+                    value={singleCurriculumText}
+                    onChange={(e) => setSingleCurriculumText(e.target.value)}
+                  />
+                  <span className="text-[11px] text-slate-500">
+                    Add as many curriculum points as needed (one topic per line). Each topic appears as an interactive verified checklist item in the Course Overview.
+                  </span>
+                </div>
+              )}
+
+              {/* Multi-module definition inputs */}
+              {moduleStructure === "modular" && (
+                <div className="mt-2 pt-3 border-t border-slate-200 flex flex-col gap-2.5">
+                  <span className="text-xs font-semibold text-slate-700">Initial Modules</span>
+                  {initialModules.map((mod, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <input
+                        type="text"
+                        placeholder={`Module ${idx + 1} title`}
+                        value={mod.moduleName}
+                        onChange={(e) => {
+                          const updated = [...initialModules];
+                          updated[idx].moduleName = e.target.value;
+                          setInitialModules(updated);
+                        }}
+                        className="flex-1 text-xs rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      />
+                      {initialModules.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => setInitialModules(initialModules.filter((_, i) => i !== idx))}
+                          className="text-xs text-rose-500 hover:text-rose-700 px-1.5 py-1"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setInitialModules([
+                        ...initialModules,
+                        { moduleName: `Module ${initialModules.length + 1}`, description: "" },
+                      ])
+                    }
+                    className="text-xs text-emerald-700 font-semibold hover:text-emerald-800 self-start mt-1 flex items-center gap-1"
+                  >
+                    + Add Another Module
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -616,17 +904,22 @@ export function CreateCourseModal({
                   {modeIndividual && (
                     <Input
                       label={`Individual Tuition Price (${currencyCode})`}
-                      type="number"
-                      step="0.01"
-                      min="0"
+                      type="text"
+                      inputMode="decimal"
                       required
                       placeholder="650.00"
-                      value={individualPrice === "" ? "" : individualPrice}
-                      onChange={(e) =>
-                        setIndividualPrice(
-                          e.target.value === "" ? "" : parseFloat(e.target.value)
-                        )
-                      }
+                      value={individualPrice}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "" || /^\d*\.?\d*$/.test(val)) {
+                          setIndividualPrice(val);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (individualPrice !== "") {
+                          setIndividualPrice(formatCurrencyDecimal(individualPrice));
+                        }
+                      }}
                       error={errors.individualPrice}
                     />
                   )}
@@ -654,17 +947,22 @@ export function CreateCourseModal({
                   {modeGroup && (
                     <Input
                       label={`Group Tuition Price (${currencyCode})`}
-                      type="number"
-                      step="0.01"
-                      min="0"
+                      type="text"
+                      inputMode="decimal"
                       required
                       placeholder="450.00"
-                      value={groupPrice === "" ? "" : groupPrice}
-                      onChange={(e) =>
-                        setGroupPrice(
-                          e.target.value === "" ? "" : parseFloat(e.target.value)
-                        )
-                      }
+                      value={groupPrice}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "" || /^\d*\.?\d*$/.test(val)) {
+                          setGroupPrice(val);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (groupPrice !== "") {
+                          setGroupPrice(formatCurrencyDecimal(groupPrice));
+                        }
+                      }}
                       error={errors.groupPrice}
                     />
                   )}
@@ -1120,6 +1418,17 @@ export function CreateCourseModal({
           </div>
         </div>
       </form>
+
+      <ConfirmationModal
+        isOpen={confirmCreateOpen}
+        onClose={() => setConfirmCreateOpen(false)}
+        onConfirm={executeCreate}
+        title="Create Course?"
+        message={`Are you sure you want to create the course "${courseName.trim()}"?`}
+        confirmText="Yes, Create Course"
+        variant="primary"
+        isLoading={isSubmitting}
+      />
     </Modal>
   );
 }

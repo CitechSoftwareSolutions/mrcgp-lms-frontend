@@ -8,6 +8,7 @@ import {
   QuizResultsData,
   QuestionReviewItem,
 } from "@/lib/studentQuizzes/api";
+import { authStorage } from "@/lib/auth-api";
 import {
   ArrowLeft,
   ArrowRight,
@@ -34,7 +35,9 @@ export default function QuizResultsPage({ params }: { params: Promise<{ quizId: 
 
   useEffect(() => {
     setLoading(true);
-    getQuizResultsApi(quizId, 1)
+    const user = authStorage.getUser();
+    const studentId = user?.student?.studentId || user?.userId || 1;
+    getQuizResultsApi(quizId, studentId)
       .then(setResults)
       .catch((err) => {
         alert(err.message || "Failed to load quiz results");

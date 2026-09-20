@@ -33,6 +33,53 @@ export function CreateBatchModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmCreateOpen, setConfirmCreateOpen] = useState(false);
 
+  // Helper to calculate end date based on start date & course duration (weeks)
+  function calculateAutoEndDate(startVal: string, targetCourseId: number | ""): string {
+    if (!startVal || !targetCourseId) return "";
+    const selectedCourse = courses.find((c) => Number(c.courseId) === Number(targetCourseId));
+    const weeks = selectedCourse?.durationWeeks || 12;
+
+    const parts = startVal.split("-");
+    if (parts.length < 3 || parts[0].length !== 4) return "";
+    const d = new Date(startVal);
+    if (isNaN(d.getTime())) return "";
+
+    d.setDate(d.getDate() + weeks * 7);
+
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function handleCourseChange(newId: number) {
+    setCourseId(newId);
+    if (startDate) {
+      const autoEnd = calculateAutoEndDate(startDate, newId);
+      if (autoEnd) {
+        setEndDate(autoEnd);
+      }
+    }
+  }
+
+  function handleStartDateChange(val: string) {
+    let cleanVal = val;
+    if (cleanVal) {
+      const parts = cleanVal.split("-");
+      if (parts[0] && parts[0].length > 4) {
+        parts[0] = parts[0].slice(0, 4);
+        cleanVal = parts.join("-");
+      }
+    }
+    setStartDate(cleanVal);
+    if (cleanVal && courseId) {
+      const autoEnd = calculateAutoEndDate(cleanVal, courseId);
+      if (autoEnd) {
+        setEndDate(autoEnd);
+      }
+    }
+  }
+
   // Clamp date input to prevent runaway >4-digit years (e.g. 378879)
   function handleDateInput(
     val: string,
@@ -182,7 +229,7 @@ export function CreateBatchModal({
           label="Training Course"
           required
           value={courseId}
-          onChange={(e) => setCourseId(Number(e.target.value))}
+          onChange={(e) => handleCourseChange(Number(e.target.value))}
           error={errors.courseId}
         >
           <option value="" disabled>
@@ -254,7 +301,7 @@ export function CreateBatchModal({
             min={todayStr}
             max="2099-12-31"
             value={startDate}
-            onChange={(e) => handleDateInput(e.target.value, setStartDate)}
+            onChange={(e) => handleStartDateChange(e.target.value)}
             error={errors.startDate}
           />
 

@@ -87,7 +87,7 @@ export const QuestionTable: React.FC<QuestionTableProps> = ({
               value={filter.searchQuery || ''}
               onChange={(e) => setFilter({ ...filter, searchQuery: e.target.value })}
               placeholder="Search by stem text, title, tags, or author..."
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#006c49]"
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
             />
             {filter.searchQuery && (
               <button
@@ -103,7 +103,7 @@ export const QuestionTable: React.FC<QuestionTableProps> = ({
           {/* Quick Add Button */}
           <Link
             href="/admin/question-bank/add"
-            className="flex items-center justify-center gap-1.5 px-4 py-2 bg-[#006c49] hover:bg-[#005a3c] text-white rounded-xl text-xs font-bold shadow-sm shadow-emerald-900/20 transition-all shrink-0"
+            className="flex items-center justify-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm shadow-emerald-600/20 transition-all shrink-0"
           >
             <Plus className="w-4 h-4" /> Add New Question
           </Link>
