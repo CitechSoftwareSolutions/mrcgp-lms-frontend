@@ -82,6 +82,41 @@ function getFallbackSequentialCode() {
   return `STU-${year}-0001`;
 }
 
+function calculateInstallmentSchedule(
+  totalPrice: number,
+  startDateStr: string,
+  endDateStr: string,
+  durationWeeks: number,
+  count: number
+): InstallmentRow[] {
+  if (count <= 0) return [];
+  const baseAmount = (totalPrice / count).toFixed(2);
+  const rows: InstallmentRow[] = [];
+  const start = startDateStr ? new Date(startDateStr) : new Date();
+  const totalDays = (durationWeeks || 4) * 7;
+  const stepDays = Math.floor(totalDays / count);
+
+  for (let i = 1; i <= count; i++) {
+    const due = new Date(start);
+    due.setDate(due.getDate() + stepDays * (i - 1));
+    const label =
+      i === 1
+        ? "1st Installment (Enrollment Deposit)"
+        : i === count
+        ? `${i}th Installment (Final)`
+        : `${i}th Installment`;
+
+    rows.push({
+      id: `inst-${i}-${Date.now()}`,
+      installmentNo: i,
+      amount: baseAmount,
+      dueDate: due.toISOString().split("T")[0],
+      periodLabel: label,
+    });
+  }
+  return rows;
+}
+
 function generateRandomPassword() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%";
   let pass = "";
@@ -99,6 +134,7 @@ export default function AddNewStudentPage() {
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
   const [successModalData, setSuccessModalData] = useState<{
     fullName: string;
     email: string;
@@ -206,6 +242,19 @@ export default function AddNewStudentPage() {
     return { todayStr: today, yesterdayStr: yesterday };
   }, []);
 
+  const minEndDate = useMemo(() => {
+    if (!startDate) return todayStr;
+    const d = new Date(startDate);
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().split("T")[0];
+  }, [startDate, todayStr]);
+
+  const maxDobDate = useMemo(() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 18);
+    return d.toISOString().split("T")[0];
+  }, []);
+
   // The installments must add up to the course fee exactly (the server enforces the same rule)
   const feeCents = selectedCourse ? Math.round(Number(selectedCourse.price) * 100) || 0 : 0;
   const installmentTotalCents = installments.reduce(
@@ -222,6 +271,19 @@ export default function AddNewStudentPage() {
     );
   }, [selectedCourse]);
 
+  // Handle Enrollment Type Change
+  const handleEnrollmentTypeChange = (type: "INDIVIDUAL" | "BATCH") => {
+    setEnrollmentType(type);
+    if (type === "INDIVIDUAL") {
+      const now = new Date();
+      const start = now.toISOString().split("T")[0];
+      const end = new Date(now);
+      end.setDate(end.getDate() + (selectedCourse?.durationWeeks || 4) * 7);
+      setStartDate(start);
+      setEndDate(end.toISOString().split("T")[0]);
+    }
+  };
+
   // Handle Course Selection Change
   const handleCourseChange = (courseIdStr: string) => {
     setSelectedCourseId(courseIdStr);
@@ -236,13 +298,23 @@ export default function AddNewStudentPage() {
     }
   };
 
+  // Handle Batch Selection Change
+  const handleBatchChange = (batchIdStr: string) => {
+    setSelectedBatchId(batchIdStr);
+    const batch = availableBatches.find((b) => String(b.batchId) === batchIdStr);
+    if (batch?.startDate && batch?.endDate) {
+      setStartDate(batch.startDate.split("T")[0]);
+      setEndDate(batch.endDate.split("T")[0]);
+    }
+  };
+
   // Dynamic Installment Handlers
   const addInstallmentRow = () => {
     const nextCount = installments.length + 1;
     const effectiveStart = startDate || todayStr;
     const effectiveEnd = endDate;
-    const weeks = selectedCourse?.durationWeeks || 4;
-    const price = selectedCourse?.price || 0;
+    const weeks = Number(selectedCourse?.durationWeeks || 4);
+    const price = Number(selectedCourse?.price || 0);
     setInstallments(
       calculateInstallmentSchedule(price, effectiveStart, effectiveEnd, weeks, nextCount)
     );
@@ -253,8 +325,8 @@ export default function AddNewStudentPage() {
     const nextCount = installments.length - 1;
     const effectiveStart = startDate || todayStr;
     const effectiveEnd = endDate;
-    const weeks = selectedCourse?.durationWeeks || 4;
-    const price = selectedCourse?.price || 0;
+    const weeks = Number(selectedCourse?.durationWeeks || 4);
+    const price = Number(selectedCourse?.price || 0);
     setInstallments(
       calculateInstallmentSchedule(price, effectiveStart, effectiveEnd, weeks, nextCount)
     );
@@ -263,8 +335,8 @@ export default function AddNewStudentPage() {
   const handleAutoDistributeInstallments = () => {
     const effectiveStart = startDate || todayStr;
     const effectiveEnd = endDate;
-    const weeks = selectedCourse?.durationWeeks || 4;
-    const price = selectedCourse?.price || 0;
+    const weeks = Number(selectedCourse?.durationWeeks || 4);
+    const price = Number(selectedCourse?.price || 0);
     setInstallments(
       calculateInstallmentSchedule(
         price,
@@ -305,6 +377,11 @@ export default function AddNewStudentPage() {
       return false;
     }
 
+    return false;
+  };
+
+  // Execution of student registration with chosen scope
+  const executeRegistration = async (scope: "THIS_STUDENT_ONLY" | "ALL_FUTURE_INDIVIDUAL_STUDENTS" = "THIS_STUDENT_ONLY") => {
     if (paymentPlanType === "FULL" && paymentDeadlinePreset === "CUSTOM" && !customDeadlineDate) {
       showToast("error", "Please pick the custom payment deadline date");
       return;
@@ -1452,8 +1529,6 @@ export default function AddNewStudentPage() {
                     </span>
                   </div>
                 )}
-              </div>
-            )}
 
                 {/* Payment Deadline for Initial Installment (Below Milestone Schedule) */}
                 <div className="pt-2 border-t border-slate-200/80">
