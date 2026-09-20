@@ -5,7 +5,7 @@ export interface PaymentRecord {
   amount: number | string;
   paymentMethod: string;
   transactionRef: string;
-  status: "COMPLETED" | "PENDING" | "FAILED" | "REFUNDED";
+  status: "SUCCESS" | "COMPLETED" | "PENDING" | "FAILED" | "REFUNDED";
   paidAt: string;
 }
 
@@ -60,6 +60,7 @@ export interface EnrollmentDetail {
       description?: string | null;
       price?: string | number;
       durationWeeks?: number;
+      currencyCode?: string;
       status?: string;
     };
   };
@@ -100,6 +101,7 @@ export interface StudentPagination {
 export interface FetchStudentsParams {
   search?: string;
   status?: string;
+  courseId?: string | number;
   batchId?: string | number;
   page?: number;
   limit?: number;
@@ -109,6 +111,7 @@ export async function fetchStudents(params: FetchStudentsParams = {}) {
   const query = new URLSearchParams();
   if (params.search) query.set("search", params.search);
   if (params.status) query.set("status", params.status);
+  if (params.courseId) query.set("courseId", String(params.courseId));
   if (params.batchId) query.set("batchId", String(params.batchId));
   if (params.page) query.set("page", String(params.page));
   if (params.limit) query.set("limit", String(params.limit || 10));
@@ -145,8 +148,14 @@ export interface CourseWithBatches {
   courseName: string;
   description?: string | null;
   price: string | number;
+  currencyCode?: string | null;
   durationWeeks: number;
   status: string;
+  deliveryOptions?: Array<{
+    mode: "INDIVIDUAL" | "GROUP";
+    price: number | string;
+    isActive: boolean;
+  }>;
   batches?: Array<{
     batchId: number;
     courseId: number;
@@ -174,9 +183,11 @@ export interface CreateStudentPayload {
   startDate?: string;
   endDate?: string;
   paymentPlan?: {
-    type: "FULL" | "INSTALLMENTS";
+    type: "FULL" | "INSTALLMENTS" | "CUSTOM" | "FREE";
     deadline?: string;
     applyScope?: "INDIVIDUAL" | "BATCH" | "COURSE";
+    customAmount?: number | string;
+    customNote?: string;
     installments?: Array<{
       id?: string;
       installmentNo: number;
@@ -329,6 +340,41 @@ export async function deleteStudent(id: number | string) {
     throw new Error(json.message || "Failed to delete student");
   }
   return json;
+}
+
+export async function bulkDeleteStudents(studentIds: number[]) {
+  const res = await authFetch(`${API_BASE}/students/bulk-delete`, {
+    method: "POST",
+    body: JSON.stringify({ studentIds }),
+  });
+
+  const json = await res.json();
+  if (!res.ok || json.success === false) {
+    throw new Error(json.message || "Failed to bulk delete students");
+  }
+  return json.data;
+}
+
+export async function bulkUpdateStudentStatus(studentIds: number[], status: string) {
+  const res = await authFetch(`${API_BASE}/students/bulk-status`, {
+    method: "POST",
+    body: JSON.stringify({ studentIds, status }),
+  });
+
+  const json = await res.json();
+  if (!res.ok || json.success === false) {
+    throw new Error(json.message || "Failed to bulk update student status");
+  }
+  return json.data;
+}
+
+export async function fetchNextStudentCode(): Promise<string> {
+  const res = await authFetch(`${API_BASE}/students/next-code`);
+  const json = await res.json();
+  if (!res.ok || json.success === false) {
+    throw new Error(json.message || "Failed to fetch next student registration ID");
+  }
+  return json.data?.studentCode || "";
 }
 
 

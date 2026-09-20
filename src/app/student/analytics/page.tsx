@@ -20,8 +20,10 @@ import {
   Calendar,
   Layers,
 } from "lucide-react";
+import { useSystemDateFormat } from "@/lib/date-utils";
 
 export default function StudentAnalyticsPage() {
+  const { formatDate } = useSystemDateFormat();
   const studentId = 1;
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<number>(1);
@@ -275,7 +277,7 @@ export default function StudentAnalyticsPage() {
                           <div className="flex items-center gap-3 text-xs text-slate-500 mt-1">
                             <span className="flex items-center gap-1">
                               <Calendar className="w-3.5 h-3.5" />
-                              {dateObj ? dateObj.toLocaleDateString() : "Recently"}
+                              {dateObj ? formatDate(dateObj) : "Recently"}
                             </span>
                             <span>
                               Score: <strong>{attempt.score}/{attempt.total_marks}</strong>

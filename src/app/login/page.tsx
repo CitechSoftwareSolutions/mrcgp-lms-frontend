@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login, firstTimeLogin, isAuthenticated, role, isLoading: authLoading } = useAuth();
+  const { login, firstTimeLogin } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -23,6 +23,14 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("mrcgp_lms_logo");
+      if (saved) setLogoUrl(saved);
+    } catch (e) {}
+  }, []);
 
   // Handle URL credentials autofill
   useEffect(() => {
@@ -252,39 +260,45 @@ function LoginForm() {
       <main className="entrance w-full max-w-[400px] bg-white rounded-[24px] shadow-[0_24px_60px_-20px_rgba(14,159,110,0.16),0_6px_18px_-6px_rgba(15,23,20,0.06)] border border-slate-100 px-7 py-8 sm:py-9 relative z-10">
         {/* Site Emblem Logo */}
         <div className="flex flex-col items-center justify-center mb-4">
-          <div className="w-16 h-16 relative flex items-center justify-center">
-            <svg
-              viewBox="30 20 340 300"
-              className="w-full h-full drop-shadow-sm"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              {/* Green Heart Contour */}
-              <path
-                d="M200,85 C165,20 70,25 55,110 C40,195 160,265 200,295 C240,265 360,195 345,110 C330,25 235,20 200,85 Z"
+          {logoUrl ? (
+            <div className="w-16 h-16 relative flex items-center justify-center rounded-2xl p-1.5 bg-slate-50 border border-slate-100 shadow-xs">
+              <img src={logoUrl} alt="LMS Logo" className="w-full h-full object-contain" />
+            </div>
+          ) : (
+            <div className="w-16 h-16 relative flex items-center justify-center">
+              <svg
+                viewBox="30 20 340 300"
+                className="w-full h-full drop-shadow-sm"
                 fill="none"
-                stroke="#4EA72E"
-                strokeWidth="18"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                {/* Green Heart Contour */}
+                <path
+                  d="M200,85 C165,20 70,25 55,110 C40,195 160,265 200,295 C240,265 360,195 345,110 C330,25 235,20 200,85 Z"
+                  fill="none"
+                  stroke="#4EA72E"
+                  strokeWidth="18"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
 
-              {/* Central Figures in Blue */}
-              <g fill="#005A9E">
-                {/* Center Main Figure */}
-                <circle cx="200" cy="118" r="26" />
-                <path d="M162,180 C162,153 178,147 200,147 C222,147 238,153 238,180 L238,266 L200,290 L162,266 Z" />
+                {/* Central Figures in Blue */}
+                <g fill="#005A9E">
+                  {/* Center Main Figure */}
+                  <circle cx="200" cy="118" r="26" />
+                  <path d="M162,180 C162,153 178,147 200,147 C222,147 238,153 238,180 L238,266 L200,290 L162,266 Z" />
 
-                {/* Left Figure */}
-                <circle cx="146" cy="160" r="17" />
-                <path d="M124,200 C124,185 133,179 146,179 C159,179 161,185 161,200 L161,242 L137,250 L124,236 Z" />
+                  {/* Left Figure */}
+                  <circle cx="146" cy="160" r="17" />
+                  <path d="M124,200 C124,185 133,179 146,179 C159,179 161,185 161,200 L161,242 L137,250 L124,236 Z" />
 
-                {/* Right Figure */}
-                <circle cx="254" cy="160" r="17" />
-                <path d="M239,200 C239,185 241,179 254,179 C267,179 276,185 276,200 L276,236 L263,250 L239,242 Z" />
-              </g>
-            </svg>
-          </div>
+                  {/* Right Figure */}
+                  <circle cx="254" cy="160" r="17" />
+                  <path d="M239,200 C239,185 241,179 254,179 C267,179 276,185 276,200 L276,236 L263,250 L239,242 Z" />
+                </g>
+              </svg>
+            </div>
+          )}
         </div>
 
         {/* Dynamic Header */}
@@ -312,6 +326,17 @@ function LoginForm() {
               Please choose a secure personal password for your learning account
             </p>
           </>
+        )}
+
+        {/* Session Expired Notice */}
+        {searchParams.get("reason") === "session_expired" && !errorMessage && (
+          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2">
+            <svg className="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 14 16 14" />
+            </svg>
+            <span>Your session has expired due to 15 minutes of inactivity. Please sign in again.</span>
+          </div>
         )}
 
         {/* Global Error Banner */}
@@ -573,4 +598,3 @@ export default function LoginPage() {
     </Suspense>
   );
 }
-

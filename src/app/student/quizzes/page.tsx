@@ -8,6 +8,7 @@ import {
   startQuizAttemptApi,
   StudentQuizItem,
 } from "@/lib/studentQuizzes/api";
+import { authStorage } from "@/lib/auth-api";
 import {
   Calendar,
   Clock,
@@ -18,9 +19,11 @@ import {
   Info,
   Lock,
 } from "lucide-react";
+import { useSystemDateFormat } from "@/lib/date-utils";
 
 export default function StudentQuizzesPage() {
   const router = useRouter();
+  const { formatDateTime } = useSystemDateFormat();
   const [quizzes, setQuizzes] = useState<StudentQuizItem[]>([]);
   const [activeTab, setActiveTab] = useState<"upcoming" | "ongoing" | "completed">("upcoming");
   const [loading, setLoading] = useState(true);
@@ -28,7 +31,9 @@ export default function StudentQuizzesPage() {
 
   useEffect(() => {
     setLoading(true);
-    getStudentQuizzesApi(1)
+    const user = authStorage.getUser();
+    const studentId = user?.student?.studentId || user?.userId || 1;
+    getStudentQuizzesApi(studentId)
       .then((data) => {
         const list = data || [];
         setQuizzes(list);
@@ -48,10 +53,12 @@ export default function StudentQuizzesPage() {
   const handleStartOrResume = async (quiz: StudentQuizItem) => {
     setStartingQuizId(quiz.quiz_id);
     try {
+      const user = authStorage.getUser();
+      const studentId = user?.student?.studentId || user?.userId || 1;
       if (quiz.attempt?.status === "IN_PROGRESS") {
         router.push(`/student/quizzes/${quiz.quiz_id}/take`);
       } else {
-        await startQuizAttemptApi(quiz.quiz_id, 1);
+        await startQuizAttemptApi(quiz.quiz_id, studentId);
         router.push(`/student/quizzes/${quiz.quiz_id}/take`);
       }
     } catch (err: any) {
@@ -188,9 +195,7 @@ export default function StudentQuizzesPage() {
                   <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
                     <div className="flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                      {startDateObj
-                        ? startDateObj.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
-                        : "TBD"}
+                      {startDateObj ? formatDateTime(startDateObj) : "TBD"}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-slate-400" />

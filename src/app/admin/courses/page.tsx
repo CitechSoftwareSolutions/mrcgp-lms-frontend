@@ -1,88 +1,307 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { getCourses, Course } from "@/lib/api";
+import React, { useState, useEffect, useCallback } from "react";
+import { CourseManagementHeader } from "@/components/courses/CourseManagementHeader";
+import { CourseToolbar } from "@/components/courses/CourseToolbar";
+import { CourseTable } from "@/components/courses/CourseTable";
+import { CourseCardsMobile } from "@/components/courses/CourseCardsMobile";
+import { CreateCourseModal } from "@/components/courses/CreateCourseModal";
+import { EditCourseModal } from "@/components/courses/EditCourseModal";
+import { CourseDetailDrawer } from "@/components/courses/CourseDetailDrawer";
+import { DeleteCourseModal } from "@/components/courses/DeleteCourseModal";
+import { ToastContainer, ToastMessage } from "@/components/ui/Toast";
+import { Button } from "@/components/ui/Button";
+import { AlertCircleIcon, RefreshCwIcon } from "@/components/ui/Icons";
 import {
-  GraduationCap,
-  Settings,
-  BarChart3,
-  ArrowRight,
-  Loader2,
-  BookOpen,
-} from "lucide-react";
+  getCourses,
+  createCourse,
+  updateCourse,
+  deleteCourse,
+} from "@/services/course.service";
+import { ApiError } from "@/services/api";
+import {
+  Course,
+  CourseFilters,
+  CreateCourseInput,
+  UpdateCourseInput,
+} from "@/types/course.types";
 
-export default function AdminCoursesListPage() {
+export default function AdminCoursesPage() {
   const [courses, setCourses] = useState<Course[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [allCourses, setAllCourses] = useState<Course[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isCountsLoading, setIsCountsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
-  useEffect(() => {
-    getCourses()
-      .then((list) => setCourses(list))
-      .finally(() => setLoading(false));
+  // Filters State
+  const [filters, setFilters] = useState<CourseFilters>({
+    sortBy: "createdAt",
+    sortOrder: "desc",
+  });
+
+  // Modal / Drawer States
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
+  const [detailDrawerCourse, setDetailDrawerCourse] = useState<Course | null>(null);
+  const [deleteModalCourse, setDeleteModalCourse] = useState<Course | null>(null);
+
+  // Toast Alerts
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const addToast = useCallback(
+    (type: "success" | "error" | "info" | "warning", message: string, title?: string) => {
+      const id = `${Date.now()}-${Math.random()}`;
+      setToasts((prev) => [...prev, { id, type, title, message }]);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 5000);
+    },
+    []
+  );
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  // Fetch Unfiltered Courses from API for complete summary counts
+  const loadAllCourses = useCallback(async () => {
+    setIsCountsLoading(true);
+    try {
+      const data = await getCourses({});
+      setAllCourses(data);
+    } catch {
+      // Retain previous counts on transient error
+    } finally {
+      setIsCountsLoading(false);
+    }
+  }, []);
+
+  // Fetch Filtered Courses from API for table display
+  const loadCourses = useCallback(async () => {
+    setIsLoading(true);
+    setFetchError(null);
+    try {
+      const data = await getCourses(filters);
+      setCourses(data);
+    } catch (err: unknown) {
+      setCourses([]);
+      if (err instanceof ApiError && err.statusCode === 401) {
+        setFetchError("Authentication is required to load course data.");
+      } else if (err instanceof Error) {
+        setFetchError(err.message);
+      } else {
+        setFetchError("Unable to communicate with the Course API. Please verify backend availability.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [filters]);
+
+  useEffect(() => {
+    let ignore = false;
+    async function fetchCounts() {
+      try {
+        const data = await getCourses({});
+        if (!ignore) {
+          setAllCourses(data);
+        }
+      } catch {
+        // Retain previous counts
+      } finally {
+        if (!ignore) {
+          setIsCountsLoading(false);
+        }
+      }
+    }
+    fetchCounts();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let ignore = false;
+    async function fetchList() {
+      setIsLoading(true);
+      setFetchError(null);
+      try {
+        const data = await getCourses(filters);
+        if (!ignore) {
+          setCourses(data);
+        }
+      } catch (err: unknown) {
+        if (!ignore) {
+          setCourses([]);
+          if (err instanceof ApiError && err.statusCode === 401) {
+            setFetchError("Authentication is required to load course data.");
+          } else if (err instanceof Error) {
+            setFetchError(err.message);
+          } else {
+            setFetchError("Unable to communicate with the Course API. Please verify backend availability.");
+          }
+        }
+      } finally {
+        if (!ignore) {
+          setIsLoading(false);
+        }
+      }
+    }
+    fetchList();
+    return () => {
+      ignore = true;
+    };
+  }, [filters]);
+
+  // Handlers
+  const handleCreateCourse = async (input: CreateCourseInput) => {
+    const created = await createCourse(input);
+    addToast("success", `"${created.courseName}" was created successfully.`, "Course Created");
+    await Promise.all([loadCourses(), loadAllCourses()]);
+  };
+
+  const handleUpdateCourse = async (courseId: number, input: UpdateCourseInput) => {
+    const updated = await updateCourse(courseId, input);
+    addToast("success", `"${updated.courseName}" has been updated.`, "Course Updated");
+    // If details drawer is open for this course, update it
+    if (detailDrawerCourse?.courseId === courseId) {
+      setDetailDrawerCourse(updated);
+    }
+    await Promise.all([loadCourses(), loadAllCourses()]);
+  };
+
+  const handleDeleteCourse = async (courseId: number) => {
+    const target = courses.find((c) => c.courseId === courseId) || allCourses.find((c) => c.courseId === courseId);
+    await deleteCourse(courseId);
+    addToast(
+      "success",
+      `"${target?.courseName || `Course #${courseId}`}" was deleted successfully.`,
+      "Course Deleted"
+    );
+    if (detailDrawerCourse?.courseId === courseId) {
+      setDetailDrawerCourse(null);
+    }
+    await Promise.all([loadCourses(), loadAllCourses()]);
+  };
+
+  const isFiltering = Boolean(
+    (filters.search && filters.search.trim().length > 0) ||
+      filters.status ||
+      (filters.sortBy && filters.sortBy !== "createdAt") ||
+      (filters.sortOrder && filters.sortOrder !== "desc")
+  );
+
+  // Summary counts represent the COMPLETE course collection and do not change with search/filters
+  const counts = isCountsLoading && allCourses.length === 0
+    ? null
+    : {
+        total: allCourses.length,
+        active: allCourses.filter((c) => c.status === "ACTIVE").length,
+        inactive: allCourses.filter((c) => c.status === "INACTIVE").length,
+        draft: allCourses.filter((c) => c.status === "DRAFT").length,
+      };
+
   return (
-    <main className="flex-1 p-6 md:p-10 max-w-6xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans">
-      {/* Header */}
-      <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5 mb-1">
-            <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-xs">
-              <GraduationCap className="w-5 h-5" />
+    <>
+      <div className="space-y-6">
+        {/* Course Management Header */}
+        <CourseManagementHeader
+          onCreateClick={() => setIsCreateModalOpen(true)}
+          counts={counts}
+        />
+
+        {/* Toolbar: Search, Status, Sort */}
+        <CourseToolbar
+          filters={filters}
+          onFilterChange={setFilters}
+          onResetFilters={() => setFilters({ sortBy: "createdAt", sortOrder: "desc" })}
+        />
+
+        {/* API Error Notification */}
+        {fetchError !== null && (
+          <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-rose-900">
+            <div className="flex items-center gap-2.5">
+              <AlertCircleIcon className="w-5 h-5 text-rose-600 shrink-0" />
+              <div>
+                <span className="font-semibold block text-sm">We couldn’t load courses.</span>
+                <span className="text-rose-700">{fetchError}</span>
+              </div>
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Course Management
-            </h1>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={loadCourses}
+              leftIcon={<RefreshCwIcon className="w-3.5 h-3.5" />}
+              className="shrink-0 bg-white"
+            >
+              Retry
+            </Button>
           </div>
-          <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
-            Manage course settings, final exam qualification cutoffs, and view cohort analytics.
-          </p>
-        </div>
+        )}
+
+        {/* Desktop Table View */}
+        {fetchError === null && (
+          <div className="hidden md:block">
+            <CourseTable
+              courses={courses}
+              isLoading={isLoading}
+              onViewDetails={(c) => setDetailDrawerCourse(c)}
+              onEditClick={(c) => setEditingCourse(c)}
+              onDeleteClick={(c) => setDeleteModalCourse(c)}
+              onCreateClick={() => setIsCreateModalOpen(true)}
+              isFiltering={isFiltering}
+            />
+          </div>
+        )}
+
+        {/* Mobile Cards View */}
+        {fetchError === null && (
+          <CourseCardsMobile
+            courses={courses}
+            onViewDetails={(c) => setDetailDrawerCourse(c)}
+            onEditClick={(c) => setEditingCourse(c)}
+            onDeleteClick={(c) => setDeleteModalCourse(c)}
+          />
+        )}
       </div>
 
-      {loading ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-16 text-center text-slate-400 space-y-2">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto text-emerald-600" />
-          <p className="text-xs font-semibold">Loading courses...</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {courses.map((course) => (
-            <div
-              key={course.course_id}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xs flex flex-col justify-between space-y-5 hover:shadow-md transition-all"
-            >
-              <div className="space-y-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center">
-                  <BookOpen className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 dark:text-white line-clamp-2">
-                    {course.course_name}
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">Course ID: #{course.course_id}</p>
-                </div>
-              </div>
+      {/* Modals & Drawers */}
+      <CreateCourseModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onSubmit={handleCreateCourse}
+      />
 
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                <Link
-                  href={`/admin/courses/${course.course_id}`}
-                  className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Settings className="w-3.5 h-3.5" /> Cutoff Settings
-                </Link>
-                <Link
-                  href={`/admin/courses/${course.course_id}/analytics`}
-                  className="w-full py-2.5 px-4 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <BarChart3 className="w-3.5 h-3.5" /> Cohort Analytics
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </main>
+      <EditCourseModal
+        isOpen={Boolean(editingCourse)}
+        onClose={() => setEditingCourse(null)}
+        course={editingCourse}
+        onSubmit={handleUpdateCourse}
+      />
+
+      <CourseDetailDrawer
+        isOpen={Boolean(detailDrawerCourse)}
+        onClose={() => setDetailDrawerCourse(null)}
+        course={detailDrawerCourse}
+        onEditClick={(c) => {
+          setDetailDrawerCourse(null);
+          setEditingCourse(c);
+        }}
+        onDeleteClick={(c) => {
+          setDetailDrawerCourse(null);
+          setDeleteModalCourse(c);
+        }}
+        onCourseUpdated={loadCourses}
+      />
+
+      <DeleteCourseModal
+        isOpen={Boolean(deleteModalCourse)}
+        onClose={() => setDeleteModalCourse(null)}
+        course={deleteModalCourse}
+        onDelete={handleDeleteCourse}
+      />
+
+      {/* Toast Feedback */}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+    </>
   );
 }
