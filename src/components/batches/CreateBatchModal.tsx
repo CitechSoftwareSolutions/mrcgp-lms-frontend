@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { CreateBatchInput, CourseSummary, AccessStatus, BatchStatus, BatchType } from "../../types/batch.types";
 import { getLocalTodayString, getNextDayString } from "../../utils/date";
 import { Modal } from "../ui/Modal";
+import { ConfirmationModal } from "../ui/ConfirmationModal";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
@@ -30,6 +31,7 @@ export function CreateBatchModal({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [confirmCreateOpen, setConfirmCreateOpen] = useState(false);
 
   // Clamp date input to prevent runaway >4-digit years (e.g. 378879)
   function handleDateInput(
@@ -106,10 +108,14 @@ export function CreateBatchModal({
     return Object.keys(errs).length === 0;
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!validate()) return;
+    setConfirmCreateOpen(true);
+  }
 
+  async function executeCreate() {
+    setConfirmCreateOpen(false);
     setIsSubmitting(true);
     try {
       await onSubmit({
@@ -142,6 +148,17 @@ export function CreateBatchModal({
     }
   }
 
+  function handleFormKeyDown(e: React.KeyboardEvent<HTMLFormElement>) {
+    if (e.key === "Enter") {
+      const target = e.target as HTMLElement;
+      if (target.tagName === "TEXTAREA") return;
+      e.preventDefault();
+      if (validate()) {
+        setConfirmCreateOpen(true);
+      }
+    }
+  }
+
   const todayStr = getLocalTodayString();
   const minEndDate = startDate ? getNextDayString(startDate) : todayStr;
 
@@ -153,7 +170,7 @@ export function CreateBatchModal({
       subtitle="Configure a new student batch for an MRCGP program"
       maxWidth="lg"
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className="flex flex-col gap-4">
         {errors.form && (
           <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs">
             {errors.form}
@@ -273,6 +290,17 @@ export function CreateBatchModal({
           </Button>
         </div>
       </form>
+
+      <ConfirmationModal
+        isOpen={confirmCreateOpen}
+        onClose={() => setConfirmCreateOpen(false)}
+        onConfirm={executeCreate}
+        title="Create Batch?"
+        message={`Are you sure you want to create the batch "${batchName.trim()}"?`}
+        confirmText="Yes, Create Batch"
+        variant="primary"
+        isLoading={isSubmitting}
+      />
     </Modal>
   );
 }

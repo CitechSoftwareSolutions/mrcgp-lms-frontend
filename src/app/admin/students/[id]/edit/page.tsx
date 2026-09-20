@@ -17,6 +17,7 @@ import {
 } from "@/lib/student-api";
 import { UISelect } from "@/components/common/UISelect";
 import { UIDatePicker } from "@/components/common/UIDatePicker";
+import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import {
   User,
   ArrowLeft,
@@ -197,8 +198,11 @@ export default function AdminEditStudentPage({
     loadData();
   }, [studentId]);
 
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+  const [enrollmentToRemove, setEnrollmentToRemove] = useState<EnrollmentDetail | null>(null);
+
   // Handle Main Form Submit (Personal & Account Profile)
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!student) return;
 
@@ -212,6 +216,12 @@ export default function AdminEditStudentPage({
       return;
     }
 
+    setConfirmSaveOpen(true);
+  };
+
+  const executeSaveStudent = async () => {
+    if (!student) return;
+    setConfirmSaveOpen(false);
     setSaving(true);
     try {
       const fullAddress = address.trim()
@@ -320,19 +330,18 @@ export default function AdminEditStudentPage({
   };
 
   // Remove Enrollment
-  const handleRemoveEnrollment = async (enrollment: EnrollmentDetail) => {
-    if (!student) return;
-    if (
-      !confirm(
-        `Are you sure you want to remove enrollment from "${enrollment.batch?.batchName}"?`
-      )
-    ) {
-      return;
-    }
+  const handleRemoveEnrollment = (enrollment: EnrollmentDetail) => {
+    setEnrollmentToRemove(enrollment);
+  };
 
-    setRemovingEnrollmentId(enrollment.enrollmentId);
+  const executeRemoveEnrollment = async () => {
+    if (!student || !enrollmentToRemove) return;
+    const target = enrollmentToRemove;
+    setEnrollmentToRemove(null);
+
+    setRemovingEnrollmentId(target.enrollmentId);
     try {
-      await removeStudentBatch(student.studentId, enrollment.batchId);
+      await removeStudentBatch(student.studentId, target.batchId);
       showToast("success", "Enrollment removed successfully");
       const updated = await fetchStudentById(studentId);
       setStudent(updated);
@@ -941,6 +950,32 @@ export default function AdminEditStudentPage({
           </div>
         </div>
       )}
+
+      {/* Confirmation for Saving Student Profile */}
+      <ConfirmationModal
+        isOpen={confirmSaveOpen}
+        title="Save Student Changes?"
+        message={`Are you sure you want to save changes to student "${fullName}"?`}
+        confirmLabel="Yes, Save"
+        cancelLabel="Cancel"
+        variant="primary"
+        isLoading={saving}
+        onConfirm={executeSaveStudent}
+        onCancel={() => setConfirmSaveOpen(false)}
+      />
+
+      {/* Confirmation for Removing Enrollment */}
+      <ConfirmationModal
+        isOpen={Boolean(enrollmentToRemove)}
+        title="Remove Student Enrollment?"
+        message={`Are you sure you want to remove the enrollment for "${enrollmentToRemove?.batch?.batchName || 'this batch'}"? The student will lose access to its materials and sessions.`}
+        confirmLabel="Yes, Remove"
+        cancelLabel="Cancel"
+        variant="danger"
+        isLoading={Boolean(removingEnrollmentId)}
+        onConfirm={executeRemoveEnrollment}
+        onCancel={() => setEnrollmentToRemove(null)}
+      />
     </main>
   );
 }

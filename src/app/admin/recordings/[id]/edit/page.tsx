@@ -15,6 +15,7 @@ import {
   RecordingItem,
 } from '@/lib/recordings-api';
 import CustomSelect from '@/components/common/CustomSelect';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
 interface EditRecordingPageProps {
   params: Promise<{ id: string }>;
@@ -100,8 +101,10 @@ export default function EditRecordingPage({ params }: EditRecordingPageProps) {
     }
   };
 
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+
   // Submit Handler
-  const handleSaveChanges = async (e: React.FormEvent) => {
+  const handleSaveChanges = (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
 
@@ -110,6 +113,11 @@ export default function EditRecordingPage({ params }: EditRecordingPageProps) {
       return;
     }
 
+    setConfirmSaveOpen(true);
+  };
+
+  const executeSaveChanges = async () => {
+    setConfirmSaveOpen(false);
     setIsSaving(true);
 
     try {
@@ -428,6 +436,18 @@ export default function EditRecordingPage({ params }: EditRecordingPageProps) {
           </form>
         </div>
       </main>
+
+      <ConfirmationModal
+        isOpen={confirmSaveOpen}
+        title="Save Recording Changes?"
+        message={`Are you sure you want to save changes to "${title}"?`}
+        confirmLabel="Yes, Save"
+        cancelLabel="Cancel"
+        variant="primary"
+        isLoading={isSaving}
+        onConfirm={executeSaveChanges}
+        onCancel={() => setConfirmSaveOpen(false)}
+      />
     </div>
   );
 }
