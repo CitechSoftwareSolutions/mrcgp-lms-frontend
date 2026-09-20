@@ -23,6 +23,7 @@ import {
   AlertTriangle,
   CheckCircle2,
 } from 'lucide-react';
+import { ConfirmationModal } from '../ui/ConfirmationModal';
 
 interface QuestionFormProps {
   initialData?: QuestionFormData;
@@ -67,6 +68,9 @@ export const QuestionForm: React.FC<QuestionFormProps> = ({
     triggerNotification('Question saved as Draft successfully!');
   };
 
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [confirmPublishOpen, setConfirmPublishOpen] = useState(false);
+
   const handlePublish = () => {
     const errs = validateQuestionForm(formData);
     setErrors(errs);
@@ -80,19 +84,31 @@ export const QuestionForm: React.FC<QuestionFormProps> = ({
       return;
     }
 
+    if (isEditing) {
+      setConfirmPublishOpen(true);
+    } else {
+      executePublish();
+    }
+  };
+
+  const executePublish = () => {
+    setConfirmPublishOpen(false);
     setIsSaving(true);
     const publishData = { ...formData, status: 'published' as const };
     onSave(publishData, 'published');
     setIsSaving(false);
-    triggerNotification('Question published successfully!');
+    triggerNotification(isEditing ? 'Question changes saved successfully!' : 'Question published successfully!');
   };
 
   const handleReset = () => {
-    if (confirm('Are you sure you want to reset all fields to default values?')) {
-      setFormData(DEFAULT_QUESTION_FORM);
-      setErrors({});
-      triggerNotification('Form reset to default state.');
-    }
+    setConfirmResetOpen(true);
+  };
+
+  const executeReset = () => {
+    setConfirmResetOpen(false);
+    setFormData(DEFAULT_QUESTION_FORM);
+    setErrors({});
+    triggerNotification('Form reset to default state.');
   };
 
   const tabs = [
@@ -294,6 +310,31 @@ export const QuestionForm: React.FC<QuestionFormProps> = ({
           <QuestionPreview formData={formData} />
         )}
       </main>
+
+      {/* Confirmation for Resetting Form */}
+      <ConfirmationModal
+        isOpen={confirmResetOpen}
+        title="Reset Question Form?"
+        message="Are you sure you want to reset all fields to default values? Any unsaved edits will be lost."
+        confirmLabel="Yes, Reset"
+        cancelLabel="Cancel"
+        variant="danger"
+        onConfirm={executeReset}
+        onCancel={() => setConfirmResetOpen(false)}
+      />
+
+      {/* Confirmation for Saving Changes */}
+      <ConfirmationModal
+        isOpen={confirmPublishOpen}
+        title="Save Question Changes?"
+        message={`Are you sure you want to save changes to "${formData.title || 'this question'}"?`}
+        confirmLabel="Yes, Save"
+        cancelLabel="Cancel"
+        variant="primary"
+        isLoading={isSaving}
+        onConfirm={executePublish}
+        onCancel={() => setConfirmPublishOpen(false)}
+      />
     </div>
   );
 };

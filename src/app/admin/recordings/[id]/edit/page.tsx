@@ -15,6 +15,7 @@ import {
   RecordingItem,
 } from '@/lib/recordings-api';
 import CustomSelect from '@/components/common/CustomSelect';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { useSystemDateFormat } from '@/lib/date-utils';
 
 interface EditRecordingPageProps {
@@ -103,9 +104,23 @@ export default function EditRecordingPage({ params }: EditRecordingPageProps) {
     }
   };
 
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+
   // Handle save changes
-  const handleSaveChanges = async (e: React.FormEvent) => {
+  const handleSaveChanges = (e: React.FormEvent) => {
     e.preventDefault();
+    setMessage(null);
+
+    if (!title.trim()) {
+      setMessage({ type: 'error', text: 'Title cannot be empty.' });
+      return;
+    }
+
+    setConfirmSaveOpen(true);
+  };
+
+  const executeSaveChanges = async () => {
+    setConfirmSaveOpen(false);
     setIsSaving(true);
     setMessage(null);
 
@@ -371,7 +386,6 @@ export default function EditRecordingPage({ params }: EditRecordingPageProps) {
             </div>
           </div>
         </div>
-
         {/* Footer Actions */}
         <div className="flex justify-end gap-3 border-t border-slate-200 pt-6">
           <button
@@ -391,6 +405,18 @@ export default function EditRecordingPage({ params }: EditRecordingPageProps) {
           </button>
         </div>
       </form>
+
+      <ConfirmationModal
+        isOpen={confirmSaveOpen}
+        title="Save Recording Changes?"
+        message={`Are you sure you want to save changes to "${title}"?`}
+        confirmLabel="Yes, Save"
+        cancelLabel="Cancel"
+        variant="primary"
+        isLoading={isSaving}
+        onConfirm={executeSaveChanges}
+        onCancel={() => setConfirmSaveOpen(false)}
+      />
     </div>
   );
 }
