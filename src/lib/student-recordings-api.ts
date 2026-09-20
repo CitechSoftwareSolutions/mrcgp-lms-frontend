@@ -33,6 +33,8 @@ export type SinglePlayerResponse = {
     title: string;
     description?: string | null;
     file_url: string;
+    /** The Vimeo video ID; the player builds the embed from it. Empty for older file-based recordings. */
+    vimeo_video_id?: string | null;
     thumbnail_url?: string | null;
     duration_secs: number;
     module_id: number;
@@ -92,22 +94,11 @@ export async function fetchStudentRecordingsApi(params?: {
   if (params?.module_id) query.set('module_id', String(params.module_id));
   if (params?.search) query.set('search', params.search);
 
-  try {
-    const json = await safeJsonFetch(`${API_BASE}/student-portal/recordings?${query.toString()}`, {
-      cache: 'no-store',
-    });
-    return json.data;
-  } catch (err) {
-    console.error('Backend student recordings error:', err);
-    const user = authStorage.getUser();
-    return {
-      student_name: user?.fullName || '',
-      student_code: user?.student?.studentCode || (user?.userId ? `STU-${user.userId}` : ''),
-      student_id: user?.student?.studentCode || (user?.userId ? `STU-${user.userId}` : ''),
-      phone_number: user?.phone || '',
-      recordings: [],
-    };
-  }
+  // A failure is reported, not turned into an empty list: "no lectures" must mean there really are none
+  const json = await safeJsonFetch(`${API_BASE}/student-portal/recordings?${query.toString()}`, {
+    cache: 'no-store',
+  });
+  return json.data;
 }
 
 export async function fetchStudentRecordingByIdApi(
