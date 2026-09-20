@@ -103,6 +103,8 @@ export interface FetchStudentsParams {
   status?: string;
   courseId?: string | number;
   batchId?: string | number;
+  /** Only students who are NOT enrolled in this batch */
+  excludeBatchId?: string | number;
   page?: number;
   limit?: number;
 }
@@ -113,6 +115,7 @@ export async function fetchStudents(params: FetchStudentsParams = {}) {
   if (params.status) query.set("status", params.status);
   if (params.courseId) query.set("courseId", String(params.courseId));
   if (params.batchId) query.set("batchId", String(params.batchId));
+  if (params.excludeBatchId) query.set("excludeBatchId", String(params.excludeBatchId));
   if (params.page) query.set("page", String(params.page));
   if (params.limit) query.set("limit", String(params.limit || 10));
   query.set("_t", String(Date.now()));

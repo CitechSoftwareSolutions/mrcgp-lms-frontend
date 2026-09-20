@@ -146,7 +146,7 @@ export default function BatchManagementPage() {
 
   async function handleAssignStudent(batchId: number, input: AssignStudentInput) {
     await assignStudentToBatch(batchId, input);
-    addToast("success", `Student #${input.studentId} has been enrolled in the batch.`, "Student Assigned");
+    addToast("success", `Student ${input.studentCode} has been enrolled in the batch.`, "Student Assigned");
     loadBatches();
   }
 

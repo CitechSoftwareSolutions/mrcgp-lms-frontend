@@ -51,7 +51,8 @@ export interface CreateBatchInput {
 }
 
 export interface AssignStudentInput {
-  studentId: number;
+  /** The student's ID as shown across the admin portal, e.g. "STU-2026-0001" */
+  studentCode: string;
   accessStatus?: AccessStatus;
   status?: EnrollmentStatus;
 }
