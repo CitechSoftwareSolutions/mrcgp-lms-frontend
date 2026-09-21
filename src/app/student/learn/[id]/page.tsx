@@ -10,7 +10,7 @@ import {
 } from '@/lib/student-recordings-api';
 import { useAuth } from '@/context/AuthContext';
 import SearchBar from '@/components/common/SearchBar';
-import { Video, Play, Pause, Volume2, VolumeX, Maximize, Minimize, AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Video, Play, Pause, Volume2, VolumeX, Maximize, Minimize, AlertCircle, ArrowLeft, CheckCircle2, Lock } from 'lucide-react';
 import type Player from '@vimeo/player';
 import { vimeoEmbedUrl } from '@/lib/vimeo';
 

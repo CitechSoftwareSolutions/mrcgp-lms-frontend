@@ -11,6 +11,7 @@ import { useAuth } from '@/context/AuthContext';
 import SearchBar from '@/components/common/SearchBar';
 import { Video, Play, Lock, AlertCircle, Sparkles, CreditCard, X, ArrowRight } from 'lucide-react';
 import { PaymentOverdueBanner } from '@/components/common/PaymentOverdueBanner';
+import { MedicalDNALoader } from '@/components/common/MedicalDNALoader';
 
 export default function StudentLearnDashboardPage() {
   const router = useRouter();
@@ -109,23 +110,6 @@ export default function StudentLearnDashboardPage() {
               size="sm"
             />
           </div>
-
-          <div className="flex items-center gap-2">
-            {user?.profileImage ? (
-              <img
-                src={user.profileImage}
-                alt={displayName}
-                className="w-8 h-8 rounded-full border border-outline-variant object-cover"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">
-                {initial}
-              </div>
-            )}
-            <span className="hidden md:inline font-label-md text-label-md text-on-surface font-semibold">
-              {displayName}
-            </span>
-          </div>
         </div>
       </header>
 
@@ -168,13 +152,12 @@ export default function StudentLearnDashboardPage() {
 
         {/* Bento Grid / Cards */}
         {loading ? (
-          <div className="py-20 text-center text-secondary font-body-md">
-            <div className="flex flex-col items-center justify-center gap-3">
-              <span className="material-symbols-outlined animate-spin text-[32px] text-primary">
-                progress_activity
-              </span>
-              <span className="text-on-surface-variant">Loading recordings...</span>
-            </div>
+          <div className="py-20 text-center flex items-center justify-center">
+            <MedicalDNALoader
+              size={56}
+              speed={2.2}
+              text="Loading Curriculum Modules & Recordings..."
+            />
           </div>
         ) : error ? (
           <div className="p-lg bg-error-container/10 border border-error/20 rounded-xl flex items-center gap-md text-error">

@@ -20,6 +20,7 @@ import {
   Lock,
 } from "lucide-react";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function StudentQuizzesPage() {
   const router = useRouter();
@@ -142,9 +143,12 @@ export default function StudentQuizzesPage() {
       {/* Quiz List Container */}
       <div className="flex flex-col gap-4">
         {loading ? (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-400">
-            <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-600" />
-            <span>Loading quizzes...</span>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-14 text-center flex items-center justify-center shadow-2xs">
+            <MedicalDNALoader
+              size={56}
+              speed={2.2}
+              text="Loading Diagnostic Quizzes..."
+            />
           </div>
         ) : filteredQuizzes.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-400 text-xs">

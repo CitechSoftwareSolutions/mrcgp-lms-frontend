@@ -49,7 +49,7 @@ export function Modal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-hidden">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity duration-200"
+        className="fixed inset-0 bg-slate-900/60 dark:bg-black/70 backdrop-blur-xs transition-opacity duration-200"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -59,21 +59,21 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-headline"
-        className={`relative w-full ${maxWidthStyles[maxWidth]} max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-3rem)] bg-white rounded-2xl sm:rounded-xl shadow-2xl border border-slate-200/80 flex flex-col overflow-hidden transform transition-all duration-200 z-10`}
+        className={`relative w-full ${maxWidthStyles[maxWidth]} max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-3rem)] bg-white dark:bg-slate-900 rounded-2xl sm:rounded-xl shadow-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col overflow-hidden transform transition-all duration-200 z-10 text-slate-900 dark:text-slate-100`}
       >
         {/* Header */}
-        <div className="shrink-0 flex items-start justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-white">
+        <div className="shrink-0 flex items-start justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
           <div>
-            <h3 id="modal-headline" className="text-sm sm:text-base font-bold text-slate-900 tracking-tight leading-snug">
+            <h3 id="modal-headline" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight leading-snug">
               {title}
             </h3>
-            {subtitle && <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+            {subtitle && <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="text-slate-400 hover:text-slate-600 rounded-lg p-1 transition-colors hover:bg-slate-100 shrink-0 ml-2 cursor-pointer"
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg p-1 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 ml-2 cursor-pointer"
           >
             <XIcon className="w-4 h-4" />
           </button>

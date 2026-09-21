@@ -19,6 +19,7 @@ import { useSystemDateFormat } from "@/lib/date-utils";
 import { UISelect } from "@/components/common/UISelect";
 import { UIDatePicker } from "@/components/common/UIDatePicker";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   User,
   ArrowLeft,
@@ -416,11 +417,13 @@ export default function AdminEditStudentPage({
 
   if (loading) {
     return (
-      <div className="space-y-6 max-w-5xl mx-auto font-sans text-slate-800 pb-16">
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-20 text-center shadow-2xs space-y-3">
-          <Loader2 className="w-9 h-9 animate-spin mx-auto text-primary" />
-          <p className="text-sm font-semibold text-slate-800">Loading Student Profile Editor...</p>
-          <p className="text-xs text-slate-400">Fetching personal records and cohort assignments</p>
+      <div className="space-y-6 max-w-5xl mx-auto font-sans text-slate-800 dark:text-slate-100 pb-16">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-20 text-center shadow-2xs flex items-center justify-center">
+          <MedicalDNALoader
+            size={60}
+            speed={2.2}
+            text="Loading Student Profile Editor..."
+          />
         </div>
       </div>
     );

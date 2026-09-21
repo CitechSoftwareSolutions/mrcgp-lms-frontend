@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ADMIN_NAV_SECTIONS, NavItem } from "../../config/adminNavigation";
 import { GraduationCapIcon, ChevronRightIcon, LogOutIcon } from "../ui/Icons";
 import { useAuth } from "@/context/AuthContext";
+import { SignOutConfirmationModal } from "../ui/SignOutConfirmationModal";
 
 interface AdminSidebarProps {
   mobileMenuOpen: boolean;
@@ -15,6 +16,7 @@ interface AdminSidebarProps {
 export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const [showSignOutModal, setShowSignOutModal] = useState(false);
 
   // Close mobile drawer on Escape key press
   useEffect(() => {
@@ -44,15 +46,15 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
           role="link"
           aria-disabled="true"
           title={`${item.label} module is upcoming`}
-          className={`flex items-center justify-between px-3 py-2.5 rounded-lg font-medium text-slate-400 cursor-not-allowed select-none transition-colors ${
+          className={`flex items-center justify-between px-3 py-2.5 rounded-lg font-medium text-slate-400 dark:text-slate-600 cursor-not-allowed select-none transition-colors ${
             isMobile ? "text-sm" : "text-xs"
           }`}
         >
           <div className="flex items-center gap-2.5">
-            <Icon className={`w-4 h-4 text-slate-300 ${isMobile ? "w-4.5 h-4.5" : ""}`} />
+            <Icon className={`w-4 h-4 text-slate-300 dark:text-slate-600 ${isMobile ? "w-4.5 h-4.5" : ""}`} />
             <span>{item.label}</span>
           </div>
-          <span className="text-[10px] px-1.5 py-0.5 rounded font-medium bg-slate-100 text-slate-400">
+          <span className="text-[10px] px-1.5 py-0.5 rounded font-medium bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
             {item.badge || "Upcoming"}
           </span>
         </div>
@@ -70,16 +72,16 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
           isMobile ? "text-sm" : "text-xs"
         } ${
           isActive
-            ? `bg-emerald-50 text-emerald-900 font-semibold shadow-2xs border-l-3 border-emerald-700 ${
+            ? `bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 font-semibold shadow-2xs border-l-3 border-emerald-700 dark:border-emerald-500 ${
                 isMobile ? "" : "rounded-l-none"
               }`
-            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200"
         }`}
       >
         <div className="flex items-center gap-2.5">
           <Icon
             className={`w-4 h-4 ${isMobile ? "w-4.5 h-4.5" : ""} ${
-              isActive ? "text-emerald-700" : "text-slate-400"
+              isActive ? "text-emerald-700 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"
             }`}
           />
           <span>{item.label}</span>
@@ -87,7 +89,7 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
         {item.badge && (
           <span
             className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
-              isActive ? "bg-emerald-200/70 text-emerald-900" : "bg-slate-100 text-slate-500"
+              isActive ? "bg-emerald-200/70 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}
           >
             {item.badge}
@@ -100,11 +102,11 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
   return (
     <>
       {/* Desktop Sidebar - Left-docked, sticky, full height below header */}
-      <aside className="hidden lg:flex flex-col w-60 shrink-0 bg-white border-r border-slate-200/90 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+      <aside className="hidden lg:flex flex-col w-60 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200/90 dark:border-slate-800 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto transition-colors">
         <nav className="p-4 space-y-4 flex-1">
           {ADMIN_NAV_SECTIONS.map((section) => (
             <div key={section.title} className="space-y-1">
-              <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 {section.title}
               </div>
               <div className="space-y-0.5">
@@ -115,13 +117,13 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
         </nav>
 
         {/* Desktop Sidebar Footer with Admin Profile & Sign Out */}
-        <div className="p-3 border-t border-slate-100 space-y-2">
+        <div className="p-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
           <Link
             href="/admin/settings"
-            className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 transition-colors group"
+            className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
           >
             {user?.profileImage ? (
-              <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shadow-xs shrink-0">
+              <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 shadow-xs shrink-0">
                 <img
                   src={user.profileImage}
                   alt={user.fullName || "Admin"}
@@ -129,24 +131,24 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
                 />
               </div>
             ) : (
-              <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center border border-emerald-200 shrink-0">
+              <div className="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 font-bold text-xs flex items-center justify-center border border-emerald-200 dark:border-emerald-800 shrink-0">
                 {user?.fullName ? user.fullName.charAt(0).toUpperCase() : "A"}
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-slate-800 group-hover:text-emerald-800 truncate">
+              <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-emerald-800 dark:group-hover:text-emerald-400 truncate">
                 {user?.fullName || "Administrator"}
               </p>
-              <p className="text-[10px] text-slate-400 truncate">{user?.email || "admin@mrcgplms.com"}</p>
+              <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate">{user?.email || "admin@mrcgplms.com"}</p>
             </div>
           </Link>
 
           <button
             type="button"
-            onClick={() => logout()}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-rose-700 hover:bg-rose-50 transition-colors text-left cursor-pointer"
+            onClick={() => setShowSignOutModal(true)}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors text-left cursor-pointer"
           >
-            <LogOutIcon className="w-4 h-4 text-slate-400" />
+            <LogOutIcon className="w-4 h-4 text-slate-400 dark:text-slate-500" />
             <span>Sign Out</span>
           </button>
         </div>
@@ -156,14 +158,14 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex" role="dialog" aria-modal="true">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
             onClick={onCloseMobileMenu}
           />
-          <div className="relative w-72 bg-white h-full shadow-2xl flex flex-col p-4 z-10 overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-3">
+          <div className="relative w-72 bg-white dark:bg-slate-900 h-full shadow-2xl border-r border-slate-100 dark:border-slate-800 flex flex-col p-4 z-10 overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-3">
               <div className="flex items-center gap-2">
                 {user?.profileImage ? (
-                  <div className="w-7 h-7 rounded-lg overflow-hidden border border-slate-200 shadow-xs shrink-0">
+                  <div className="w-7 h-7 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 shadow-xs shrink-0">
                     <img
                       src={user.profileImage}
                       alt={user.fullName || "Admin"}
@@ -175,12 +177,12 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
                     <GraduationCapIcon className="w-4 h-4" />
                   </div>
                 )}
-                <span className="font-bold text-sm text-slate-900">MRCGP Fast Track LMS</span>
+                <span className="font-bold text-sm text-slate-900 dark:text-white">MRCGP Fast Track LMS</span>
               </div>
               <button
                 type="button"
                 onClick={onCloseMobileMenu}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                 aria-label="Close navigation"
               >
                 <ChevronRightIcon className="w-5 h-5" />
@@ -190,7 +192,7 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
             <nav className="space-y-4 flex-1">
               {ADMIN_NAV_SECTIONS.map((section) => (
                 <div key={section.title} className="space-y-1">
-                  <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     {section.title}
                   </div>
                   <div className="space-y-0.5">
@@ -201,14 +203,14 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
             </nav>
 
             {/* Mobile Drawer Footer with Profile & Sign Out */}
-            <div className="pt-4 border-t border-slate-100 mt-4 space-y-2">
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-4 space-y-2">
               <Link
                 href="/admin/settings"
                 onClick={onCloseMobileMenu}
-                className="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 border border-slate-200/60"
+                className="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700"
               >
                 {user?.profileImage ? (
-                  <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shadow-xs shrink-0">
+                  <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 shadow-xs shrink-0">
                     <img
                       src={user.profileImage}
                       alt={user.fullName || "Admin"}
@@ -216,15 +218,15 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
                     />
                   </div>
                 ) : (
-                  <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 font-bold text-xs flex items-center justify-center shrink-0">
                     {user?.fullName ? user.fullName.charAt(0).toUpperCase() : "A"}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-slate-800 truncate">
+                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
                     {user?.fullName || "Administrator"}
                   </p>
-                  <p className="text-[10px] text-slate-400 truncate">{user?.email || "admin@mrcgplms.com"}</p>
+                  <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate">{user?.email || "admin@mrcgplms.com"}</p>
                 </div>
               </Link>
 
@@ -232,17 +234,28 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
                 type="button"
                 onClick={() => {
                   onCloseMobileMenu();
-                  logout();
+                  setShowSignOutModal(true);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-600 hover:text-rose-700 hover:bg-rose-50 transition-colors text-left cursor-pointer"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors text-left cursor-pointer"
               >
-                <LogOutIcon className="w-4.5 h-4.5 text-slate-400" />
+                <LogOutIcon className="w-4.5 h-4.5 text-slate-400 dark:text-slate-500" />
                 <span>Sign Out</span>
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Sign Out Confirmation Modal */}
+      <SignOutConfirmationModal
+        isOpen={showSignOutModal}
+        onClose={() => setShowSignOutModal(false)}
+        onConfirm={async () => {
+          await logout();
+        }}
+        title="Sign Out Confirmation"
+        message="Are you sure you want to sign out of the Administrator Portal?"
+      />
     </>
   );
 }

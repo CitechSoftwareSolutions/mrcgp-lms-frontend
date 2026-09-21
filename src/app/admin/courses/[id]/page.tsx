@@ -70,7 +70,7 @@ export default function AdminCourseDetailPage({ params }: { params: Promise<{ id
   };
 
   return (
-    <main className="flex-1 p-6 md:p-10 max-w-5xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans">
+    <div className="w-full max-w-5xl mx-auto font-sans space-y-8">
       {/* Toast Notification */}
       {toast && (
         <div
@@ -184,6 +184,6 @@ export default function AdminCourseDetailPage({ params }: { params: Promise<{ id
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

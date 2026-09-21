@@ -38,18 +38,26 @@ import {
   CreditCard,
   Building2,
   UserCheck,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 type TimeRangeFilter = "today" | "week" | "month" | "6months" | "year";
 
+const PAYMENTS_PER_PAGE = 5;
+
 export default function AdminDashboardPage() {
   const { user } = useAuth();
+  const { formatDate, formatDateTime } = useSystemDateFormat();
   const [data, setData] = useState<AdminDashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [timeRange, setTimeRange] = useState<TimeRangeFilter>("month");
   const [hoveredChartPoint, setHoveredChartPoint] = useState<ChartSeriesPoint | null>(null);
+  const [paymentsPage, setPaymentsPage] = useState(1);
 
   const loadDashboardData = useCallback(
     async () => {
@@ -69,6 +77,7 @@ export default function AdminDashboardPage() {
   );
 
   useEffect(() => {
+    setPaymentsPage(1);
     loadDashboardData();
   }, [loadDashboardData]);
 
@@ -78,11 +87,38 @@ export default function AdminDashboardPage() {
     return `Rs. ${Number(val).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
   };
 
-  const { formatDate, formatDateTime } = useSystemDateFormat();
+  const getTimeRangeContextLabel = (short = false) => {
+    switch (timeRange) {
+      case "today":
+        return short ? "Today" : "Today (24h Live)";
+      case "week":
+        return short ? "7 Days" : "Last 7 Days";
+      case "month":
+        return short ? "30 Days" : "Last 30 Days";
+      case "6months":
+        return short ? "6 Mo" : "Last 6 Months";
+      case "year":
+        return short ? "Year" : "Year 2026";
+      default:
+        return short ? "Period" : "Selected Period";
+    }
+  };
+
+  if (loading && !data) {
+    return (
+      <div className="flex-1 min-h-[70vh] flex items-center justify-center p-6">
+        <MedicalDNALoader
+          size={64}
+          speed={2.2}
+          text="Loading Admin Dashboard..."
+        />
+      </div>
+    );
+  }
 
   return (
-    <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans space-y-8">
-      {/* Top Header */}
+    <div className="w-full space-y-6 sm:space-y-8 font-sans">
+      {/* Top Header with Professional Time Filter Bar */}
       <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
           <div className="flex items-center gap-2.5 mb-1.5">
@@ -94,35 +130,47 @@ export default function AdminDashboardPage() {
             </h1>
           </div>
           <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
-            Welcome back, <span className="font-semibold text-slate-800 dark:text-slate-200">{user?.fullName || "Administrator"}</span>. Overview of institutional performance, finance & academics.
+            Welcome back, <span className="font-semibold text-slate-800 dark:text-slate-200">{user?.fullName || "Administrator"}</span>. Real-time institutional performance & metrics.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Time Range Selector */}
-          <div className="inline-flex p-1 bg-slate-200/70 dark:bg-slate-800 rounded-xl border border-slate-300/60 dark:border-slate-700 text-xs font-semibold">
+        <div className="flex items-center shrink-0">
+          {/* Professional Elevated Time Range Selector */}
+          <div className="inline-flex items-center p-0.5 sm:p-1 bg-slate-100/90 dark:bg-slate-800/90 rounded-xl sm:rounded-2xl border border-slate-200/80 dark:border-slate-700/70 shadow-2xs shrink-0">
+            <div className="hidden md:flex items-center gap-1.5 px-2.5 py-0.5 text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-wider border-r border-slate-200 dark:border-slate-700/60 mr-0.5 shrink-0 select-none">
+              <Calendar className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+              <span>Period</span>
+            </div>
+
             {(
               [
-                { id: "today", label: "Today" },
-                { id: "week", label: "Week" },
-                { id: "month", label: "Month" },
-                { id: "6months", label: "6 Months" },
-                { id: "year", label: "Year" },
+                { id: "today", label: "Today", shortLabel: "Today" },
+                { id: "week", label: "Week", shortLabel: "Week" },
+                { id: "month", label: "Month", shortLabel: "Month" },
+                { id: "6months", label: "6 Months", shortLabel: "6M" },
+                { id: "year", label: "Year", shortLabel: "Year" },
               ] as const
-            ).map((filter) => (
-              <button
-                key={filter.id}
-                type="button"
-                onClick={() => setTimeRange(filter.id)}
-                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                  timeRange === filter.id
-                    ? "bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs font-bold"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                {filter.label}
-              </button>
-            ))}
+            ).map((filter) => {
+              const isActive = timeRange === filter.id;
+              return (
+                <button
+                  key={filter.id}
+                  type="button"
+                  onClick={() => setTimeRange(filter.id)}
+                  className={`relative px-2.5 sm:px-3.5 py-1 sm:py-1.2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition-all duration-150 cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0 select-none ${
+                    isActive
+                      ? "bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs ring-1 ring-slate-900/5 dark:ring-white/10"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-700/40"
+                  }`}
+                >
+                  {loading && isActive && (
+                    <Loader2 className="w-3 h-3 animate-spin text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  )}
+                  <span className="hidden sm:inline">{filter.label}</span>
+                  <span className="inline sm:hidden">{filter.shortLabel}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </header>
@@ -146,14 +194,14 @@ export default function AdminDashboardPage() {
 
       {/* KPI Summary Cards Grid */}
       <section aria-label="KPI Summary Cards">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-          {/* 1. Total Revenue */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xs flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Total Revenue
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4 sm:gap-5">
+          {/* 1. Period & Total Revenue */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate" title="Revenue in Period">
+                {timeRange === "today" ? "Today's Revenue" : timeRange === "week" ? "Weekly Revenue" : timeRange === "month" ? "30-Day Revenue" : timeRange === "6months" ? "6-Mo Revenue" : "Annual Revenue"}
               </span>
-              <div className="p-2 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 rounded-xl">
+              <div className="p-2 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 rounded-xl shrink-0">
                 <DollarSign className="w-4 h-4" />
               </div>
             </div>
@@ -161,25 +209,25 @@ export default function AdminDashboardPage() {
               <div className="h-8 w-24 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
             ) : (
               <div>
-                <p className="text-xl md:text-2xl font-black text-slate-900 dark:text-white">
-                  {formatCurrency(data?.summaryMetrics.totalRevenue)}
+                <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
+                  {formatCurrency(data?.revenueAnalytics.totalPeriodRevenue ?? data?.summaryMetrics.periodRevenue)}
                 </p>
                 <div className="flex items-center gap-1.5 mt-1">
-                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-0.5">
-                    <CheckCircle2 className="w-3 h-3" /> Collected
+                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-0.5 truncate" title={`Total Lifetime: ${formatCurrency(data?.summaryMetrics.totalRevenue)}`}>
+                    <CheckCircle2 className="w-3 h-3 shrink-0" /> Total: {formatCurrency(data?.summaryMetrics.totalRevenue)}
                   </span>
                 </div>
               </div>
             )}
           </div>
 
-          {/* 2. Total Students */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xs flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          {/* 2. Registered Students */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate" title="Registered Students">
                 Registered Students
               </span>
-              <div className="p-2 bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 rounded-xl">
+              <div className="p-2 bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 rounded-xl shrink-0">
                 <Users className="w-4 h-4" />
               </div>
             </div>
@@ -187,12 +235,12 @@ export default function AdminDashboardPage() {
               <div className="h-8 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
             ) : (
               <div>
-                <p className="text-xl md:text-2xl font-black text-slate-900 dark:text-white">
+                <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
                   {data?.summaryMetrics.totalStudents ?? 0}
                 </p>
                 <div className="flex items-center gap-1.5 mt-1">
-                  <span className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">
-                    {data?.summaryMetrics.activeStudents ?? 0} active accounts
+                  <span className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold truncate" title={`${data?.summaryMetrics.periodStudents ?? 0} registered in ${getTimeRangeContextLabel(true)}`}>
+                    +{data?.summaryMetrics.periodStudents ?? 0} new in {getTimeRangeContextLabel(true)}
                   </span>
                 </div>
               </div>
@@ -200,12 +248,12 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* 3. Active Courses */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xs flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate" title="Active Courses">
                 Active Courses
               </span>
-              <div className="p-2 bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 rounded-xl">
+              <div className="p-2 bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 rounded-xl shrink-0">
                 <GraduationCap className="w-4 h-4" />
               </div>
             </div>
@@ -213,11 +261,11 @@ export default function AdminDashboardPage() {
               <div className="h-8 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
             ) : (
               <div>
-                <p className="text-xl md:text-2xl font-black text-slate-900 dark:text-white">
+                <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
                   {data?.summaryMetrics.activeCourses ?? 0}
                 </p>
                 <div className="flex items-center gap-1.5 mt-1">
-                  <span className="text-[11px] text-slate-500 font-semibold">
+                  <span className="text-[11px] text-slate-500 font-semibold truncate">
                     of {data?.summaryMetrics.totalCourses ?? 0} total curriculum
                   </span>
                 </div>
@@ -226,12 +274,12 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* 4. Active Batches */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xs flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate" title="Active Batches">
                 Active Batches
               </span>
-              <div className="p-2 bg-purple-50 dark:bg-purple-950/70 text-purple-600 dark:text-purple-400 rounded-xl">
+              <div className="p-2 bg-purple-50 dark:bg-purple-950/70 text-purple-600 dark:text-purple-400 rounded-xl shrink-0">
                 <Layers className="w-4 h-4" />
               </div>
             </div>
@@ -239,11 +287,11 @@ export default function AdminDashboardPage() {
               <div className="h-8 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
             ) : (
               <div>
-                <p className="text-xl md:text-2xl font-black text-slate-900 dark:text-white">
+                <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
                   {data?.summaryMetrics.activeBatches ?? 0}
                 </p>
                 <div className="flex items-center gap-1.5 mt-1">
-                  <span className="text-[11px] text-purple-600 dark:text-purple-400 font-semibold">
+                  <span className="text-[11px] text-purple-600 dark:text-purple-400 font-semibold truncate">
                     {data?.summaryMetrics.totalBatches ?? 0} total cohorts
                   </span>
                 </div>
@@ -252,12 +300,12 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* 5. Total Enrollments */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xs flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate" title="Enrollments">
                 Enrollments
               </span>
-              <div className="p-2 bg-teal-50 dark:bg-teal-950/70 text-teal-600 dark:text-teal-400 rounded-xl">
+              <div className="p-2 bg-teal-50 dark:bg-teal-950/70 text-teal-600 dark:text-teal-400 rounded-xl shrink-0">
                 <UserCheck className="w-4 h-4" />
               </div>
             </div>
@@ -265,12 +313,12 @@ export default function AdminDashboardPage() {
               <div className="h-8 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
             ) : (
               <div>
-                <p className="text-xl md:text-2xl font-black text-slate-900 dark:text-white">
+                <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
                   {data?.summaryMetrics.totalEnrollments ?? 0}
                 </p>
                 <div className="flex items-center gap-1.5 mt-1">
-                  <span className="text-[11px] text-teal-600 dark:text-teal-400 font-semibold">
-                    {data?.summaryMetrics.activeEnrollments ?? 0} active status
+                  <span className="text-[11px] text-teal-600 dark:text-teal-400 font-semibold truncate" title={`+${data?.summaryMetrics.periodEnrollments ?? 0} in ${getTimeRangeContextLabel(true)} • ${data?.summaryMetrics.activeEnrollments ?? 0} active total`}>
+                    +{data?.summaryMetrics.periodEnrollments ?? 0} in {getTimeRangeContextLabel(true)} ({data?.summaryMetrics.activeEnrollments ?? 0} active)
                   </span>
                 </div>
               </div>
@@ -278,12 +326,12 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* 6. Overdue / Tasks Required */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xs flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate" title="Overdue / Tasks">
                 Overdue / Tasks
               </span>
-              <div className="p-2 bg-amber-50 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 rounded-xl">
+              <div className="p-2 bg-amber-50 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 rounded-xl shrink-0">
                 <AlertTriangle className="w-4 h-4" />
               </div>
             </div>
@@ -291,12 +339,12 @@ export default function AdminDashboardPage() {
               <div className="h-8 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
             ) : (
               <div>
-                <p className="text-xl md:text-2xl font-black text-slate-900 dark:text-white">
+                <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
                   {(data?.summaryMetrics.overdueInstallmentsCount ?? 0) + (data?.summaryMetrics.pendingGradingCount ?? 0)}
                 </p>
                 <div className="flex items-center gap-1.5 mt-1">
                   <span
-                    className={`text-[11px] font-semibold ${
+                    className={`text-[11px] font-semibold truncate ${
                       (data?.summaryMetrics.overdueInstallmentsCount ?? 0) > 0
                         ? "text-rose-600 dark:text-rose-400"
                         : "text-slate-500"
@@ -326,7 +374,7 @@ export default function AdminDashboardPage() {
                   </h2>
                 </div>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Gross revenue collections across the chosen time period ({timeRange.toUpperCase()})
+                  Gross revenue collections across {getTimeRangeContextLabel(false)}
                 </p>
               </div>
 
@@ -543,7 +591,7 @@ export default function AdminDashboardPage() {
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">Recent Payments</h2>
               </div>
               <span className="text-xs font-semibold text-slate-400">
-                Latest transactions
+                {data?.recentPayments ? `${data.recentPayments.length} recorded` : "Latest transactions"}
               </span>
             </div>
 
@@ -560,58 +608,107 @@ export default function AdminDashboardPage() {
                 <p className="text-[11px] text-slate-400">Student course fee payments will be listed here.</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
-                      <th className="pb-3 pl-1">Student</th>
-                      <th className="pb-3">Course / Batch</th>
-                      <th className="pb-3">Amount</th>
-                      <th className="pb-3">Method</th>
-                      <th className="pb-3">Status</th>
-                      <th className="pb-3 text-right pr-1">Date</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                    {data?.recentPayments.map((p) => (
-                      <tr key={p.paymentId} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-                        <td className="py-3 pl-1">
-                          <p className="font-bold text-slate-900 dark:text-white">{p.student.fullName}</p>
-                          <p className="text-[10px] text-slate-400">{p.student.studentCode || p.student.email}</p>
-                        </td>
-                        <td className="py-3">
-                          <p className="font-medium text-slate-800 dark:text-slate-200 truncate max-w-[160px]">
-                            {p.course.courseName}
-                          </p>
-                          <p className="text-[10px] text-slate-400 truncate max-w-[160px]">{p.batch.batchName}</p>
-                        </td>
-                        <td className="py-3 font-bold text-emerald-600 dark:text-emerald-400">
-                          {formatCurrency(p.amount)}
-                        </td>
-                        <td className="py-3 text-slate-600 dark:text-slate-300 font-medium">
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px]">
-                            {p.paymentMethod}
-                          </span>
-                        </td>
-                        <td className="py-3">
-                          <span
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                              p.status === "SUCCESS"
-                                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800"
-                                : "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800"
-                            }`}
+              (() => {
+                const paymentsList = data?.recentPayments || [];
+                const totalPaymentPages = Math.max(1, Math.ceil(paymentsList.length / PAYMENTS_PER_PAGE));
+                const currentPayments = paymentsList.slice(
+                  (paymentsPage - 1) * PAYMENTS_PER_PAGE,
+                  paymentsPage * PAYMENTS_PER_PAGE
+                );
+
+                return (
+                  <div className="space-y-3">
+                    <div className="overflow-x-auto -mx-2 px-2">
+                      <table className="w-full min-w-[560px] text-left text-xs">
+                        <thead>
+                          <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
+                            <th className="pb-3 pl-1 pr-3 whitespace-nowrap">Student</th>
+                            <th className="pb-3 px-3 whitespace-nowrap">Course / Batch</th>
+                            <th className="pb-3 px-3 whitespace-nowrap">Amount</th>
+                            <th className="pb-3 px-3 whitespace-nowrap">Method</th>
+                            <th className="pb-3 px-3 whitespace-nowrap">Status</th>
+                            <th className="pb-3 text-right pr-1 pl-3 whitespace-nowrap">Date</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                          {currentPayments.map((p) => (
+                            <tr key={p.paymentId} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                              <td className="py-3 pl-1 pr-3 whitespace-nowrap">
+                                <p className="font-bold text-slate-900 dark:text-white leading-snug">{p.student.fullName}</p>
+                                <p className="text-[10px] text-slate-400">{p.student.studentCode || p.student.email}</p>
+                              </td>
+                              <td className="py-3 px-3 min-w-[140px] max-w-[200px]">
+                                <p className="font-medium text-slate-800 dark:text-slate-200 truncate" title={p.course.courseName}>
+                                  {p.course.courseName}
+                                </p>
+                                <p className="text-[10px] text-slate-400 truncate" title={p.batch.batchName}>{p.batch.batchName}</p>
+                              </td>
+                              <td className="py-3 px-3 font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                                {formatCurrency(p.amount)}
+                              </td>
+                              <td className="py-3 px-3 whitespace-nowrap">
+                                <span className="inline-block px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
+                                  {p.paymentMethod}
+                                </span>
+                              </td>
+                              <td className="py-3 px-3 whitespace-nowrap">
+                                <span
+                                  className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ${
+                                    p.status === "SUCCESS"
+                                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800"
+                                      : "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800"
+                                  }`}
+                                >
+                                  {p.status}
+                                </span>
+                              </td>
+                              <td className="py-3 text-right pr-1 pl-3 text-slate-400 font-medium whitespace-nowrap">
+                                {formatDate(p.paidAt)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Pagination Bar */}
+                    {paymentsList.length > PAYMENTS_PER_PAGE && (
+                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+                        <span>
+                          Showing <span className="font-semibold text-slate-800 dark:text-slate-200">{(paymentsPage - 1) * PAYMENTS_PER_PAGE + 1}</span>–
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">
+                            {Math.min(paymentsPage * PAYMENTS_PER_PAGE, paymentsList.length)}
+                          </span>{" "}
+                          of <span className="font-semibold text-slate-800 dark:text-slate-200">{paymentsList.length}</span>
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={paymentsPage <= 1}
+                            onClick={() => setPaymentsPage((p) => Math.max(1, p - 1))}
+                            className="p-1 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-30 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer disabled:cursor-not-allowed"
+                            title="Previous page"
                           >
-                            {p.status}
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="text-[11px] font-bold px-1.5">
+                            {paymentsPage} / {totalPaymentPages}
                           </span>
-                        </td>
-                        <td className="py-3 text-right pr-1 text-slate-400 font-medium">
-                          {formatDate(p.paidAt)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                          <button
+                            type="button"
+                            disabled={paymentsPage >= totalPaymentPages}
+                            onClick={() => setPaymentsPage((p) => Math.min(totalPaymentPages, p + 1))}
+                            className="p-1 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-30 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer disabled:cursor-not-allowed"
+                            title="Next page"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()
             )}
           </div>
         </div>
@@ -649,7 +746,7 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
                 {data?.attentionRequired.map((alert) => (
                   <div
                     key={alert.id}
@@ -689,7 +786,10 @@ export default function AdminDashboardPage() {
                   Recent LMS Activities
                 </h2>
               </div>
-              <span className="text-xs font-semibold text-slate-400">Live feed</span>
+              <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                Live feed
+              </span>
             </div>
 
             {loading ? (
@@ -705,7 +805,7 @@ export default function AdminDashboardPage() {
                 <p className="text-[11px] text-slate-400">Actions in the platform will populate here in real time.</p>
               </div>
             ) : (
-              <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1 divide-y divide-slate-100 dark:divide-slate-800/60">
+              <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1 divide-y divide-slate-100 dark:divide-slate-800/60">
                 {data?.recentActivities.map((act) => {
                   return (
                     <div key={act.id} className="pt-3 first:pt-0 flex items-start gap-3">
@@ -755,7 +855,7 @@ export default function AdminDashboardPage() {
                 href="/admin/courses"
                 className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 cursor-pointer"
               >
-                View all <ArrowRight className="w-3 h-3" />
+                View all ({data?.summaryMetrics.totalCourses ?? 0}) <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
 
@@ -771,7 +871,7 @@ export default function AdminDashboardPage() {
                 <p className="text-xs font-bold text-slate-600 dark:text-slate-400">No courses available</p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
                 {data?.trendingCourses.map((course, idx) => (
                   <div
                     key={course.courseId}
@@ -815,7 +915,7 @@ export default function AdminDashboardPage() {
                 href="/admin/batches"
                 className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 cursor-pointer"
               >
-                Manage <ArrowRight className="w-3 h-3" />
+                Manage ({data?.summaryMetrics.activeBatches ?? 0}) <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
 
@@ -831,7 +931,7 @@ export default function AdminDashboardPage() {
                 <p className="text-xs font-bold text-slate-600 dark:text-slate-400">No active cohorts</p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
                 {data?.batchOverview.map((batch) => (
                   <div
                     key={batch.batchId}
@@ -896,7 +996,9 @@ export default function AdminDashboardPage() {
                   Upcoming Events & Milestones
                 </h2>
               </div>
-              <span className="text-xs font-semibold text-slate-400">Chronological</span>
+              <span className="text-xs font-semibold text-slate-400">
+                {data?.upcomingEvents ? `${data.upcomingEvents.length} scheduled` : "Chronological"}
+              </span>
             </div>
 
             {loading ? (
@@ -912,7 +1014,7 @@ export default function AdminDashboardPage() {
                 <p className="text-[11px] text-slate-400">Exams, assignments, and batch dates will appear here.</p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
                 {data?.upcomingEvents.map((evt) => (
                   <div
                     key={evt.id}
@@ -989,6 +1091,6 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

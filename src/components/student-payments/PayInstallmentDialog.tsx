@@ -105,22 +105,22 @@ export function PayInstallmentDialog({
       maxWidth="md"
     >
       <div className="space-y-5">
-        <dl className="rounded-xl border border-slate-200/90 bg-slate-50/70 divide-y divide-slate-200/70 text-sm">
+        <dl className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 divide-y divide-slate-200/70 dark:divide-slate-800 text-sm transition-colors">
           {target.kind === "installment" ? (
             <>
               <div className="flex items-center justify-between gap-4 px-4 py-3">
-                <dt className="text-slate-500">Installment</dt>
-                <dd className="font-semibold text-slate-900">
+                <dt className="text-slate-500 dark:text-slate-400">Installment</dt>
+                <dd className="font-semibold text-slate-900 dark:text-white">
                   #{target.installment.installmentNo}
                   {target.installment.planName ? (
-                    <span className="font-normal text-slate-500"> · {target.installment.planName}</span>
+                    <span className="font-normal text-slate-500 dark:text-slate-400"> · {target.installment.planName}</span>
                   ) : null}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 px-4 py-3">
-                <dt className="text-slate-500">Due date</dt>
+                <dt className="text-slate-500 dark:text-slate-400">Due date</dt>
                 <dd className="flex flex-wrap items-center justify-end gap-2">
-                  <span className="font-semibold text-slate-900">{formatDate(target.installment.dueDate)}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{formatDate(target.installment.dueDate)}</span>
                   <UrgencyBadge
                     urgency={getInstallmentUrgency(target.installment, now)}
                     label={describeDue(target.installment, now)}
@@ -130,13 +130,13 @@ export function PayInstallmentDialog({
             </>
           ) : (
             <div className="flex items-center justify-between gap-4 px-4 py-3">
-              <dt className="text-slate-500">Paying</dt>
-              <dd className="font-semibold text-slate-900">Remaining course fee</dd>
+              <dt className="text-slate-500 dark:text-slate-400">Paying</dt>
+              <dd className="font-semibold text-slate-900 dark:text-white">Remaining course fee</dd>
             </div>
           )}
           <div className="flex items-center justify-between gap-4 px-4 py-3">
-            <dt className="text-slate-500">Amount to pay</dt>
-            <dd className="text-lg font-bold text-slate-900 tabular-nums">{amountLabel}</dd>
+            <dt className="text-slate-500 dark:text-slate-400">Amount to pay</dt>
+            <dd className="text-lg font-bold text-slate-900 dark:text-white tabular-nums">{amountLabel}</dd>
           </div>
         </dl>
 
@@ -166,8 +166,8 @@ export function PayInstallmentDialog({
         ) : (
           <>
             {phase === "unavailable" && (
-              <div role="status" className="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50 p-3.5 text-xs text-sky-900">
-                <Info className="w-4 h-4 shrink-0 mt-0.5 text-sky-600" aria-hidden="true" />
+              <div role="status" className="flex items-start gap-2.5 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 p-3.5 text-xs text-sky-900 dark:text-sky-200">
+                <Info className="w-4 h-4 shrink-0 mt-0.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
                 <div className="space-y-1">
                   <p className="font-semibold">Online payment isn&apos;t available yet</p>
                   <p className="leading-relaxed">
@@ -180,8 +180,8 @@ export function PayInstallmentDialog({
             )}
 
             {phase === "error" && (
-              <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" aria-hidden="true" />
+              <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 dark:border-rose-900 bg-red-50 dark:bg-rose-950/40 p-3.5 text-xs text-red-800 dark:text-rose-300">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600 dark:text-rose-400" aria-hidden="true" />
                 <p className="leading-relaxed">{errorMessage}</p>
               </div>
             )}

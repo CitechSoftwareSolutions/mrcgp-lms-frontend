@@ -19,6 +19,7 @@ import {
   Lock,
   Loader2,
 } from "lucide-react";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function MockExamResultsPage({ params }: { params: Promise<{ attemptId: string }> }) {
   const resolvedParams = use(params);
@@ -61,11 +62,12 @@ export default function MockExamResultsPage({ params }: { params: Promise<{ atte
 
   if (loading && !results) {
     return (
-      <main className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center font-sans">
-        <div className="text-center space-y-3">
-          <Loader2 className="w-8 h-8 animate-spin text-emerald-600 mx-auto" />
-          <p className="text-xs font-semibold text-slate-500">Calculating your examination performance...</p>
-        </div>
+      <main className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center font-sans p-6">
+        <MedicalDNALoader
+          size={64}
+          speed={2.2}
+          text="Calculating Examination Performance..."
+        />
       </main>
     );
   }
