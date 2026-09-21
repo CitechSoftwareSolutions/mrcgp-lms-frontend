@@ -114,6 +114,15 @@ export default function AdminEditStudentPage({
   const [unenrollModalEnrollment, setUnenrollModalEnrollment] = useState<EnrollmentDetail | null>(null);
   const [removingEnrollment, setRemovingEnrollment] = useState(false);
   const [togglingAccessEnrollmentId, setTogglingAccessEnrollmentId] = useState<number | null>(null);
+  const [togglingGlobalAccess, setTogglingGlobalAccess] = useState(false);
+
+  // LMS Access Status Success Pop-up Modal State
+  const [accessSuccessModal, setAccessSuccessModal] = useState<{
+    open: boolean;
+    type: "CLOSED" | "OPENED";
+    studentName: string;
+    studentCode: string;
+  } | null>(null);
 
   // Toast
   const [toast, setToast] = useState<{
@@ -124,6 +133,32 @@ export default function AdminEditStudentPage({
   const showToast = (type: "success" | "error", message: string) => {
     setToast({ type, message });
     setTimeout(() => setToast(null), 4000);
+  };
+
+  // Toggle Global LMS Portal Access
+  const handleToggleGlobalAccess = async () => {
+    if (!student) return;
+    const isCurrentlyActive = status === "ACTIVE" || student.user?.status === "ACTIVE";
+    const nextStatus: "ACTIVE" | "INACTIVE" = isCurrentlyActive ? "INACTIVE" : "ACTIVE";
+
+    try {
+      setTogglingGlobalAccess(true);
+      const updated = await updateStudent(student.studentId, { status: nextStatus });
+      setStudent(updated);
+      setStatus(nextStatus);
+
+      // Open professional system pop-up window
+      setAccessSuccessModal({
+        open: true,
+        type: nextStatus === "ACTIVE" ? "OPENED" : "CLOSED",
+        studentName: student.user?.fullName || "Candidate",
+        studentCode: student.studentCode,
+      });
+    } catch (err: any) {
+      showToast("error", err.message || "Failed to update LMS platform access");
+    } finally {
+      setTogglingGlobalAccess(false);
+    }
   };
 
   const loadData = async () => {
@@ -459,6 +494,81 @@ export default function AdminEditStudentPage({
           >
             Cancel & View Profile
           </Link>
+        </div>
+      </div>
+
+      {/* ==================================================================== */}
+      {/* LMS PORTAL ACCESS CONTROL & STATUS */}
+      {/* ==================================================================== */}
+      <div
+        className={`p-5 rounded-2xl border transition-all ${
+          status === "ACTIVE"
+            ? "bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-teal-500/10 border-emerald-300/80"
+            : "bg-gradient-to-r from-rose-500/10 via-rose-500/5 to-amber-500/10 border-rose-300/80"
+        }`}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                status === "ACTIVE"
+                  ? "bg-emerald-500/20 text-emerald-700"
+                  : "bg-rose-500/20 text-rose-700"
+              }`}
+            >
+              {status === "ACTIVE" ? <Unlock className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
+            </div>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
+                    status === "ACTIVE"
+                      ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                      : "bg-rose-100 text-rose-800 border border-rose-200"
+                  }`}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      status === "ACTIVE" ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
+                    }`}
+                  />
+                  LMS Access: {status === "ACTIVE" ? "OPEN" : "CLOSED"}
+                </span>
+                <span className="text-xs text-slate-500 font-medium">
+                  {status === "ACTIVE"
+                    ? "Portal access is open. Student can log in normally."
+                    : "Portal access is closed. Login permissions are restricted."}
+                </span>
+              </div>
+              <p className="text-xs text-slate-600">
+                {status === "ACTIVE"
+                  ? "Click \"Close LMS Access\" to restrict login permissions for this student. They will see a notice from administration on login."
+                  : "Click \"Open LMS Access\" to restore login permissions for this student immediately."}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-center">
+            <button
+              type="button"
+              disabled={togglingGlobalAccess}
+              onClick={handleToggleGlobalAccess}
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-sm ${
+                status === "ACTIVE"
+                  ? "bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 hover:border-rose-400"
+                  : "bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white shadow-emerald-700/20"
+              }`}
+            >
+              {togglingGlobalAccess ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : status === "ACTIVE" ? (
+                <Lock className="w-4 h-4 text-rose-600" />
+              ) : (
+                <Unlock className="w-4 h-4 text-white" />
+              )}
+              <span>{status === "ACTIVE" ? "Close LMS Access" : "Open LMS Access"}</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -996,6 +1106,131 @@ export default function AdminEditStudentPage({
                 ) : (
                   "Confirm Remove"
                 )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Professional System Pop-up Window: LMS Access Status Changed */}
+      {accessSuccessModal && accessSuccessModal.open && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="relative bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-7 max-w-lg w-full shadow-2xl space-y-5 animate-in zoom-in-95 duration-200">
+            {/* Close 'X' Button */}
+            <button
+              type="button"
+              onClick={() => setAccessSuccessModal(null)}
+              className="absolute right-4 top-4 p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            {/* Header / Icon */}
+            <div className="flex items-start gap-4">
+              <div
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${
+                  accessSuccessModal.type === "CLOSED"
+                    ? "bg-rose-50 text-rose-600 border-rose-200 shadow-rose-100 shadow-sm"
+                    : "bg-emerald-50 text-emerald-600 border-emerald-200 shadow-emerald-100 shadow-sm"
+                }`}
+              >
+                {accessSuccessModal.type === "CLOSED" ? (
+                  <Lock className="w-6 h-6" />
+                ) : (
+                  <Unlock className="w-6 h-6" />
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                      accessSuccessModal.type === "CLOSED"
+                        ? "bg-rose-100 text-rose-800 border-rose-200"
+                        : "bg-emerald-100 text-emerald-800 border-emerald-200"
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        accessSuccessModal.type === "CLOSED" ? "bg-rose-600" : "bg-emerald-600"
+                      }`}
+                    />
+                    {accessSuccessModal.type === "CLOSED"
+                      ? "Access Blocked"
+                      : "Access Restored"}
+                  </span>
+                  <span className="text-[11px] font-mono font-semibold text-slate-400">
+                    {accessSuccessModal.studentCode}
+                  </span>
+                </div>
+
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                  {accessSuccessModal.type === "CLOSED"
+                    ? "LMS Portal Access Closed Successfully"
+                    : "LMS Portal Access Opened Successfully"}
+                </h3>
+
+                <p className="text-xs text-slate-500 font-medium">
+                  Candidate: <strong className="text-slate-800">{accessSuccessModal.studentName}</strong>
+                </p>
+              </div>
+            </div>
+
+            {/* Information Card Box */}
+            <div
+              className={`p-4 rounded-2xl border text-xs leading-relaxed space-y-2 ${
+                accessSuccessModal.type === "CLOSED"
+                  ? "bg-rose-50/50 border-rose-200/80 text-rose-950"
+                  : "bg-emerald-50/50 border-emerald-200/80 text-emerald-950"
+              }`}
+            >
+              {accessSuccessModal.type === "CLOSED" ? (
+                <>
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold text-rose-900">
+                        Login Permissions Suspended
+                      </p>
+                      <p className="text-slate-600 mt-0.5">
+                        This candidate is now restricted from signing in to the LMS system.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="pt-2 border-t border-rose-200/60 text-slate-600 space-y-1 pl-6">
+                    <p>
+                      • If the candidate attempts to log in, the system will display a formal notification stating that their account access has been suspended by administration.
+                    </p>
+                    <p>
+                      • You can restore their full login permissions at any time by clicking <strong>&quot;Open LMS Access&quot;</strong>.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold text-emerald-900">
+                        Full Platform Login Restored
+                      </p>
+                      <p className="text-slate-600 mt-0.5">
+                        The candidate can now log in using their credentials and access their active curriculum without restriction.
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Modal Action Buttons */}
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setAccessSuccessModal(null)}
+                className="w-full sm:w-auto px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow transition cursor-pointer"
+              >
+                Understood & Close
               </button>
             </div>
           </div>

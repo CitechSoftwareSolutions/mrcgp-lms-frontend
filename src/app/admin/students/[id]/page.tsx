@@ -349,16 +349,18 @@ export default function AdminViewStudentDetailPage({
                   {student.studentCode}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
                     student.user?.status === "ACTIVE"
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200/80"
-                      : student.user?.status === "PENDING"
-                      ? "bg-amber-50 text-amber-800 border-amber-200"
-                      : "bg-slate-100 text-slate-700 border-slate-200"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-rose-50 text-rose-700 border-rose-200"
                   }`}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                  {student.user?.status || "INACTIVE"}
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      student.user?.status === "ACTIVE" ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
+                    }`}
+                  />
+                  LMS Access: {student.user?.status === "ACTIVE" ? "OPEN" : "CLOSED"}
                 </span>
               </div>
 
@@ -648,28 +650,22 @@ export default function AdminViewStudentDetailPage({
                           )}
                         </div>
 
-                        {/* LMS Access Toggle */}
+                        {/* LMS Access Status (Read-Only Indicator) */}
                         <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            disabled={togglingAccessId === enrollment.enrollmentId}
-                            onClick={() => handleToggleAccess(enrollment)}
-                            className={`px-3 py-1.5 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer border ${
+                          <div
+                            className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 border select-none ${
                               isAccessOpen
-                                ? "bg-primary hover:opacity-90 text-on-primary border-primary shadow-2xs"
-                                : "bg-white hover:bg-rose-50 text-rose-700 border-rose-300"
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-rose-50 text-rose-700 border-rose-200"
                             }`}
-                            title={isAccessOpen ? "Click to block portal access" : "Click to grant portal access"}
                           >
-                            {togglingAccessId === enrollment.enrollmentId ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : isAccessOpen ? (
-                              <Unlock className="w-3.5 h-3.5" />
+                            {isAccessOpen ? (
+                              <Unlock className="w-3.5 h-3.5 text-emerald-600" />
                             ) : (
-                              <Lock className="w-3.5 h-3.5" />
+                              <Lock className="w-3.5 h-3.5 text-rose-600" />
                             )}
-                            <span>{isAccessOpen ? "LMS Access OPEN" : "LMS Access BLOCKED"}</span>
-                          </button>
+                            <span>{isAccessOpen ? "LMS Access: OPEN" : "LMS Access: CLOSED"}</span>
+                          </div>
                         </div>
                       </div>
 

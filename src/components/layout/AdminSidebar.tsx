@@ -14,7 +14,7 @@ interface AdminSidebarProps {
 
 export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebarProps) {
   const pathname = usePathname();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
 
   // Close mobile drawer on Escape key press
   useEffect(() => {
@@ -114,8 +114,33 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
           ))}
         </nav>
 
-        {/* Desktop Sidebar Footer with Sign Out */}
-        <div className="p-4 border-t border-slate-100 space-y-2">
+        {/* Desktop Sidebar Footer with Admin Profile & Sign Out */}
+        <div className="p-3 border-t border-slate-100 space-y-2">
+          <Link
+            href="/admin/settings"
+            className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 transition-colors group"
+          >
+            {user?.profileImage ? (
+              <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shadow-xs shrink-0">
+                <img
+                  src={user.profileImage}
+                  alt={user.fullName || "Admin"}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ) : (
+              <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center border border-emerald-200 shrink-0">
+                {user?.fullName ? user.fullName.charAt(0).toUpperCase() : "A"}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-slate-800 group-hover:text-emerald-800 truncate">
+                {user?.fullName || "Administrator"}
+              </p>
+              <p className="text-[10px] text-slate-400 truncate">{user?.email || "admin@mrcgplms.com"}</p>
+            </div>
+          </Link>
+
           <button
             type="button"
             onClick={() => logout()}
@@ -124,9 +149,6 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
             <LogOutIcon className="w-4 h-4 text-slate-400" />
             <span>Sign Out</span>
           </button>
-          <div className="text-[11px] text-slate-400 text-center font-medium">
-            MRCGP Fast Track LMS
-          </div>
         </div>
       </aside>
 
@@ -140,9 +162,19 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
           <div className="relative w-72 bg-white h-full shadow-2xl flex flex-col p-4 z-10 overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-3">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded bg-emerald-700 flex items-center justify-center text-white">
-                  <GraduationCapIcon className="w-4 h-4" />
-                </div>
+                {user?.profileImage ? (
+                  <div className="w-7 h-7 rounded-lg overflow-hidden border border-slate-200 shadow-xs shrink-0">
+                    <img
+                      src={user.profileImage}
+                      alt={user.fullName || "Admin"}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-7 h-7 rounded bg-emerald-700 flex items-center justify-center text-white">
+                    <GraduationCapIcon className="w-4 h-4" />
+                  </div>
+                )}
                 <span className="font-bold text-sm text-slate-900">MRCGP Fast Track LMS</span>
               </div>
               <button
@@ -168,8 +200,34 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
               ))}
             </nav>
 
-            {/* Mobile Drawer Footer with Sign Out */}
+            {/* Mobile Drawer Footer with Profile & Sign Out */}
             <div className="pt-4 border-t border-slate-100 mt-4 space-y-2">
+              <Link
+                href="/admin/settings"
+                onClick={onCloseMobileMenu}
+                className="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 border border-slate-200/60"
+              >
+                {user?.profileImage ? (
+                  <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shadow-xs shrink-0">
+                    <img
+                      src={user.profileImage}
+                      alt={user.fullName || "Admin"}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">
+                    {user?.fullName ? user.fullName.charAt(0).toUpperCase() : "A"}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-slate-800 truncate">
+                    {user?.fullName || "Administrator"}
+                  </p>
+                  <p className="text-[10px] text-slate-400 truncate">{user?.email || "admin@mrcgplms.com"}</p>
+                </div>
+              </Link>
+
               <button
                 type="button"
                 onClick={() => {
@@ -181,9 +239,6 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
                 <LogOutIcon className="w-4.5 h-4.5 text-slate-400" />
                 <span>Sign Out</span>
               </button>
-              <div className="text-[11px] text-slate-400 text-center font-medium">
-                MRCGP Fast Track LMS
-              </div>
             </div>
           </div>
         </div>

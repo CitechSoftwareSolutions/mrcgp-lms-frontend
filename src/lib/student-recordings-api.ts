@@ -17,6 +17,8 @@ export type StudentRecordingItem = {
   watched_secs: number;
   is_completed: boolean;
   is_locked: boolean;
+  lock_reason?: string;
+  uploaded_at?: string;
 };
 
 export type StudentRecordingsResponse = {

@@ -23,6 +23,7 @@ import {
   Sparkles,
   Check,
 } from "lucide-react";
+import { PaymentOverdueBanner } from "@/components/common/PaymentOverdueBanner";
 
 export default function PracticeQuestionsPage() {
   const { user } = useAuth();
@@ -263,6 +264,9 @@ export default function PracticeQuestionsPage() {
 
   return (
     <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 sm:py-8 space-y-6">
+      {/* Universal Payment Overdue Banner */}
+      <PaymentOverdueBanner />
+
       {/* Page Header & Enrolled Course Selector */}
       <header className="space-y-4 border-b border-outline-variant/60 pb-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

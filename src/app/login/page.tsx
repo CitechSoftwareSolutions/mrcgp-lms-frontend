@@ -123,23 +123,63 @@ function LoginForm() {
   };
 
   return (
-    <div className="login-root min-h-screen relative overflow-hidden font-sans text-[#122A22] flex items-center justify-center px-4">
-      {/* Import Fraunces and Inter fonts */}
+    <div className="login-root min-h-screen relative overflow-hidden font-sans text-[#122A22] flex items-center justify-center p-4 sm:p-6 select-none">
+      {/* Dynamic Background Styles, Light Beam, and Glass Tokens */}
       <style jsx global>{`
         @import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap");
 
         .login-root {
-          background: radial-gradient(circle at 50% 22%, #ffffff 0%, #ffffff 45%, #f6fcf9 100%);
+          background: #f8fafc;
+          background-image: 
+            radial-gradient(at 0% 0%, rgba(220, 252, 231, 0.55) 0px, transparent 50%),
+            radial-gradient(at 100% 0%, rgba(204, 251, 241, 0.45) 0px, transparent 50%),
+            radial-gradient(at 50% 100%, rgba(241, 245, 249, 0.8) 0px, transparent 50%),
+            radial-gradient(at 100% 100%, rgba(220, 252, 231, 0.3) 0px, transparent 50%);
         }
 
-        .ambient-orb {
-          background: #ffffff;
-          border: 1.5px solid #dcf3e8;
-          box-shadow: 0 10px 26px -12px rgba(14, 159, 110, 0.22);
+        /* Diagonal Light Shaft / Beam from Top Right (Light Theme equivalent of screenshot) */
+        .light-beam-shaft {
+          position: absolute;
+          top: -20%;
+          right: -10%;
+          width: 70vw;
+          height: 120vh;
+          background: linear-gradient(
+            225deg,
+            rgba(255, 255, 255, 0.9) 0%,
+            rgba(255, 255, 255, 0.55) 25%,
+            rgba(240, 253, 244, 0.25) 45%,
+            rgba(255, 255, 255, 0) 75%
+          );
+          filter: blur(40px);
+          transform: rotate(-15deg);
+          pointer-events: none;
+          z-index: 1;
+        }
+
+        .ambient-glow-orb {
+          position: absolute;
+          border-radius: 9999px;
+          filter: blur(70px);
+          pointer-events: none;
+          z-index: 1;
+        }
+
+        /* Glassmorphic Card Container */
+        .glass-login-card {
+          background: rgba(255, 255, 255, 0.75);
+          backdrop-filter: blur(28px) saturate(180%);
+          -webkit-backdrop-filter: blur(28px) saturate(180%);
+          border: 1px solid rgba(255, 255, 255, 0.95);
+          box-shadow: 
+            0 24px 60px -12px rgba(15, 23, 42, 0.08),
+            0 12px 28px -8px rgba(0, 108, 73, 0.06),
+            inset 0 1px 1px 0 rgba(255, 255, 255, 0.9),
+            inset 0 -1px 1px 0 rgba(0, 0, 0, 0.02);
         }
 
         .field-input {
-          background-color: #fafdfb;
+          background-color: rgba(250, 253, 251, 0.85);
           border: 1.5px solid #e7eeea;
           transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
         }
@@ -150,56 +190,18 @@ function LoginForm() {
           box-shadow: 0 0 0 4px rgba(14, 159, 110, 0.12);
         }
 
-        .entrance {
-          animation: cardIn 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+        .entrance-anim {
+          animation: cardFloatIn 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
         }
-        @keyframes cardIn {
+        @keyframes cardFloatIn {
           from {
             opacity: 0;
-            transform: translateY(14px);
+            transform: translateY(18px) scale(0.98);
           }
           to {
             opacity: 1;
-            transform: translateY(0);
+            transform: translateY(0) scale(1);
           }
-        }
-
-        @keyframes floatOrbTop {
-          0%,
-          100% {
-            transform: translate(-50%, 0);
-          }
-          50% {
-            transform: translate(-50%, -9px);
-          }
-        }
-        @keyframes floatOrbLeft {
-          0%,
-          100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(-11px);
-          }
-        }
-        @keyframes floatOrbRight {
-          0%,
-          100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(9px);
-          }
-        }
-
-        .animate-float-top {
-          animation: floatOrbTop 6s ease-in-out infinite;
-        }
-        .animate-float-left {
-          animation: floatOrbLeft 7s ease-in-out infinite;
-        }
-        .animate-float-right {
-          animation: floatOrbRight 6.5s ease-in-out infinite 0.6s;
         }
 
         .font-fraunces {
@@ -207,61 +209,23 @@ function LoginForm() {
         }
       `}</style>
 
-      {/* Ambient floating marker - Top Heart */}
-      <div className="ambient-orb absolute top-6 sm:top-8 left-1/2 -translate-x-1/2 w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center z-0 animate-float-top">
-        <svg
-          className="w-7 h-7 sm:w-8 sm:h-8 text-[#0B4D3C]"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-          <path d="M12 9v4l2-2 1.5 2" />
-        </svg>
-      </div>
+      {/* Light Theme Specular Light Shaft & Glowing Orbs */}
+      <div className="light-beam-shaft" aria-hidden="true" />
+      <div
+        className="ambient-glow-orb top-[-10%] right-[15%] w-[450px] h-[450px] bg-emerald-200/35"
+        aria-hidden="true"
+      />
+      <div
+        className="ambient-glow-orb bottom-[-10%] left-[10%] w-[500px] h-[500px] bg-teal-100/40"
+        aria-hidden="true"
+      />
 
-      {/* Ambient floating marker - Left */}
-      <div className="ambient-orb absolute top-[30%] left-[5%] md:left-[10%] lg:left-[14%] w-20 h-20 sm:w-24 sm:h-24 rounded-full items-center justify-center z-0 animate-float-left hidden sm:flex">
-        <svg
-          className="w-10 h-10 sm:w-11 sm:h-11 text-[#0B4D3C]"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path d="m8 8 3-3M16 16l3-3M12 10.5l2-2M10 13.5l2-2M9 5a8.7 8.7 0 0 0 6 6 8.7 8.7 0 0 1 4 4.5M5 9a8.7 8.7 0 0 1 4.5 4 8.7 8.7 0 0 0 6 6M5 19l3-3M16 8l3-3" />
-        </svg>
-      </div>
-
-      {/* Ambient floating marker - Right */}
-      <div className="ambient-orb absolute top-[36%] right-[5%] md:right-[10%] lg:right-[14%] w-20 h-20 sm:w-24 sm:h-24 rounded-full items-center justify-center z-0 animate-float-right hidden sm:flex">
-        <svg
-          className="w-10 h-10 sm:w-11 sm:h-11 text-[#0B4D3C]"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path d="M4.8 2.5v5.5a7.2 7.2 0 0 0 14.4 0V2.5" />
-          <path d="M2.5 2.5h4.5M17 2.5h4.5" />
-          <path d="M12 15.2v2.3a4.5 4.5 0 0 0 9 0v-1" />
-          <circle cx="21" cy="16.5" fill="currentColor" r="1.5" />
-        </svg>
-      </div>
-
-      {/* Login Card */}
-      <main className="entrance w-full max-w-[400px] bg-white rounded-[24px] shadow-[0_24px_60px_-20px_rgba(14,159,110,0.16),0_6px_18px_-6px_rgba(15,23,20,0.06)] border border-slate-100 px-7 py-8 sm:py-9 relative z-10">
+      {/* Glassmorphic Login Card */}
+      <main className="entrance-anim w-full max-w-[400px] glass-login-card rounded-[28px] px-7 py-8 sm:py-9 relative z-10">
         {/* Site Emblem Logo */}
         <div className="flex flex-col items-center justify-center mb-4">
           {logoUrl ? (
-            <div className="w-16 h-16 relative flex items-center justify-center rounded-2xl p-1.5 bg-slate-50 border border-slate-100 shadow-xs">
+            <div className="w-16 h-16 relative flex items-center justify-center rounded-2xl p-1.5 bg-white/90 border border-slate-100 shadow-xs">
               <img src={logoUrl} alt="LMS Logo" className="w-full h-full object-contain" />
             </div>
           ) : (
@@ -589,7 +553,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#f6fcf9]">
+        <div className="min-h-screen flex items-center justify-center bg-[#f8fafc]">
           <div className="w-8 h-8 border-3 border-[#006c49] border-t-transparent rounded-full animate-spin" />
         </div>
       }
@@ -598,3 +562,5 @@ export default function LoginPage() {
     </Suspense>
   );
 }
+
+

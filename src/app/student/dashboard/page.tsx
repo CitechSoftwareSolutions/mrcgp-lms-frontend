@@ -32,6 +32,7 @@ import {
 } from "@/lib/student-dashboard-api";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { PaymentOverdueBanner } from "@/components/common/PaymentOverdueBanner";
 
 export default function StudentDashboardPage() {
   const router = useRouter();
@@ -275,44 +276,8 @@ export default function StudentDashboardPage() {
 
       {/* Main Content Area */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Payment Alert Banner (If Applicable) */}
-        {paymentSummary.alert && (
-          <div
-            className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-              paymentSummary.alert.type === "OVERDUE"
-                ? "bg-rose-50/80 border-rose-200 text-rose-900"
-                : "bg-amber-50/80 border-amber-200 text-amber-900"
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <div
-                className={`p-2 rounded-xl shrink-0 ${
-                  paymentSummary.alert.type === "OVERDUE"
-                    ? "bg-rose-100 text-rose-700"
-                    : "bg-amber-100 text-amber-700"
-                }`}
-              >
-                <AlertCircle className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider">
-                  {paymentSummary.alert.type === "OVERDUE" ? "Payment Overdue" : "Payment Due Soon"}
-                </p>
-                <p className="text-xs sm:text-sm mt-0.5">{paymentSummary.alert.message}</p>
-              </div>
-            </div>
-            <Link
-              href="/student/payments"
-              className={`px-4 py-2 rounded-xl text-xs font-semibold shrink-0 transition-colors text-center ${
-                paymentSummary.alert.type === "OVERDUE"
-                  ? "bg-rose-600 hover:bg-rose-700 text-white"
-                  : "bg-amber-600 hover:bg-amber-700 text-white"
-              }`}
-            >
-              View Payment Details
-            </Link>
-          </div>
-        )}
+        {/* Universal Payment Overdue Banner */}
+        <PaymentOverdueBanner />
 
         {/* Top Summary Cards */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

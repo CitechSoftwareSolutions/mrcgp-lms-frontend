@@ -308,3 +308,43 @@ async function postPayment(url: string): Promise<StartPaymentResult> {
     message: json?.message,
   };
 }
+
+export interface OverdueInstallmentSummary {
+  installmentId: number;
+  installmentNo: number;
+  amountDue: number;
+  dueDate: string;
+  status: string;
+  courseName: string;
+  batchName: string;
+  enrollmentId: number;
+}
+
+export interface StudentPaymentAccessStatus {
+  hasOverdue: boolean;
+  overdueCount: number;
+  overdueAmount: number;
+  overdueInstallments: OverdueInstallmentSummary[];
+  message: string;
+}
+
+/**
+ * Fetch current student's payment access & overdue status.
+ * Used for top banners across learning pages and gating logic.
+ */
+export async function fetchPaymentAccessStatusApi(): Promise<StudentPaymentAccessStatus> {
+  const res = await authFetch(`${API_BASE}/students/payment-access-status?_t=${Date.now()}`, {
+    cache: "no-store",
+    headers: {
+      "Cache-Control": "no-cache, no-store, must-revalidate",
+      Pragma: "no-cache",
+    },
+  });
+
+  const json = await res.json();
+  if (!res.ok || json.success === false) {
+    throw new Error(json.message || "Failed to check payment access status");
+  }
+
+  return json.data as StudentPaymentAccessStatus;
+}

@@ -10,7 +10,7 @@ import {
 } from '@/lib/student-recordings-api';
 import { useAuth } from '@/context/AuthContext';
 import SearchBar from '@/components/common/SearchBar';
-import { Video, Play, Pause, Volume2, VolumeX, Maximize, Minimize, AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Video, Play, Pause, Volume2, VolumeX, Maximize, Minimize, AlertCircle, ArrowLeft, CheckCircle2, Lock } from 'lucide-react';
 
 const WATERMARK_ZONES = [
   { top: [8, 18], left: [6, 20] },    // Top-Left
@@ -239,22 +239,48 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   }
 
   if (error || !data?.recording) {
+    const isPaymentOverdue =
+      error?.toLowerCase().includes("overdue") ||
+      error?.toLowerCase().includes("payment") ||
+      error?.toLowerCase().includes("settle") ||
+      error?.toLowerCase().includes("locked");
+
     return (
       <div className="h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-16 h-16 rounded-full bg-error-container/20 text-error flex items-center justify-center mb-4">
-          <AlertCircle className="w-8 h-8" />
-        </div>
-        <h2 className="text-xl font-bold text-on-surface mb-2">Lecture Recording Unavailable</h2>
-        <p className="text-sm text-on-surface-variant max-w-md mb-6">
-          {error || 'The requested recording could not be found or you do not have permission to view it.'}
-        </p>
-        <Link
-          href="/student/learn"
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-on-primary rounded-xl font-medium text-sm hover:bg-primary/90 transition-colors shadow-sm"
+        <div
+          className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 ${
+            isPaymentOverdue
+              ? "bg-amber-500/20 text-amber-600 dark:text-amber-400"
+              : "bg-error-container/20 text-error"
+          }`}
         >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Recordings
-        </Link>
+          {isPaymentOverdue ? <Lock className="w-8 h-8" /> : <AlertCircle className="w-8 h-8" />}
+        </div>
+        <h2 className="text-xl font-bold text-on-surface mb-2">
+          {isPaymentOverdue ? "Recording Locked (Payment Overdue)" : "Lecture Recording Unavailable"}
+        </h2>
+        <p className="text-sm text-on-surface-variant max-w-md mb-6 leading-relaxed">
+          {isPaymentOverdue
+            ? "This lecture recording is locked because an installment deadline has passed. All recordings and materials from your previously paid periods remain 100% accessible to you."
+            : error || "The requested recording could not be found or you do not have permission to view it."}
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {isPaymentOverdue && (
+            <Link
+              href="/student/payments"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-amber-600 to-amber-700 text-white rounded-xl font-semibold text-sm shadow hover:from-amber-700 hover:to-amber-800 transition-all"
+            >
+              Go to Payments & Settle Balance
+            </Link>
+          )}
+          <Link
+            href="/student/learn"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-surface-container-high text-on-surface rounded-xl font-medium text-sm hover:bg-surface-container-highest transition-colors border border-outline-variant"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Recordings
+          </Link>
+        </div>
       </div>
     );
   }
