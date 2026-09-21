@@ -66,6 +66,32 @@ export interface BatchItem {
   exams?: ExamItem[];
 }
 
+export interface CourseModule {
+  moduleId: number;
+  courseId: number;
+  moduleName: string;
+  moduleOrder: number;
+  description?: string | null;
+  status: "ACTIVE" | "INACTIVE";
+  bannerImageUrl?: string | null;
+  curriculumText?: string | null;
+  curriculumPdfUrl?: string | null;
+}
+
+export interface CreateModuleInput {
+  moduleName: string;
+  description?: string | null;
+  status?: "ACTIVE" | "INACTIVE";
+  curriculumText?: string | null;
+}
+
+export interface UpdateModuleInput {
+  moduleName?: string;
+  description?: string | null;
+  status?: "ACTIVE" | "INACTIVE";
+  curriculumText?: string | null;
+}
+
 export interface Course {
   courseId: number;
   courseName: string;
@@ -78,6 +104,7 @@ export interface Course {
   deliveryOptions?: CourseDeliveryOption[];
   paymentOptions?: CoursePaymentOption[];
   batches?: BatchItem[];
+  modules?: CourseModule[];
   // Compatibility aliases
   course_id?: number;
   course_name?: string;
@@ -128,6 +155,12 @@ export interface CreateCourseInput {
       passMarks?: number;
     }>;
   };
+  modules?: Array<{
+    moduleName: string;
+    description?: string | null;
+    curriculumText?: string | null;
+    status?: "ACTIVE" | "INACTIVE";
+  }>;
 }
 
 export interface UpdateCourseInput {

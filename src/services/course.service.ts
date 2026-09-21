@@ -10,6 +10,9 @@ import {
   UpdateSessionInput,
   CreateExamInput,
   ApiResponse,
+  CourseModule,
+  CreateModuleInput,
+  UpdateModuleInput,
 } from "../types/course.types";
 import { apiRequest } from "./api";
 
@@ -211,6 +214,87 @@ export async function deleteExam(examId: number): Promise<{ examId: number }> {
     {
       method: "DELETE",
     }
+  );
+  return response.data;
+}
+
+// ==========================================
+// COURSE MODULE API FUNCTIONS
+// ==========================================
+
+/**
+ * Get all modules for a course
+ * Calls GET /api/courses/:courseId/modules
+ */
+export async function getModulesByCourseId(courseId: number): Promise<CourseModule[]> {
+  const response = await apiRequest<ApiResponse<CourseModule[]>>(
+    `/api/courses/${courseId}/modules`
+  );
+  return response.data || [];
+}
+
+/**
+ * Create a new module for a course (with optional banner image + curriculum PDF uploads to R2)
+ * Calls POST /api/courses/:courseId/modules  (multipart/form-data)
+ */
+export async function createCourseModule(
+  courseId: number,
+  input: CreateModuleInput,
+  bannerFile?: File | null,
+  curriculumFile?: File | null
+): Promise<CourseModule> {
+  const formData = new FormData();
+  formData.append("moduleName", input.moduleName);
+  if (input.description != null) formData.append("description", input.description);
+  if (input.status) formData.append("status", input.status);
+  if (input.curriculumText != null) formData.append("curriculumText", input.curriculumText);
+  if (bannerFile) formData.append("banner", bannerFile);
+  if (curriculumFile) formData.append("curriculum", curriculumFile);
+
+  const response = await apiRequest<ApiResponse<CourseModule>>(
+    `/api/courses/${courseId}/modules`,
+    { method: "POST", body: formData }
+  );
+  return response.data;
+}
+
+/**
+ * Update a module (with optional new banner image + curriculum PDF uploads to R2)
+ * Calls PATCH /api/courses/:courseId/modules/:moduleId  (multipart/form-data)
+ */
+export async function updateCourseModule(
+  courseId: number,
+  moduleId: number,
+  input: UpdateModuleInput,
+  bannerFile?: File | null,
+  curriculumFile?: File | null
+): Promise<CourseModule> {
+  const formData = new FormData();
+  if (input.moduleName != null) formData.append("moduleName", input.moduleName);
+  if (input.description !== undefined) formData.append("description", input.description ?? "");
+  if (input.status) formData.append("status", input.status);
+  if (input.curriculumText !== undefined) formData.append("curriculumText", input.curriculumText ?? "");
+  if (bannerFile) formData.append("banner", bannerFile);
+  if (curriculumFile) formData.append("curriculum", curriculumFile);
+
+  const response = await apiRequest<ApiResponse<CourseModule>>(
+    `/api/courses/${courseId}/modules/${moduleId}`,
+    { method: "PATCH", body: formData }
+  );
+  return response.data;
+}
+
+/**
+ * Delete a module
+ * Calls DELETE /api/courses/:courseId/modules/:moduleId
+ */
+export async function deleteCourseModule(
+  courseId: number,
+  moduleId: number
+): Promise<CourseModule> {
+  const response = await apiRequest<ApiResponse<CourseModule>>(
+    `/api/courses/${courseId}/modules/${moduleId}`,
+    { method: "DELETE" }
   );
   return response.data;
 }

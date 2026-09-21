@@ -18,6 +18,7 @@ import {
 import { useSystemDateFormat } from "@/lib/date-utils";
 import { UISelect } from "@/components/common/UISelect";
 import { UIDatePicker } from "@/components/common/UIDatePicker";
+import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import {
   User,
   ArrowLeft,
@@ -225,6 +226,8 @@ export default function AdminEditStudentPage({
     loadData();
   }, [studentId]);
 
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+
   // Memoize max date for 18+ requirement
   const maxDobDate = useMemo(() => {
     const d = new Date();
@@ -233,7 +236,7 @@ export default function AdminEditStudentPage({
   }, []);
 
   // Form Submit: Update Personal Details
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!student) return;
 
@@ -270,10 +273,15 @@ export default function AdminEditStudentPage({
       }
     }
 
-    const isEmailChanging = email.trim().toLowerCase() !== (student.user?.email || "").toLowerCase();
+    setConfirmSaveOpen(true);
+  };
 
+  const executeSaveStudent = async () => {
+    if (!student) return;
+    setConfirmSaveOpen(false);
     try {
       setSaving(true);
+      const isEmailChanging = email.trim().toLowerCase() !== (student.user?.email || "").toLowerCase();
 
       const fullAddress = address.trim()
         ? `${address.trim()}, ${country}`
@@ -1060,6 +1068,19 @@ export default function AdminEditStudentPage({
           </div>
         </div>
       )}
+
+      {/* Confirmation for Saving Student Profile */}
+      <ConfirmationModal
+        isOpen={confirmSaveOpen}
+        title="Save Student Changes?"
+        message={`Are you sure you want to save changes to student "${fullName}"?`}
+        confirmLabel="Yes, Save"
+        cancelLabel="Cancel"
+        variant="primary"
+        isLoading={saving}
+        onConfirm={executeSaveStudent}
+        onCancel={() => setConfirmSaveOpen(false)}
+      />
 
       {/* Remove Enrollment Confirmation Modal (Replacing browser alert) */}
       {unenrollModalEnrollment && (

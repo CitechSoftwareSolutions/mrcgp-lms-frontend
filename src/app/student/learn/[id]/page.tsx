@@ -11,6 +11,8 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import SearchBar from '@/components/common/SearchBar';
 import { Video, Play, Pause, Volume2, VolumeX, Maximize, Minimize, AlertCircle, ArrowLeft, CheckCircle2, Lock } from 'lucide-react';
+import type Player from '@vimeo/player';
+import { vimeoEmbedUrl } from '@/lib/vimeo';
 
 const WATERMARK_ZONES = [
   { top: [8, 18], left: [6, 20] },    // Top-Left
@@ -74,6 +76,10 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
   // Video Player Controls state
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  // A Vimeo recording plays in a Vimeo embed that this page drives with the same custom controls (see the effect below)
+  const vimeoHostRef = useRef<HTMLDivElement | null>(null);
+  const vimeoRef = useRef<Player | null>(null);
+  const lastSavedSecRef = useRef<number>(-1);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
@@ -89,6 +95,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     async function loadRecordingData() {
       setLoading(true);
       setError(null);
+      lastSavedSecRef.current = -1;
       try {
         const res = await fetchStudentRecordingByIdApi(recordingId);
         setData(res);
@@ -140,24 +147,37 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     };
   }, []);
 
-  // Sync Video Time & Progress
-  const handleTimeUpdate = () => {
-    if (!videoRef.current) return;
-    const curr = videoRef.current.currentTime;
+  // Sync playback time & progress (shared by the file player and the Vimeo player)
+  const applyTimeUpdate = (curr: number, mediaDuration: number) => {
     setCurrentTime(curr);
 
     if (curr > maxWatchedSecs) {
       setMaxWatchedSecs(curr);
     }
 
-    // Save progress periodically every 10 seconds or near end
-    if (Math.floor(curr) % 10 === 0 && data?.recording) {
-      const isCompleted = curr >= (videoRef.current.duration || 1) - 5;
+    // Save progress every 10 seconds (once per tick, however often the player reports) or near the end
+    const sec = Math.floor(curr);
+    if (sec % 10 === 0 && sec !== lastSavedSecRef.current && data?.recording) {
+      lastSavedSecRef.current = sec;
+      const isCompleted = curr >= (mediaDuration || 1) - 5;
       saveStudentRecordingProgressApi(recordingId, {
         watched_secs: curr,
         is_completed: isCompleted,
       });
     }
+  };
+
+  const handleTimeUpdate = () => {
+    if (!videoRef.current) return;
+    applyTimeUpdate(videoRef.current.currentTime, videoRef.current.duration);
+  };
+
+  const handleEnded = () => {
+    setIsPlaying(false);
+    saveStudentRecordingProgressApi(recordingId, {
+      watched_secs: duration,
+      is_completed: true,
+    });
   };
 
   const handleLoadedMetadata = () => {
@@ -171,6 +191,12 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
   // Toggle Play / Pause
   const togglePlay = () => {
+    const vimeo = vimeoRef.current;
+    if (vimeo) {
+      // the play / pause events keep isPlaying in step
+      (isPlaying ? vimeo.pause() : vimeo.play()).catch(console.error);
+      return;
+    }
     if (!videoRef.current) return;
     if (isPlaying) {
       videoRef.current.pause();
@@ -182,7 +208,6 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
   // Seek Bar Logic with First Watch restriction check
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!videoRef.current) return;
     const targetTime = Number(e.target.value);
 
     // Limit skipping ahead if first watch is not completed
@@ -191,6 +216,12 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
       return;
     }
 
+    if (vimeoRef.current) {
+      vimeoRef.current.setCurrentTime(targetTime).catch(console.error);
+      setCurrentTime(targetTime);
+      return;
+    }
+    if (!videoRef.current) return;
     videoRef.current.currentTime = targetTime;
     setCurrentTime(targetTime);
   };
@@ -199,11 +230,27 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = Number(e.target.value);
     setVolume(val);
-    if (videoRef.current) {
+    if (vimeoRef.current) {
+      vimeoRef.current.setVolume(val).catch(() => {});
+      vimeoRef.current.setMuted(val === 0).catch(() => {});
+      setIsMuted(val === 0);
+    } else if (videoRef.current) {
       videoRef.current.volume = val;
       videoRef.current.muted = val === 0;
       setIsMuted(val === 0);
     }
+  };
+
+  const toggleMute = () => {
+    const next = !isMuted;
+    if (vimeoRef.current) {
+      vimeoRef.current.setMuted(next).catch(() => {});
+    } else if (videoRef.current) {
+      videoRef.current.muted = next;
+    } else {
+      return;
+    }
+    setIsMuted(next);
   };
 
   // Toggle Fullscreen
@@ -216,6 +263,66 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
       document.exitFullscreen().then(() => setIsFullscreen(false)).catch(console.error);
     }
   };
+
+  // A Vimeo recording stores only the video ID. The embed address is built from it here, and Vimeo's player SDK
+  // lets this page control it, so the same custom controls, watermark, skip-ahead limit and progress saving apply
+  // as for a file. The SDK reports through these refs so its listeners always call the latest handlers.
+  const vimeoVideoId = data?.recording?.vimeo_video_id ?? null;
+  const resumeAt = data?.recording?.watched_secs ?? 0;
+  const vimeoHandlersRef = useRef<{ onTime: (secs: number, total: number) => void; onEnded: () => void }>({
+    onTime: () => {},
+    onEnded: () => {},
+  });
+  useEffect(() => {
+    vimeoHandlersRef.current = { onTime: applyTimeUpdate, onEnded: handleEnded };
+  });
+
+  useEffect(() => {
+    const host = vimeoHostRef.current;
+    if (loading || !vimeoVideoId || !host) return;
+
+    let cancelled = false;
+    let player: Player | null = null;
+
+    // The iframe is added by hand (not by React) so the SDK can remove it again without upsetting React
+    const iframe = document.createElement('iframe');
+    iframe.src = vimeoEmbedUrl(vimeoVideoId);
+    iframe.title = 'Lecture video';
+    iframe.allow = 'autoplay; fullscreen; picture-in-picture';
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    iframe.className = 'w-full h-full border-0';
+    host.appendChild(iframe);
+
+    import('@vimeo/player')
+      .then(({ default: VimeoPlayer }) => {
+        if (cancelled) return;
+        const p = new VimeoPlayer(iframe);
+        player = p;
+        vimeoRef.current = p;
+
+        p.ready()
+          .then(() => p.getDuration())
+          .then((total: number) => {
+            if (cancelled) return;
+            setDuration(total);
+            if (resumeAt > 0 && resumeAt < total) p.setCurrentTime(resumeAt).catch(() => {});
+          })
+          .catch((err: any) => console.warn('Vimeo player was not ready:', err));
+
+        p.on('play', () => setIsPlaying(true));
+        p.on('pause', () => setIsPlaying(false));
+        p.on('timeupdate', (e: any) => vimeoHandlersRef.current.onTime(e.seconds, e.duration));
+        p.on('ended', () => vimeoHandlersRef.current.onEnded());
+      })
+      .catch((err) => console.error('Failed to load the video player:', err));
+
+    return () => {
+      cancelled = true;
+      vimeoRef.current = null;
+      if (player) player.destroy().catch(() => {});
+      iframe.remove();
+    };
+  }, [loading, vimeoVideoId, resumeAt]);
 
   // Format Time Helper
   const formatTime = (secs: number) => {
@@ -286,6 +393,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   }
 
   const rec = data.recording;
+  const hasVideo = Boolean(vimeoVideoId || rec.file_url);
   const studentName = data.watermark?.student_name || user?.fullName || 'Student';
   const studentId =
     data.watermark?.student_id ||
@@ -402,20 +510,26 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                   </div>
                 </div>
 
-                {rec.file_url ? (
+                {vimeoVideoId ? (
+                  <>
+                    {/* Vimeo's iframe is added here by the effect above */}
+                    <div ref={vimeoHostRef} className="absolute inset-0" />
+                    {/* Covers the embed so it cannot be clicked or right-clicked directly; a click plays / pauses */}
+                    <div
+                      className="absolute inset-0 z-10 cursor-pointer"
+                      onClick={togglePlay}
+                      onContextMenu={(e) => e.preventDefault()}
+                      aria-hidden="true"
+                    />
+                  </>
+                ) : rec.file_url ? (
                   <video
                     ref={videoRef}
                     src={rec.file_url}
                     poster={rec.thumbnail_url || ''}
                     onTimeUpdate={handleTimeUpdate}
                     onLoadedMetadata={handleLoadedMetadata}
-                    onEnded={() => {
-                      setIsPlaying(false);
-                      saveStudentRecordingProgressApi(recordingId, {
-                        watched_secs: duration,
-                        is_completed: true,
-                      });
-                    }}
+                    onEnded={handleEnded}
                     onContextMenu={(e) => e.preventDefault()}
                     controlsList="nodownload noremoteplayback noplaybackrate"
                     disablePictureInPicture
@@ -429,7 +543,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                 )}
 
                 {/* Center Play Overlay Button */}
-                {rec.file_url && (
+                {hasVideo && (
                   <button
                     type="button"
                     onClick={togglePlay}
@@ -446,7 +560,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                 )}
 
                 {/* Custom Controls Bar */}
-                {rec.file_url && (
+                {hasVideo && (
                   <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/95 via-black/70 to-transparent p-3 px-4 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-30 no-select">
                     {/* Seek Bar */}
                     <div className="w-full relative flex items-center">
@@ -473,12 +587,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => {
-                              if (videoRef.current) {
-                                videoRef.current.muted = !isMuted;
-                                setIsMuted(!isMuted);
-                              }
-                            }}
+                            onClick={toggleMute}
                             className="hover:text-primary transition-colors cursor-pointer"
                           >
                             {isMuted || volume === 0 ? (
