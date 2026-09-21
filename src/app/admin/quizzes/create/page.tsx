@@ -173,7 +173,7 @@ export default function CreateQuizPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-36 transition-colors">
+    <div className="w-full font-sans text-slate-900 dark:text-slate-100 pb-36 space-y-6">
       {/* Toast */}
       {toast && (
         <div className="fixed top-6 right-6 flex items-center gap-3 bg-emerald-600 text-white px-5 py-3.5 rounded-xl shadow-xl z-50 animate-in fade-in duration-300">
@@ -668,6 +668,6 @@ export default function CreateQuizPage() {
           </div>
         </div>
       </footer>
-    </main>
+    </div>
   );
 }

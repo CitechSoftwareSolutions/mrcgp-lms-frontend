@@ -3,13 +3,17 @@ import { API_BASE, authFetch } from "./auth-api";
 export interface SummaryMetrics {
   totalStudents: number;
   activeStudents: number;
+  periodStudents?: number;
   totalCourses: number;
   activeCourses: number;
   totalBatches: number;
   activeBatches: number;
   totalEnrollments: number;
   activeEnrollments: number;
+  periodEnrollments?: number;
   totalRevenue: number;
+  periodRevenue?: number;
+  periodPaymentsCount?: number;
   pendingPayments: number;
   overduePayments: number;
   overdueInstallmentsCount: number;

@@ -109,23 +109,6 @@ export default function StudentLearnDashboardPage() {
               size="sm"
             />
           </div>
-
-          <div className="flex items-center gap-2">
-            {user?.profileImage ? (
-              <img
-                src={user.profileImage}
-                alt={displayName}
-                className="w-8 h-8 rounded-full border border-outline-variant object-cover"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">
-                {initial}
-              </div>
-            )}
-            <span className="hidden md:inline font-label-md text-label-md text-on-surface font-semibold">
-              {displayName}
-            </span>
-          </div>
         </div>
       </header>
 

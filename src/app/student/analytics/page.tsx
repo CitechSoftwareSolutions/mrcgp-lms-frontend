@@ -116,23 +116,27 @@ export default function StudentAnalyticsPage() {
           </p>
         </div>
 
-        {/* Course Selector */}
-        {courses.length > 1 && (
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500">Course:</span>
-            <select
-              value={selectedCourseId}
-              onChange={(e) => setSelectedCourseId(Number(e.target.value))}
-              className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-            >
-              {courses.map((c) => (
-                <option key={c.course_id} value={c.course_id}>
-                  {c.course_name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        {/* Actions & Profile in Top Right */}
+        <div className="flex items-center gap-3">
+          {courses.length > 1 && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Course:</span>
+              <select
+                id="analytics-course-selector"
+                aria-label="Filter analytics by course"
+                value={selectedCourseId}
+                onChange={(e) => setSelectedCourseId(Number(e.target.value))}
+                className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+              >
+                {courses.map((c) => (
+                  <option key={c.course_id} value={c.course_id}>
+                    {c.course_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
       </div>
 
       {loading ? (

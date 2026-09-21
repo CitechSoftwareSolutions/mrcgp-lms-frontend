@@ -318,3 +318,37 @@ export async function logoutUser(): Promise<void> {
   }
 }
 
+export interface PublicBrandingData {
+  logoUrl: string | null;
+  portalTitle: string;
+  loginTagline: string;
+  lmsName: string;
+  primaryAccent: string;
+}
+
+export async function fetchPublicBrandingApi(): Promise<PublicBrandingData> {
+  try {
+    const res = await fetch(`${API_BASE}/auth/branding`);
+    const json = await res.json();
+    if (json.success && json.data) {
+      if (typeof window !== "undefined") {
+        if (json.data.logoUrl) {
+          localStorage.setItem("mrcgp_lms_logo", json.data.logoUrl);
+        } else {
+          localStorage.removeItem("mrcgp_lms_logo");
+        }
+      }
+      return json.data;
+    }
+  } catch (e) {
+    console.warn("Could not fetch branding details:", e);
+  }
+  return {
+    logoUrl: typeof window !== "undefined" ? localStorage.getItem("mrcgp_lms_logo") : null,
+    portalTitle: "MRCGP Fast Track LMS",
+    loginTagline: "Family Medicine Forum",
+    lmsName: "Family Medicine Forum LMS",
+    primaryAccent: "emerald",
+  };
+}
+

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
@@ -31,6 +31,29 @@
   --error-container: #ffdad6;
   --on-error: #ffffff;
   --on-error-container: #93000a;
+}
+
+.dark, [data-theme="dark"] {
+  color-scheme: dark;
+  --background: #090d16;
+  --foreground: #f1f5f9;
+  --surface: #0f172a;
+  --surface-container-lowest: #020617;
+  --surface-container-low: #0b1120;
+  --surface-container: #0f172a;
+  --surface-container-high: #1e293b;
+  --surface-container-highest: #334155;
+  --surface-variant: #1e293b;
+  --surface-dim: #0b1120;
+  --surface-bright: #1e293b;
+  --on-surface: #f8fafc;
+  --on-surface-variant: #94a3b8;
+  --secondary: #94a3b8;
+  --secondary-container: #1e293b;
+  --tertiary: #9ca3af;
+  --tertiary-container: #1f2937;
+  --outline: #475569;
+  --outline-variant: #334155;
 }
 
 @theme inline {
@@ -179,10 +202,42 @@
 @utility mt-2xl { margin-top: 48px; }
 
 /* Custom scrollbars */
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background-color: #d1d5db; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background-color: #9ca3af; }
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.dark *, [data-theme="dark"] * {
+  scrollbar-color: #334155 transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+.dark ::-webkit-scrollbar-thumb,
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background-color: #334155;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover,
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background-color: #475569;
+}
 
 body {
   background-color: var(--background);
@@ -518,4 +573,227 @@ body {
   -moz-user-select: none !important;
   -ms-user-select: none !important;
 }
+
+/* Prevent layout shift and horizontal jank on page refresh */
+html {
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+/* Static Auth Background & Glass Tokens */
+.login-root,
+.forgot-pwd-root,
+.reset-pwd-root {
+  background: #f8fafc;
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(220, 252, 231, 0.55) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(204, 251, 241, 0.45) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(241, 245, 249, 0.8) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(220, 252, 231, 0.3) 0px, transparent 50%);
+  position: relative;
+  overflow: hidden;
+  contain: paint;
+}
+
+/* Diagonal Light Shaft - Constrained properly inside viewport without expanding body */
+.light-beam-shaft {
+  position: absolute;
+  top: -20%;
+  right: -10%;
+  width: 70vw;
+  max-width: 900px;
+  height: 120vh;
+  background: linear-gradient(
+    225deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0.55) 25%,
+    rgba(240, 253, 244, 0.25) 45%,
+    rgba(255, 255, 255, 0) 75%
+  );
+  filter: blur(40px);
+  transform: rotate(-15deg);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ambient-glow-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Glassmorphic Auth Cards */
+.glass-login-card,
+.glass-pwd-card {
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 
+    0 24px 60px -12px rgba(15, 23, 42, 0.08),
+    0 12px 28px -8px rgba(0, 108, 73, 0.06),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 1px 0 rgba(0, 0, 0, 0.02);
+}
+
+.font-fraunces {
+  font-family: "Fraunces", Georgia, serif;
+}
+
+.field-input {
+  background-color: rgba(250, 253, 251, 0.85);
+  border: 1.5px solid #e7eeea;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.field-input:focus {
+  outline: none;
+  background-color: #ffffff;
+  border-color: #0e9f6e;
+  box-shadow: 0 0 0 4px rgba(14, 159, 110, 0.12);
+}
+
+.otp-input {
+  letter-spacing: 12px;
+  font-family: monospace;
+  font-size: 24px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.entrance-anim {
+  animation: cardFadeIn 180ms ease-out both;
+}
+@keyframes cardFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* =============================================================
+   DARK THEME GLOBAL ADAPTATIONS (Tables, Cards, Inputs, Modals)
+   ============================================================= */
+.dark table {
+  color: #cbd5e1;
+}
+
+.dark thead {
+  background-color: rgba(30, 41, 59, 0.75) !important;
+  color: #94a3b8 !important;
+  border-color: #334155 !important;
+}
+
+.dark thead tr {
+  background-color: transparent !important;
+  border-color: #334155 !important;
+}
+
+.dark thead th {
+  color: #94a3b8 !important;
+  border-color: #334155 !important;
+}
+
+.dark tbody tr {
+  border-color: #1e293b !important;
+}
+
+.dark tbody tr:hover {
+  background-color: rgba(30, 41, 59, 0.45) !important;
+}
+
+.dark tbody td {
+  border-color: #1e293b !important;
+}
+
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-200\/90 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e293b !important;
+}
+
+/* Global Dark Form Elements and Selects (Excludes Auth Pages) */
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) select,
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="text"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="email"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="password"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="number"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="search"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="date"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="datetime-local"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) textarea {
+  color-scheme: dark;
+}
+
+/* =============================================================
+   AUTH THEME ISOLATION (Login, Forgot Password, Reset Password)
+   Light / Dark mode changes must never affect the auth pages
+   ============================================================= */
+.login-root,
+.forgot-pwd-root,
+.reset-pwd-root {
+  color-scheme: light !important;
+  --background: #f8fafc !important;
+  --foreground: #122a22 !important;
+  background-color: #f8fafc !important;
+  color: #122a22 !important;
+}
+
+.login-root *,
+.forgot-pwd-root *,
+.reset-pwd-root * {
+  color-scheme: light !important;
+}
+
+.login-root .glass-login-card,
+.forgot-pwd-root .glass-pwd-card,
+.reset-pwd-root .glass-pwd-card {
+  background: rgba(255, 255, 255, 0.75) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  color: #122a22 !important;
+  box-shadow: 
+    0 24px 60px -12px rgba(15, 23, 42, 0.08),
+    0 12px 28px -8px rgba(0, 108, 73, 0.06),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 1px 0 rgba(0, 0, 0, 0.02) !important;
+}
+
+.login-root .field-input,
+.forgot-pwd-root .field-input,
+.reset-pwd-root .field-input {
+  background-color: rgba(250, 253, 251, 0.85) !important;
+  border: 1.5px solid #e7eeea !important;
+  color: #1e293b !important;
+  color-scheme: light !important;
+}
+
+.login-root .field-input:focus,
+.forgot-pwd-root .field-input:focus,
+.reset-pwd-root .field-input:focus {
+  outline: none !important;
+  background-color: #ffffff !important;
+  border-color: #0e9f6e !important;
+  box-shadow: 0 0 0 4px rgba(14, 159, 110, 0.12) !important;
+  color: #1e293b !important;
+}
+
+.login-root .otp-input,
+.forgot-pwd-root .otp-input,
+.reset-pwd-root .otp-input {
+  background-color: #ffffff !important;
+  border: 1.5px solid #0e9f6e !important;
+  color: #122a22 !important;
+  color-scheme: light !important;
+}
+
+
 

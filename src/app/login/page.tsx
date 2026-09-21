@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 
@@ -123,92 +124,10 @@ function LoginForm() {
   };
 
   return (
-    <div className="login-root min-h-screen relative overflow-hidden font-sans text-[#122A22] flex items-center justify-center p-4 sm:p-6 select-none">
-      {/* Dynamic Background Styles, Light Beam, and Glass Tokens */}
-      <style jsx global>{`
-        @import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap");
-
-        .login-root {
-          background: #f8fafc;
-          background-image: 
-            radial-gradient(at 0% 0%, rgba(220, 252, 231, 0.55) 0px, transparent 50%),
-            radial-gradient(at 100% 0%, rgba(204, 251, 241, 0.45) 0px, transparent 50%),
-            radial-gradient(at 50% 100%, rgba(241, 245, 249, 0.8) 0px, transparent 50%),
-            radial-gradient(at 100% 100%, rgba(220, 252, 231, 0.3) 0px, transparent 50%);
-        }
-
-        /* Diagonal Light Shaft / Beam from Top Right (Light Theme equivalent of screenshot) */
-        .light-beam-shaft {
-          position: absolute;
-          top: -20%;
-          right: -10%;
-          width: 70vw;
-          height: 120vh;
-          background: linear-gradient(
-            225deg,
-            rgba(255, 255, 255, 0.9) 0%,
-            rgba(255, 255, 255, 0.55) 25%,
-            rgba(240, 253, 244, 0.25) 45%,
-            rgba(255, 255, 255, 0) 75%
-          );
-          filter: blur(40px);
-          transform: rotate(-15deg);
-          pointer-events: none;
-          z-index: 1;
-        }
-
-        .ambient-glow-orb {
-          position: absolute;
-          border-radius: 9999px;
-          filter: blur(70px);
-          pointer-events: none;
-          z-index: 1;
-        }
-
-        /* Glassmorphic Card Container */
-        .glass-login-card {
-          background: rgba(255, 255, 255, 0.75);
-          backdrop-filter: blur(28px) saturate(180%);
-          -webkit-backdrop-filter: blur(28px) saturate(180%);
-          border: 1px solid rgba(255, 255, 255, 0.95);
-          box-shadow: 
-            0 24px 60px -12px rgba(15, 23, 42, 0.08),
-            0 12px 28px -8px rgba(0, 108, 73, 0.06),
-            inset 0 1px 1px 0 rgba(255, 255, 255, 0.9),
-            inset 0 -1px 1px 0 rgba(0, 0, 0, 0.02);
-        }
-
-        .field-input {
-          background-color: rgba(250, 253, 251, 0.85);
-          border: 1.5px solid #e7eeea;
-          transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
-        }
-        .field-input:focus {
-          outline: none;
-          background-color: #ffffff;
-          border-color: #0e9f6e;
-          box-shadow: 0 0 0 4px rgba(14, 159, 110, 0.12);
-        }
-
-        .entrance-anim {
-          animation: cardFloatIn 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
-        }
-        @keyframes cardFloatIn {
-          from {
-            opacity: 0;
-            transform: translateY(18px) scale(0.98);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-
-        .font-fraunces {
-          font-family: "Fraunces", Georgia, serif;
-        }
-      `}</style>
-
+    <div
+      style={{ colorScheme: "light" }}
+      className="login-root min-h-screen relative overflow-hidden font-sans text-[#122A22] flex items-center justify-center p-4 sm:p-6 select-none"
+    >
       {/* Light Theme Specular Light Shaft & Glowing Orbs */}
       <div className="light-beam-shaft" aria-hidden="true" />
       <div
@@ -224,45 +143,13 @@ function LoginForm() {
       <main className="entrance-anim w-full max-w-[400px] glass-login-card rounded-[28px] px-7 py-8 sm:py-9 relative z-10">
         {/* Site Emblem Logo */}
         <div className="flex flex-col items-center justify-center mb-4">
-          {logoUrl ? (
-            <div className="w-16 h-16 relative flex items-center justify-center rounded-2xl p-1.5 bg-white/90 border border-slate-100 shadow-xs">
-              <img src={logoUrl} alt="LMS Logo" className="w-full h-full object-contain" />
-            </div>
-          ) : (
-            <div className="w-16 h-16 relative flex items-center justify-center">
-              <svg
-                viewBox="30 20 340 300"
-                className="w-full h-full drop-shadow-sm"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                {/* Green Heart Contour */}
-                <path
-                  d="M200,85 C165,20 70,25 55,110 C40,195 160,265 200,295 C240,265 360,195 345,110 C330,25 235,20 200,85 Z"
-                  fill="none"
-                  stroke="#4EA72E"
-                  strokeWidth="18"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-
-                {/* Central Figures in Blue */}
-                <g fill="#005A9E">
-                  {/* Center Main Figure */}
-                  <circle cx="200" cy="118" r="26" />
-                  <path d="M162,180 C162,153 178,147 200,147 C222,147 238,153 238,180 L238,266 L200,290 L162,266 Z" />
-
-                  {/* Left Figure */}
-                  <circle cx="146" cy="160" r="17" />
-                  <path d="M124,200 C124,185 133,179 146,179 C159,179 161,185 161,200 L161,242 L137,250 L124,236 Z" />
-
-                  {/* Right Figure */}
-                  <circle cx="254" cy="160" r="17" />
-                  <path d="M239,200 C239,185 241,179 254,179 C267,179 276,185 276,200 L276,236 L263,250 L239,242 Z" />
-                </g>
-              </svg>
-            </div>
-          )}
+          <div className="w-20 h-20 relative flex items-center justify-center">
+            <img
+              src={logoUrl || "/logo.png"}
+              alt="Family Medicine Forum"
+              className="w-full h-full object-contain"
+            />
+          </div>
         </div>
 
         {/* Dynamic Header */}
@@ -412,12 +299,12 @@ function LoginForm() {
               </div>
 
               <div className="flex justify-end">
-                <a
+                <Link
                   className="text-[13px] font-medium text-[#0E9F6E] hover:text-[#0B4D3C] transition-colors"
                   href="/forgot-password"
                 >
                   Forgot password?
-                </a>
+                </Link>
               </div>
 
               <button
@@ -549,15 +436,46 @@ function LoginForm() {
   );
 }
 
+function LoginSkeleton() {
+  return (
+    <div
+      style={{ colorScheme: "light" }}
+      className="login-root min-h-screen relative overflow-hidden font-sans text-[#122A22] flex items-center justify-center p-4 sm:p-6 select-none"
+    >
+      <div className="light-beam-shaft" aria-hidden="true" />
+      <div
+        className="ambient-glow-orb top-[-10%] right-[15%] w-[450px] h-[450px] bg-emerald-200/35"
+        aria-hidden="true"
+      />
+      <div
+        className="ambient-glow-orb bottom-[-10%] left-[10%] w-[500px] h-[500px] bg-teal-100/40"
+        aria-hidden="true"
+      />
+      <main className="w-full max-w-[400px] glass-login-card rounded-[28px] px-7 py-8 sm:py-9 relative z-10">
+        <div className="flex flex-col items-center justify-center mb-4">
+          <div className="w-20 h-20 relative flex items-center justify-center">
+            <img
+              src="/logo.png"
+              alt="Family Medicine Forum"
+              className="w-full h-full object-contain"
+            />
+          </div>
+        </div>
+        <div className="h-7 w-40 bg-slate-200/50 rounded-lg mx-auto mb-2" />
+        <div className="h-4 w-56 bg-slate-200/30 rounded-md mx-auto mb-6" />
+        <div className="space-y-4">
+          <div className="h-11 bg-slate-100/70 rounded-xl" />
+          <div className="h-11 bg-slate-100/70 rounded-xl" />
+          <div className="h-11 bg-emerald-600/70 rounded-xl mt-6" />
+        </div>
+      </main>
+    </div>
+  );
+}
+
 export default function LoginPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#f8fafc]">
-          <div className="w-8 h-8 border-3 border-[#006c49] border-t-transparent rounded-full animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<LoginSkeleton />}>
       <LoginForm />
     </Suspense>
   );

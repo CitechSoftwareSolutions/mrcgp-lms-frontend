@@ -143,7 +143,7 @@ export default function QuizzesManagementPage() {
   };
 
   return (
-    <main className="flex-1 flex flex-col min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24">
+    <div className="w-full font-sans text-slate-900 dark:text-slate-100 space-y-6">
       {/* Toast Notification */}
       {toast && (
         <div className="fixed top-6 right-6 flex items-center gap-3 bg-emerald-600 text-white px-5 py-3.5 rounded-xl shadow-xl z-50 animate-in fade-in slide-in-from-top-4 duration-300">
@@ -594,6 +594,6 @@ export default function QuizzesManagementPage() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }
