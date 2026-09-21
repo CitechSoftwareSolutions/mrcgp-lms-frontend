@@ -795,5 +795,122 @@ body {
   color-scheme: light !important;
 }
 
+/* ==========================================================================
+   Medical DNA Double-Helix Loader Animations (CSS/GPU Accelerated)
+   ========================================================================== */
 
+@keyframes dna-node-a {
+  0% {
+    transform: translate3d(-18px, 0, 0) scale(0.95);
+    opacity: 0.8;
+  }
+  25% {
+    transform: translate3d(0px, 0, 0) scale(1.25);
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(18px, 0, 0) scale(0.95);
+    opacity: 0.8;
+  }
+  75% {
+    transform: translate3d(0px, 0, 0) scale(0.72);
+    opacity: 0.38;
+  }
+  100% {
+    transform: translate3d(-18px, 0, 0) scale(0.95);
+    opacity: 0.8;
+  }
+}
 
+@keyframes dna-node-b {
+  0% {
+    transform: translate3d(18px, 0, 0) scale(0.95);
+    opacity: 0.8;
+  }
+  25% {
+    transform: translate3d(0px, 0, 0) scale(0.72);
+    opacity: 0.38;
+  }
+  50% {
+    transform: translate3d(-18px, 0, 0) scale(0.95);
+    opacity: 0.8;
+  }
+  75% {
+    transform: translate3d(0px, 0, 0) scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(18px, 0, 0) scale(0.95);
+    opacity: 0.8;
+  }
+}
+
+@keyframes dna-connector {
+  0% {
+    transform: scaleX(1);
+    opacity: 0.55;
+  }
+  25% {
+    transform: scaleX(0.06);
+    opacity: 0.15;
+  }
+  50% {
+    transform: scaleX(1);
+    opacity: 0.55;
+  }
+  75% {
+    transform: scaleX(0.06);
+    opacity: 0.15;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0.55;
+  }
+}
+
+@keyframes dna-glow-pulse {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.02);
+  }
+}
+
+.dna-helix-svg {
+  will-change: transform;
+  contain: layout style paint;
+}
+
+.dna-node-strand-a {
+  animation: dna-node-a var(--dna-speed, 2.4s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-origin: center center;
+  transform-box: fill-box;
+}
+
+.dna-node-strand-b {
+  animation: dna-node-b var(--dna-speed, 2.4s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-origin: center center;
+  transform-box: fill-box;
+}
+
+.dna-rung-connector {
+  animation: dna-connector var(--dna-speed, 2.4s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-origin: 30px center;
+  transform-box: fill-box;
+}
+
+.dna-ambient-glow {
+  animation: dna-glow-pulse 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dna-node-strand-a,
+  .dna-node-strand-b,
+  .dna-rung-connector,
+  .dna-ambient-glow {
+    animation: none !important;
+  }
+}

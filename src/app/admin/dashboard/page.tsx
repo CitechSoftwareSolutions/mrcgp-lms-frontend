@@ -43,6 +43,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 type TimeRangeFilter = "today" | "week" | "month" | "6months" | "year";
 
@@ -102,6 +103,18 @@ export default function AdminDashboardPage() {
         return short ? "Period" : "Selected Period";
     }
   };
+
+  if (loading && !data) {
+    return (
+      <div className="flex-1 min-h-[70vh] flex items-center justify-center p-6">
+        <MedicalDNALoader
+          size={64}
+          speed={2.2}
+          text="Loading Admin Dashboard..."
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="w-full space-y-6 sm:space-y-8 font-sans">

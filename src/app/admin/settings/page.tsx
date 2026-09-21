@@ -36,6 +36,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   fetchAdminProfile,
   updateAdminProfile,
@@ -686,12 +687,13 @@ export default function AdminSettingsPage() {
 
   if (initialLoading) {
     return (
-      <div className="flex-1 w-full min-h-[400px] flex items-center justify-center">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-12 text-center text-slate-400 space-y-3 shadow-xs">
-          <Loader2 className="w-9 h-9 animate-spin mx-auto text-emerald-600" />
-          <p className="text-sm font-bold text-slate-900 dark:text-white">Loading Admin Settings...</p>
-          <p className="text-xs text-slate-400">Syncing administrator profiles and configurations</p>
-        </div>
+      <div className="flex-1 w-full min-h-[420px] flex items-center justify-center p-8">
+        <MedicalDNALoader
+          size={60}
+          speed={2.2}
+          text="Loading Admin Settings..."
+          variant="card"
+        />
       </div>
     );
   }

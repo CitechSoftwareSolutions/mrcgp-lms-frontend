@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Course } from "../../types/course.types";
 import { CourseStatusBadge } from "../ui/Badge";
 import { formatCurrency } from "../../utils/currency";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   Eye,
   Edit,
@@ -50,11 +51,12 @@ export function CourseTable({
 
   if (isLoading) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
-        <div className="p-8 text-center space-y-3">
-          <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Loading course curriculum records...</p>
-        </div>
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden p-14 flex items-center justify-center">
+        <MedicalDNALoader
+          size={52}
+          speed={2.2}
+          text="Loading Course Curricula..."
+        />
       </div>
     );
   }

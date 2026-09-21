@@ -16,6 +16,7 @@ import {
 import { useSystemDateFormat } from "@/lib/date-utils";
 import { UISelect } from "@/components/common/UISelect";
 import { UIDatePicker } from "@/components/common/UIDatePicker";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   UserCheck,
   Search,
@@ -590,9 +591,12 @@ export default function AdminStudentsListPage() {
       {/* Students Data Table Card */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden transition-colors">
         {loading ? (
-          <div className="p-16 text-center space-y-3">
-            <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Loading student records...</p>
+          <div className="p-16 text-center space-y-3 flex items-center justify-center">
+            <MedicalDNALoader
+              size={56}
+              speed={2.2}
+              text="Loading Student Directory..."
+            />
           </div>
         ) : loadError ? (
           <div className="p-12 text-center space-y-3">

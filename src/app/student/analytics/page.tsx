@@ -21,6 +21,7 @@ import {
   Layers,
 } from "lucide-react";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function StudentAnalyticsPage() {
   const { formatDate } = useSystemDateFormat();
@@ -140,9 +141,12 @@ export default function StudentAnalyticsPage() {
       </div>
 
       {loading ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-16 text-center text-slate-400 space-y-2">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto text-emerald-600" />
-          <p className="text-xs font-semibold">Aggregating competency analytics across curriculum...</p>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-16 text-center flex items-center justify-center shadow-2xs">
+          <MedicalDNALoader
+            size={56}
+            speed={2.2}
+            text="Aggregating Competency Analytics..."
+          />
         </div>
       ) : (
         <div className="space-y-10">

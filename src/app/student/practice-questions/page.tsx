@@ -24,6 +24,7 @@ import {
   Check,
 } from "lucide-react";
 import { PaymentOverdueBanner } from "@/components/common/PaymentOverdueBanner";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function PracticeQuestionsPage() {
   const { user } = useAuth();
@@ -429,19 +430,14 @@ export default function PracticeQuestionsPage() {
               </div>
             )}
 
-            {/* Loading Skeletons */}
+            {/* Loading State */}
             {questionsLoading ? (
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 animate-pulse">
-                <div className="flex items-center justify-between">
-                  <div className="h-6 bg-slate-200 dark:bg-slate-800 rounded-xl w-36" />
-                  <div className="h-8 bg-slate-200 dark:bg-slate-800 rounded-xl w-24" />
-                </div>
-                <div className="h-20 bg-slate-100 dark:bg-slate-800/60 rounded-2xl w-full" />
-                <div className="space-y-3">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="h-14 bg-slate-100 dark:bg-slate-800/60 rounded-2xl w-full" />
-                  ))}
-                </div>
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-12 flex items-center justify-center shadow-2xs">
+                <MedicalDNALoader
+                  size={56}
+                  speed={2.2}
+                  text="Loading Practice Questions..."
+                />
               </div>
             ) : questions.length === 0 ? (
               /* Empty State */

@@ -18,6 +18,7 @@ import { PayTarget, payTargetKey } from "@/components/student-payments/payTarget
 import { StudentSlipViewerModal } from "@/components/student-payments/StudentSlipViewerModal";
 import { UrgencyLegend } from "@/components/student-payments/UrgencyBadge";
 import { ToastContainer, ToastMessage } from "@/components/ui/Toast";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 interface LoadResult {
   /** The request this result answers */
@@ -34,14 +35,12 @@ const CLOCK_TICK_MS = 60_000;
 
 function PaymentsSkeleton() {
   return (
-    <div className="space-y-6 animate-pulse" aria-busy="true" aria-label="Loading payments">
-      <div className="h-28 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="h-28 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
-        ))}
-      </div>
-      <div className="h-96 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
+    <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-16 text-center flex items-center justify-center shadow-2xs">
+      <MedicalDNALoader
+        size={56}
+        speed={2.2}
+        text="Loading Tuition Schedules..."
+      />
     </div>
   );
 }

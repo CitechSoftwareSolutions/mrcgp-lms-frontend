@@ -35,6 +35,7 @@ import {
   List,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   fetchStudentProfile,
   updateStudentProfile,
@@ -552,12 +553,13 @@ export default function StudentSettingsPage() {
 
   if (initialLoading) {
     return (
-      <main className="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen flex items-center justify-center">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-12 text-center text-slate-400 space-y-3 shadow-xs">
-          <Loader2 className="w-9 h-9 animate-spin mx-auto text-emerald-600" />
-          <p className="text-sm font-bold text-slate-900 dark:text-white">Loading Student Settings...</p>
-          <p className="text-xs text-slate-400">Syncing your personal profile and learning preferences</p>
-        </div>
+      <main className="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full min-h-[450px] flex items-center justify-center">
+        <MedicalDNALoader
+          size={60}
+          speed={2.2}
+          text="Loading Student Settings..."
+          variant="card"
+        />
       </main>
     );
   }

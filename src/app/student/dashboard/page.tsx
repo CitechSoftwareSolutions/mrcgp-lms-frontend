@@ -31,6 +31,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDateFormat } from "@/lib/date-utils";
 import { PaymentOverdueBanner } from "@/components/common/PaymentOverdueBanner";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function StudentDashboardPage() {
   const router = useRouter();
@@ -68,7 +69,15 @@ export default function StudentDashboardPage() {
   };
 
   if (loading) {
-    return <DashboardSkeleton />;
+    return (
+      <div className="flex-1 min-h-[70vh] flex items-center justify-center p-6">
+        <MedicalDNALoader
+          size={64}
+          speed={2.2}
+          text="Loading Student Dashboard..."
+        />
+      </div>
+    );
   }
 
   if (error || !data) {
@@ -708,51 +717,3 @@ export default function StudentDashboardPage() {
   );
 }
 
-/**
- * High-fidelity Skeleton Loader for Dashboard State
- */
-function DashboardSkeleton() {
-  return (
-    <div className="flex-1 min-h-screen bg-[#f8f9fa] dark:bg-slate-950 p-4 sm:p-6 lg:p-8 space-y-6 animate-pulse transition-colors">
-      {/* Header Skeleton */}
-      <div className="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-800">
-        <div className="space-y-2">
-          <div className="h-6 w-32 bg-slate-200 dark:bg-slate-800 rounded-md" />
-          <div className="h-4 w-48 bg-slate-200 dark:bg-slate-800 rounded-md" />
-        </div>
-        <div className="h-9 w-24 bg-slate-200 dark:bg-slate-800 rounded-full" />
-      </div>
-
-      {/* KPI Skeleton Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 h-28 space-y-3">
-            <div className="h-4 w-20 bg-slate-200 dark:bg-slate-800 rounded" />
-            <div className="h-7 w-14 bg-slate-200 dark:bg-slate-800 rounded" />
-          </div>
-        ))}
-      </div>
-
-      {/* Continue Learning Skeleton */}
-      <div className="h-32 bg-slate-200 dark:bg-slate-800 rounded-3xl" />
-
-      {/* Main Grid Skeleton */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
-          <div className="h-64 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
-            <div className="h-5 w-40 bg-slate-200 dark:bg-slate-800 rounded" />
-            <div className="h-36 bg-slate-100 dark:bg-slate-800/60 rounded-xl" />
-          </div>
-          <div className="h-56 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
-            <div className="h-5 w-40 bg-slate-200 dark:bg-slate-800 rounded" />
-            <div className="h-28 bg-slate-100 dark:bg-slate-800/60 rounded-xl" />
-          </div>
-        </div>
-        <div className="space-y-4">
-          <div className="h-44 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800" />
-          <div className="h-44 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800" />
-        </div>
-      </div>
-    </div>
-  );
-}

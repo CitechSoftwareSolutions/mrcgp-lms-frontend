@@ -18,6 +18,7 @@ import {
   Lock,
 } from "lucide-react";
 import { ProtectedText } from "@/components/common/ProtectedText";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function TakeMockExamPage({ params }: { params: Promise<{ attemptId: string }> }) {
   const resolvedParams = use(params);
@@ -147,11 +148,12 @@ export default function TakeMockExamPage({ params }: { params: Promise<{ attempt
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
-        <div className="text-center space-y-3">
-          <Loader2 className="w-8 h-8 animate-spin text-emerald-600 mx-auto" />
-          <p className="text-xs font-semibold text-slate-500">Preparing mock examination canvas...</p>
-        </div>
+      <main className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6">
+        <MedicalDNALoader
+          size={64}
+          speed={2.2}
+          text="Preparing Clinical Exam Canvas..."
+        />
       </main>
     );
   }

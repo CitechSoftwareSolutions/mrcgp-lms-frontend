@@ -16,6 +16,7 @@ import {
   FinalMockStatus,
 } from "@/lib/mockExams/api";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   User,
   ArrowLeft,
@@ -196,13 +197,13 @@ export default function AdminViewStudentDetailPage({
 
   if (loading) {
     return (
-      <div className="space-y-6 max-w-7xl mx-auto font-sans text-slate-800 pb-16">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-20 text-center shadow-xs space-y-4">
-          <Loader2 className="w-9 h-9 animate-spin mx-auto text-primary" />
-          <div className="space-y-1">
-            <p className="text-sm font-semibold text-slate-800">Loading Candidate Profile...</p>
-            <p className="text-xs text-slate-400">Verifying live records, enrollments, and payment schedules from database</p>
-          </div>
+      <div className="space-y-6 max-w-7xl mx-auto font-sans text-slate-800 dark:text-slate-100 pb-16">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-20 text-center shadow-2xs flex items-center justify-center">
+          <MedicalDNALoader
+            size={60}
+            speed={2.2}
+            text="Loading Candidate Profile..."
+          />
         </div>
       </div>
     );
