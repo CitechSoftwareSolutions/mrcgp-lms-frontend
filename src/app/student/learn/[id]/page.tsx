@@ -10,7 +10,7 @@ import {
 } from '@/lib/student-recordings-api';
 import { useAuth } from '@/context/AuthContext';
 import SearchBar from '@/components/common/SearchBar';
-import { Video, Play, Pause, Volume2, VolumeX, Maximize, Minimize, AlertCircle, ArrowLeft, CheckCircle2, Lock } from 'lucide-react';
+import { Video, Play, Pause, Volume2, VolumeX, Maximize, Minimize, AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import type Player from '@vimeo/player';
 import { vimeoEmbedUrl } from '@/lib/vimeo';
 
@@ -132,7 +132,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
         if (e.key === 'PrintScreen') {
           try {
             navigator.clipboard.writeText('');
-          } catch {}
+          } catch { }
         }
         return false;
       }
@@ -231,8 +231,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     const val = Number(e.target.value);
     setVolume(val);
     if (vimeoRef.current) {
-      vimeoRef.current.setVolume(val).catch(() => {});
-      vimeoRef.current.setMuted(val === 0).catch(() => {});
+      vimeoRef.current.setVolume(val).catch(() => { });
+      vimeoRef.current.setMuted(val === 0).catch(() => { });
       setIsMuted(val === 0);
     } else if (videoRef.current) {
       videoRef.current.volume = val;
@@ -244,7 +244,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const toggleMute = () => {
     const next = !isMuted;
     if (vimeoRef.current) {
-      vimeoRef.current.setMuted(next).catch(() => {});
+      vimeoRef.current.setMuted(next).catch(() => { });
     } else if (videoRef.current) {
       videoRef.current.muted = next;
     } else {
@@ -270,8 +270,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const vimeoVideoId = data?.recording?.vimeo_video_id ?? null;
   const resumeAt = data?.recording?.watched_secs ?? 0;
   const vimeoHandlersRef = useRef<{ onTime: (secs: number, total: number) => void; onEnded: () => void }>({
-    onTime: () => {},
-    onEnded: () => {},
+    onTime: () => { },
+    onEnded: () => { },
   });
   useEffect(() => {
     vimeoHandlersRef.current = { onTime: applyTimeUpdate, onEnded: handleEnded };
@@ -302,16 +302,16 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
         p.ready()
           .then(() => p.getDuration())
-          .then((total: number) => {
+          .then((total) => {
             if (cancelled) return;
             setDuration(total);
-            if (resumeAt > 0 && resumeAt < total) p.setCurrentTime(resumeAt).catch(() => {});
+            if (resumeAt > 0 && resumeAt < total) p.setCurrentTime(resumeAt).catch(() => { });
           })
-          .catch((err: any) => console.warn('Vimeo player was not ready:', err));
+          .catch((err) => console.warn('Vimeo player was not ready:', err));
 
         p.on('play', () => setIsPlaying(true));
         p.on('pause', () => setIsPlaying(false));
-        p.on('timeupdate', (e: any) => vimeoHandlersRef.current.onTime(e.seconds, e.duration));
+        p.on('timeupdate', (e) => vimeoHandlersRef.current.onTime(e.seconds, e.duration));
         p.on('ended', () => vimeoHandlersRef.current.onEnded());
       })
       .catch((err) => console.error('Failed to load the video player:', err));
@@ -319,7 +319,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     return () => {
       cancelled = true;
       vimeoRef.current = null;
-      if (player) player.destroy().catch(() => {});
+      if (player) player.destroy().catch(() => { });
       iframe.remove();
     };
   }, [loading, vimeoVideoId, resumeAt]);
@@ -355,11 +355,10 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     return (
       <div className="h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
         <div
-          className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 ${
-            isPaymentOverdue
+          className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 ${isPaymentOverdue
               ? "bg-amber-500/20 text-amber-600 dark:text-amber-400"
               : "bg-error-container/20 text-error"
-          }`}
+            }`}
         >
           {isPaymentOverdue ? <Lock className="w-8 h-8" /> : <AlertCircle className="w-8 h-8" />}
         </div>
@@ -484,9 +483,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
               <div className="w-full aspect-video bg-black max-h-full flex items-center justify-center relative overflow-hidden group">
                 {/* Single Flash Dynamic Security Watermark */}
                 <div
-                  className={`absolute pointer-events-none select-none z-20 transition-opacity duration-200 ${
-                    isWatermarkVisible ? 'opacity-100' : 'opacity-0'
-                  }`}
+                  className={`absolute pointer-events-none select-none z-20 transition-opacity duration-200 ${isWatermarkVisible ? 'opacity-100' : 'opacity-0'
+                    }`}
                   style={{
                     top: `${watermarkPos.top}%`,
                     left: `${watermarkPos.left}%`,
@@ -547,9 +545,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                   <button
                     type="button"
                     onClick={togglePlay}
-                    className={`absolute inset-0 m-auto w-16 h-16 bg-primary/80 text-white rounded-full flex items-center justify-center hover:bg-primary transition-transform transform hover:scale-105 duration-300 z-30 cursor-pointer shadow-xl ${
-                      isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'
-                    }`}
+                    className={`absolute inset-0 m-auto w-16 h-16 bg-primary/80 text-white rounded-full flex items-center justify-center hover:bg-primary transition-transform transform hover:scale-105 duration-300 z-30 cursor-pointer shadow-xl ${isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'
+                      }`}
                   >
                     {isPlaying ? (
                       <Pause className="w-8 h-8 fill-white" />
@@ -652,11 +649,10 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                     <div
                       key={item.material_id}
                       onClick={() => router.push(`/student/learn/${item.material_id}`)}
-                      className={`group flex gap-sm p-2 rounded-xl border transition-all relative overflow-hidden cursor-pointer ${
-                        isActive
+                      className={`group flex gap-sm p-2 rounded-xl border transition-all relative overflow-hidden cursor-pointer ${isActive
                           ? 'border-primary bg-primary/5 shadow-sm'
                           : 'border-transparent hover:border-outline-variant hover:bg-surface-container-low'
-                      }`}
+                        }`}
                     >
                       <div className="w-24 h-16 bg-slate-900 rounded-lg flex-shrink-0 relative overflow-hidden flex items-center justify-center">
                         {item.thumbnail_url ? (
@@ -677,9 +673,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
                       <div className="flex flex-col flex-1 justify-center min-w-0">
                         <h3
-                          className={`font-label-md text-label-md line-clamp-2 pr-2 text-xs leading-snug ${
-                            isActive ? 'text-primary font-bold' : 'text-on-surface group-hover:text-primary font-medium'
-                          }`}
+                          className={`font-label-md text-label-md line-clamp-2 pr-2 text-xs leading-snug ${isActive ? 'text-primary font-bold' : 'text-on-surface group-hover:text-primary font-medium'
+                            }`}
                         >
                           {item.title}
                         </h3>

@@ -36,7 +36,7 @@ export function VimeoPreview({ videoId, title = 'Vimeo video preview', onDuratio
         player
           .ready()
           .then(() => player.getDuration())
-          .then((secs: number) => report(secs > 0 ? Math.round(secs) : null))
+          .then((secs) => report(secs > 0 ? Math.round(secs) : null))
           .catch(() => report(null));
       })
       .catch(() => report(null));
