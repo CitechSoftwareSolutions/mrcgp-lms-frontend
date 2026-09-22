@@ -12,6 +12,11 @@ import { DeleteBatchModal } from "../../../components/batches/DeleteBatchModal";
 import { ToastContainer, ToastMessage } from "../../../components/ui/Toast";
 import { Button } from "../../../components/ui/Button";
 import { AlertCircleIcon, RefreshCwIcon } from "../../../components/ui/Icons";
+import { BulkActionBar } from "../../../components/ui/BulkActionBar";
+import { BulkResultModal } from "../../../components/ui/BulkResultModal";
+import { ConfirmationModal } from "../../../components/ui/ConfirmationModal";
+import { useBulkSelection } from "../../../hooks/useBulkSelection";
+import { runBulk, BulkItemOutcome } from "../../../utils/bulkRun";
 import {
   getBatches,
   getCourses,
@@ -45,6 +50,13 @@ export default function BatchManagementPage() {
   const [detailDrawerBatch, setDetailDrawerBatch] = useState<Batch | null>(null);
   const [assignModalBatch, setAssignModalBatch] = useState<Batch | null>(null);
   const [deleteModalBatch, setDeleteModalBatch] = useState<Batch | null>(null);
+
+  // Bulk selection + bulk action states.
+  // Batches have no update endpoint, so only bulk delete is offered here.
+  const selection = useBulkSelection(batches.map((b) => b.batchId));
+  const [isBulkBusy, setIsBulkBusy] = useState(false);
+  const [bulkDeleteConfirmOpen, setBulkDeleteConfirmOpen] = useState(false);
+  const [bulkOutcomes, setBulkOutcomes] = useState<BulkItemOutcome[] | null>(null);
 
   // Toast Alerts
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -156,6 +168,26 @@ export default function BatchManagementPage() {
     loadBatches();
   }
 
+  // Resolves selected ids back to rows currently on screen, so a bulk delete
+  // can only ever target batches the admin can actually see.
+  const selectedBatches = batches.filter((b) => selection.selectedIds.includes(b.batchId));
+
+  const executeBulkDelete = async () => {
+    setBulkDeleteConfirmOpen(false);
+    setIsBulkBusy(true);
+    try {
+      const outcomes = await runBulk(
+        selectedBatches.map((b) => ({ id: b.batchId, label: b.batchName })),
+        (id) => deleteBatch(id)
+      );
+      setBulkOutcomes(outcomes);
+      selection.clear();
+      loadBatches();
+    } finally {
+      setIsBulkBusy(false);
+    }
+  };
+
   const isFiltering = Boolean(
     filters.search ||
       filters.courseId ||
@@ -183,6 +215,17 @@ export default function BatchManagementPage() {
           onFilterChange={setFilters}
           onResetFilters={() => setFilters({ sortBy: "createdAt", sortOrder: "desc" })}
           courses={courses}
+        />
+
+        {/* Bulk Action Bar — only visible while rows are selected.
+            No status options: batches have no update endpoint. */}
+        <BulkActionBar
+          selectedCount={selection.selectedCount}
+          noun="batch"
+          nounPlural="batches"
+          onClearSelection={selection.clear}
+          onDeleteClick={() => setBulkDeleteConfirmOpen(true)}
+          isBusy={isBulkBusy}
         />
 
         {/* API Error Notification */}
@@ -218,6 +261,12 @@ export default function BatchManagementPage() {
               onDeleteClick={(b) => setDeleteModalBatch(b)}
               onCreateClick={() => setIsCreateModalOpen(true)}
               isFiltering={isFiltering}
+              selectable
+              isSelected={selection.isSelected}
+              onToggleSelect={selection.toggleOne}
+              onToggleSelectAll={selection.toggleAll}
+              isAllSelected={selection.isAllSelected}
+              isSomeSelected={selection.isSomeSelected}
             />
           </div>
         )}
@@ -229,6 +278,9 @@ export default function BatchManagementPage() {
             onViewDetails={(b) => setDetailDrawerBatch(b)}
             onAssignStudent={(b) => setAssignModalBatch(b)}
             onDeleteClick={(b) => setDeleteModalBatch(b)}
+            selectable
+            isSelected={selection.isSelected}
+            onToggleSelect={selection.toggleOne}
           />
         )}
       </div>
@@ -261,6 +313,27 @@ export default function BatchManagementPage() {
         onClose={() => setDeleteModalBatch(null)}
         batch={deleteModalBatch}
         onDelete={handleDeleteBatch}
+      />
+
+      {/* Bulk Delete Confirmation */}
+      <ConfirmationModal
+        isOpen={bulkDeleteConfirmOpen}
+        onClose={() => setBulkDeleteConfirmOpen(false)}
+        onConfirm={executeBulkDelete}
+        title={`Delete ${selection.selectedCount} batch${selection.selectedCount === 1 ? "" : "es"}?`}
+        message="This permanently removes the selected batches. Any batch that still has enrollments, lecture materials, exams, assignments, attendance sessions or lecturer assignments will be skipped and reported."
+        confirmText={`Yes, Delete (${selection.selectedCount})`}
+        variant="danger"
+        isLoading={isBulkBusy}
+      />
+
+      {/* Per-item Bulk Outcome Summary */}
+      <BulkResultModal
+        isOpen={bulkOutcomes !== null}
+        onClose={() => setBulkOutcomes(null)}
+        title="Bulk Delete Results"
+        verb="deleted"
+        outcomes={bulkOutcomes || []}
       />
 
       {/* Toast Feedback */}
