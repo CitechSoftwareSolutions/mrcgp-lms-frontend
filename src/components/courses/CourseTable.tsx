@@ -24,6 +24,16 @@ interface CourseTableProps {
   onDeleteClick: (course: Course) => void;
   onCreateClick: () => void;
   isFiltering: boolean;
+  /**
+   * Selection is optional: when these are omitted the table renders exactly as
+   * it did before bulk actions existed, with no checkbox column.
+   */
+  selectable?: boolean;
+  isSelected?: (courseId: number) => boolean;
+  onToggleSelect?: (courseId: number) => void;
+  onToggleSelectAll?: () => void;
+  isAllSelected?: boolean;
+  isSomeSelected?: boolean;
 }
 
 export function CourseTable({
@@ -34,6 +44,12 @@ export function CourseTable({
   onDeleteClick,
   onCreateClick,
   isFiltering,
+  selectable = false,
+  isSelected,
+  onToggleSelect,
+  onToggleSelectAll,
+  isAllSelected = false,
+  isSomeSelected = false,
 }: CourseTableProps) {
   const [openMenuCourseId, setOpenMenuCourseId] = useState<number | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -94,6 +110,20 @@ export function CourseTable({
         <table className="w-full min-w-[880px] text-left text-xs border-collapse">
           <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
             <tr>
+              {selectable && (
+                <th className="py-3 px-3 w-10 text-center">
+                  <input
+                    type="checkbox"
+                    checked={isAllSelected}
+                    ref={(el) => {
+                      if (el) el.indeterminate = isSomeSelected;
+                    }}
+                    onChange={() => onToggleSelectAll?.()}
+                    className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary cursor-pointer accent-primary"
+                    aria-label="Select all courses"
+                  />
+                </th>
+              )}
               <th className="py-3 px-3.5 w-24 whitespace-nowrap">Course ID</th>
               <th className="py-3 px-3.5 min-w-[220px]">Course & Curriculum</th>
               <th className="py-3 px-3.5 min-w-[140px] whitespace-nowrap">Academic Weeks</th>
@@ -109,13 +139,35 @@ export function CourseTable({
               const indOpt = course.deliveryOptions?.find((o) => o.mode === "INDIVIDUAL");
 
               const isMenuOpen = openMenuCourseId === course.courseId;
+              const rowSelected = selectable && Boolean(isSelected?.(course.courseId));
 
               return (
                 <tr
                   key={course.courseId}
-                  className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors group cursor-pointer"
+                  className={`transition-colors group cursor-pointer ${
+                    rowSelected
+                      ? "bg-primary/10 dark:bg-primary/20"
+                      : "hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                  }`}
                   onClick={() => onViewDetails(course)}
                 >
+                  {/* Selection checkbox — stops propagation so ticking a row
+                      does not also open the detail drawer. */}
+                  {selectable && (
+                    <td
+                      className="py-3 px-3 text-center"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={rowSelected}
+                        onChange={() => onToggleSelect?.(course.courseId)}
+                        className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary cursor-pointer accent-primary"
+                        aria-label={`Select course ${course.courseName}`}
+                      />
+                    </td>
+                  )}
+
                   {/* Course ID */}
                   <td className="py-3 px-3.5 font-mono font-bold text-primary whitespace-nowrap">
                     #{course.courseId}

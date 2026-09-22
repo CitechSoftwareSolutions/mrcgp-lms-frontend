@@ -17,6 +17,10 @@ interface CourseCardsMobileProps {
   onViewDetails: (course: Course) => void;
   onEditClick: (course: Course) => void;
   onDeleteClick: (course: Course) => void;
+  /** Optional: omitting these renders the cards exactly as before. */
+  selectable?: boolean;
+  isSelected?: (courseId: number) => boolean;
+  onToggleSelect?: (courseId: number) => void;
 }
 
 export function CourseCardsMobile({
@@ -24,6 +28,9 @@ export function CourseCardsMobile({
   onViewDetails,
   onEditClick,
   onDeleteClick,
+  selectable = false,
+  isSelected,
+  onToggleSelect,
 }: CourseCardsMobileProps) {
   return (
     <div className="grid grid-cols-1 gap-3 md:hidden">
@@ -32,14 +39,34 @@ export function CourseCardsMobile({
         const groupOpt = course.deliveryOptions?.find((o) => o.mode === "GROUP");
         const indOpt = course.deliveryOptions?.find((o) => o.mode === "INDIVIDUAL");
 
+        const cardSelected = selectable && Boolean(isSelected?.(course.courseId));
+
         return (
           <div
             key={course.courseId}
             onClick={() => onViewDetails(course)}
-            className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 flex flex-col gap-3 hover:border-emerald-300 transition-colors cursor-pointer"
+            className={`bg-white rounded-xl border shadow-2xs p-4 flex flex-col gap-3 transition-colors cursor-pointer ${
+              cardSelected
+                ? "border-primary bg-primary/5"
+                : "border-slate-200/90 hover:border-emerald-300"
+            }`}
           >
             {/* Header: Title & Badge */}
             <div className="flex items-start justify-between gap-2">
+              {selectable && (
+                <span
+                  className="pt-0.5 shrink-0"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="checkbox"
+                    checked={cardSelected}
+                    onChange={() => onToggleSelect?.(course.courseId)}
+                    className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer accent-primary"
+                    aria-label={`Select course ${course.courseName}`}
+                  />
+                </span>
+              )}
               <div className="flex flex-col gap-1 min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <h3 className="text-sm font-semibold text-slate-900 leading-snug truncate">

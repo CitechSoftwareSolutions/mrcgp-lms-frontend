@@ -10,6 +10,10 @@ interface BatchCardsMobileProps {
   onViewDetails: (batch: Batch) => void;
   onAssignStudent: (batch: Batch) => void;
   onDeleteClick: (batch: Batch) => void;
+  /** Optional: omitting these renders the cards exactly as before. */
+  selectable?: boolean;
+  isSelected?: (batchId: number) => boolean;
+  onToggleSelect?: (batchId: number) => void;
 }
 
 export function BatchCardsMobile({
@@ -17,18 +21,41 @@ export function BatchCardsMobile({
   onViewDetails,
   onAssignStudent,
   onDeleteClick,
+  selectable = false,
+  isSelected,
+  onToggleSelect,
 }: BatchCardsMobileProps) {
   return (
     <div className="grid grid-cols-1 gap-3 md:hidden">
       {batches.map((batch) => {
+        const cardSelected = selectable && Boolean(isSelected?.(batch.batchId));
+
         return (
           <div
             key={batch.batchId}
             onClick={() => onViewDetails(batch)}
-            className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 flex flex-col gap-3 hover:border-emerald-300 transition-colors"
+            className={`bg-white rounded-xl border shadow-2xs p-4 flex flex-col gap-3 transition-colors ${
+              cardSelected
+                ? "border-primary bg-primary/5"
+                : "border-slate-200/90 hover:border-emerald-300"
+            }`}
           >
             {/* Header: Title & Badges */}
             <div className="flex items-start justify-between gap-2">
+              {selectable && (
+                <span
+                  className="pt-0.5 shrink-0"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="checkbox"
+                    checked={cardSelected}
+                    onChange={() => onToggleSelect?.(batch.batchId)}
+                    className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer accent-primary"
+                    aria-label={`Select batch ${batch.batchName}`}
+                  />
+                </span>
+              )}
               <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <h3 className="text-sm font-semibold text-slate-900 leading-snug">{batch.batchName}</h3>
