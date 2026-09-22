@@ -128,7 +128,6 @@ export function MaterialTable({
                       <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 shrink-0 mt-0.5 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-950/50 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
                         <TypeIcon className="w-4 h-4" />
                       </div>
-                      </div>
                       <div className="min-w-0">
                         <button
                           type="button"
@@ -184,7 +183,6 @@ export function MaterialTable({
                           </span>
                         ) : null}
                       </div>
-                    </div>
                     </div>
                   </td>
 

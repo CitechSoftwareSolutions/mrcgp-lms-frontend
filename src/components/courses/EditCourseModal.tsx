@@ -161,23 +161,9 @@ function EditCourseModalForm({
 
       const fallbackPrice = modeGroup ? Number(groupPrice) : Number(individualPrice);
 
-<<<<<<< HEAD
-=======
-      const metaTag = serializeCourseOverviewMetadata({
-        instructor: instructorName.trim() || "Dr. Malkanthi Galhena",
-        level: level || "Exam Prep",
-        deliveryModes: initialMeta.deliveryModes,
-        whoCanApply: initialMeta.whoCanApply,
-      });
-
-      const finalDescription = description.trim().length > 0
-        ? `${description.trim()}\n\n${metaTag}`
-        : metaTag;
->>>>>>> dev
-
       await onSubmit(course.courseId, {
         courseName: courseName.trim(),
-        description: finalDescription,
+        description: description.trim().length > 0 ? description.trim() : null,
         durationWeeks: Number(durationWeeks),
         price: fallbackPrice,
         currencyCode,
@@ -280,50 +266,7 @@ function EditCourseModalForm({
         </Select>
       </div>
 
-<<<<<<< HEAD
-=======
-      {/* Instructor & Level */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Input
-          label="Instructor"
-          placeholder="Dr. Malkanthi Galhena"
-          value={instructorName}
-          onChange={(e) => setInstructorName(e.target.value)}
-          helperText="Displayed on the course overview."
-        />
 
-        <Select
-          label="Course Level"
-          value={level}
-          onChange={(e) => setLevel(e.target.value)}
-          helperText="Tier displayed on the course details card."
-        >
-          <option value="Exam Prep">Exam Prep</option>
-          <option value="Postgraduate Diploma">Postgraduate Diploma</option>
-          <option value="Advanced Clinical Mastery">Advanced Clinical Mastery</option>
-          <option value="Foundation Clinical Training">Foundation Clinical Training</option>
-        </Select>
-      </div>
-
-      {/* Curriculum Topics for Single Unified Course */}
-      {singleModule && (
-        <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl">
-          <label className="text-xs font-semibold text-slate-800">
-            Course Curriculum Topics
-          </label>
-          <textarea
-            rows={5}
-            className="w-full text-xs font-mono rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-            placeholder="Add curriculum topics (one per line)..."
-            value={curriculumTopicsText}
-            onChange={(e) => setCurriculumTopicsText(e.target.value)}
-          />
-          <span className="text-[11px] text-slate-500">
-            Add as many curriculum points as needed (one topic per line). Each topic appears as an interactive verified checklist item in the Course Overview.
-          </span>
-        </div>
-      )}
->>>>>>> dev
 
       {/* Delivery Modes & Pricing */}
       <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-xl flex flex-col gap-2.5">
