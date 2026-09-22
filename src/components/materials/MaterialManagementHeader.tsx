@@ -4,10 +4,12 @@ import { PlusIcon, FileTextIcon } from "../ui/Icons";
 
 export interface MaterialCounts {
   total: number;
-  pdf: number;
-  document: number;
-  link: number;
+  shortNote: number;
+  niceSummary: number;
+  lectureMaterial: number;
+  guideline: number;
   active: number;
+  noDownload: number;
 }
 
 interface MaterialManagementHeaderProps {
@@ -31,7 +33,7 @@ export function MaterialManagementHeader({
           </h1>
         </div>
         <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-          Organize academic lecture notes, clinical guideline PDFs, reference documents, and external learning resources.
+          Organize short notes, NICE summaries, clinical guidelines and lecture handouts — as files, images, links, or point-wise summaries turned into PDFs.
         </p>
 
         {counts && (
@@ -39,22 +41,32 @@ export function MaterialManagementHeader({
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
               Total: {counts.total}
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-50 text-red-700 border border-red-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-              PDF: {counts.pdf}
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-              Document: {counts.document}
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-violet-50 text-violet-700 border border-violet-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
-              Links: {counts.link}
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+              Short Notes: {counts.shortNote}
             </span>
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              NICE Summaries: {counts.niceSummary}
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200">
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+              Lecture Materials: {counts.lectureMaterial}
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-violet-50 text-violet-700 border border-violet-200">
+              <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
+              Guidelines: {counts.guideline}
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200">
+              <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
               Active: {counts.active}
             </span>
+            {counts.noDownload > 0 && (
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                Download blocked: {counts.noDownload}
+              </span>
+            )}
           </div>
         )}
       </div>

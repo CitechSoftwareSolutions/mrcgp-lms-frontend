@@ -1,5 +1,9 @@
 import React, { useState } from "react";
-import { Material } from "../../types/material.types";
+import {
+  Material,
+  MATERIAL_CATEGORY_LABELS,
+  MATERIAL_TYPE_LABELS,
+} from "../../types/material.types";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { AlertCircleIcon, Trash2Icon } from "../ui/Icons";
@@ -59,8 +63,14 @@ export function DeleteMaterialModal({
             {material.title}
           </div>
           <div className="text-[11px] text-slate-500">
-            Type: <span className="font-semibold text-slate-700">{material.materialType}</span> |{" "}
-            Module: <span className="font-semibold text-slate-700">{material.module?.moduleName || `#${material.moduleId}`}</span>
+            {MATERIAL_CATEGORY_LABELS[material.category] || material.category} ·{" "}
+            <span className="font-semibold text-slate-700">
+              {MATERIAL_TYPE_LABELS[material.materialType] || material.materialType}
+            </span>{" "}
+            | Module:{" "}
+            <span className="font-semibold text-slate-700">
+              {material.module?.moduleName || `#${material.moduleId}`}
+            </span>
           </div>
         </div>
 

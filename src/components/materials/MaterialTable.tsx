@@ -4,6 +4,13 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { getMaterialDownloadUrl } from "../../services/material.service";
 import {
+  CategoryBadge,
+  TypeBadge,
+  getMaterialTypeIcon,
+  getEffectiveVisibility,
+  formatFileSize,
+} from "./materialDisplay";
+import {
   FileTextIcon,
   DownloadIcon,
   ExternalLinkIcon,
@@ -12,6 +19,7 @@ import {
   CalendarIcon,
   BookOpenIcon,
   LayersIcon,
+  LockIcon,
 } from "../ui/Icons";
 
 interface MaterialTableProps {
@@ -20,6 +28,7 @@ interface MaterialTableProps {
   onViewDetails: (material: Material) => void;
   onDeleteClick: (material: Material) => void;
   onToggleVisibility?: (material: Material) => void;
+  onToggleDownload?: (material: Material) => void;
   onCreateClick: () => void;
   isFiltering: boolean;
 }
@@ -30,12 +39,13 @@ export function MaterialTable({
   onViewDetails,
   onDeleteClick,
   onToggleVisibility,
+  onToggleDownload,
   onCreateClick,
   isFiltering,
 }: MaterialTableProps) {
   if (isLoading) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div className="hidden lg:block bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
         <div className="p-6 space-y-4">
           {[1, 2, 3, 4, 5].map((i) => (
             <div
@@ -69,7 +79,7 @@ export function MaterialTable({
         <p className="text-xs text-slate-500 max-w-sm mx-auto mb-5">
           {isFiltering
             ? "Try broadening your search criteria or resetting active filters to view all materials."
-            : "Upload lecture notes, reference PDFs, office documents, or external resources for your students."}
+            : "Upload short notes, NICE summaries, guideline PDFs, images, or type a point-wise summary for your students."}
         </p>
         <Button
           variant="primary"
@@ -83,47 +93,29 @@ export function MaterialTable({
     );
   }
 
-  const getTypeBadge = (type: Material["materialType"]) => {
-    switch (type) {
-      case "SHORT_NOTE":
-        return <Badge variant="warning" size="sm">Short Note</Badge>;
-      case "NICE_SUMMARY":
-        return <Badge variant="success" size="sm">NICE Summary</Badge>;
-      case "LECTURE_MATERIALS":
-        return <Badge variant="info" size="sm">Lecture Material</Badge>;
-      case "RECORDINGS":
-        return <Badge variant="purple" size="sm">Recording</Badge>;
-      case "PDF":
-        return <Badge variant="danger" size="sm">PDF</Badge>;
-      case "DOCUMENT":
-        return <Badge variant="info" size="sm">Document</Badge>;
-      case "LINK":
-        return <Badge variant="purple" size="sm">Link</Badge>;
-      default:
-        return <Badge variant="neutral" size="sm">{type}</Badge>;
-    }
-  };
-
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div className="hidden lg:block bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-slate-200/90 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               <th className="py-3 px-4">Material Details</th>
               <th className="py-3 px-4">Module &amp; Batch</th>
-              <th className="py-3 px-4">Type / Format</th>
-              <th className="py-3 px-4">Visibility</th>
+              <th className="py-3 px-4">Category / Type</th>
+              <th className="py-3 px-4">Access</th>
               <th className="py-3 px-4">Uploaded</th>
               <th className="py-3 px-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
             {materials.map((mat) => {
-              const downloadUrl =
-                mat.materialType === "LINK"
-                  ? mat.fileUrl
-                  : getMaterialDownloadUrl(mat.materialId);
+              const isLink = mat.materialType === "LINK";
+              const downloadUrl = isLink
+                ? mat.fileUrl
+                : getMaterialDownloadUrl(mat.materialId);
+              const TypeIcon = getMaterialTypeIcon(mat.materialType);
+              const { isExpired, isVisible } = getEffectiveVisibility(mat);
+              const fileSize = formatFileSize(mat.fileSizeBytes);
 
               return (
                 <tr
@@ -134,11 +126,7 @@ export function MaterialTable({
                   <td className="py-3.5 px-4">
                     <div className="flex items-start gap-3">
                       <div className="p-2 rounded-lg bg-slate-100 text-slate-600 shrink-0 mt-0.5 group-hover:bg-emerald-50 group-hover:text-emerald-700 transition-colors">
-                        {mat.materialType === "LINK" ? (
-                          <ExternalLinkIcon className="w-4 h-4" />
-                        ) : (
-                          <FileTextIcon className="w-4 h-4" />
-                        )}
+                        <TypeIcon className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
                         <button
@@ -149,11 +137,14 @@ export function MaterialTable({
                         >
                           {mat.title}
                         </button>
-                        <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400">
+                        <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400 flex-wrap">
                           {mat.version && (
                             <span className="font-mono bg-slate-100 px-1 rounded text-slate-600 text-[10px]">
                               v{mat.version}
                             </span>
+                          )}
+                          {fileSize && (
+                            <span className="text-slate-500 text-[10px]">{fileSize}</span>
                           )}
                           {mat.deadlineAt && (
                             <span className="flex items-center gap-1 text-amber-700 bg-amber-50 px-1 rounded text-[10px]">
@@ -180,32 +171,29 @@ export function MaterialTable({
                     </div>
                   </td>
 
-                  {/* Type / Format */}
+                  {/* Category / Type */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      {getTypeBadge(mat.materialType)}
-                      {mat.pageCount && mat.pageCount > 0 && (
-                        <span className="text-[11px] text-slate-500">
-                          {mat.pageCount} pages
-                        </span>
-                      )}
+                    <div className="flex flex-col items-start gap-1">
+                      <CategoryBadge category={mat.category} />
+                      <div className="flex items-center gap-1.5">
+                        <TypeBadge type={mat.materialType} />
+                        {mat.pageCount && mat.pageCount > 0 ? (
+                          <span className="text-[11px] text-slate-500">
+                            {mat.pageCount} pages
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                   </td>
 
-                  {/* Visibility */}
+                  {/* Access: visibility + download permission */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    {(() => {
-                      const isExpired = mat.deadlineAt ? new Date(mat.deadlineAt) < new Date() : false;
-                      const isVisible = mat.visibility === "VISIBLE" && mat.status === "ACTIVE" && !isExpired;
-
-                      if (isExpired) {
-                        return (
-                          <Badge variant="warning" size="sm">
-                            Expired (Hidden)
-                          </Badge>
-                        );
-                      }
-                      return (
+                    <div className="flex flex-col items-start gap-1">
+                      {isExpired ? (
+                        <Badge variant="warning" size="sm">
+                          Expired (Hidden)
+                        </Badge>
+                      ) : (
                         <button
                           type="button"
                           onClick={() => onToggleVisibility?.(mat)}
@@ -220,8 +208,22 @@ export function MaterialTable({
                             {isVisible ? "Visible" : "Hidden"}
                           </Badge>
                         </button>
-                      );
-                    })()}
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => onToggleDownload?.(mat)}
+                        className="cursor-pointer transition-transform active:scale-95 text-left"
+                        title="Click to toggle student download access"
+                      >
+                        <Badge
+                          variant={mat.allowDownload ? "info" : "danger"}
+                          size="sm"
+                        >
+                          {mat.allowDownload ? "Downloadable" : "No download"}
+                        </Badge>
+                      </button>
+                    </div>
                   </td>
 
                   {/* Uploaded */}
@@ -238,17 +240,26 @@ export function MaterialTable({
                       {/* Download / Open Link */}
                       <a
                         href={downloadUrl}
-                        target={mat.materialType === "LINK" ? "_blank" : undefined}
+                        target={isLink ? "_blank" : undefined}
                         rel="noreferrer"
                         className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
-                        title={mat.materialType === "LINK" ? "Open Link" : "Download File"}
+                        title={isLink ? "Open Link" : "Download File"}
                       >
-                        {mat.materialType === "LINK" ? (
+                        {isLink ? (
                           <ExternalLinkIcon className="w-4 h-4" />
                         ) : (
                           <DownloadIcon className="w-4 h-4" />
                         )}
                       </a>
+
+                      {!mat.allowDownload && (
+                        <span
+                          className="p-1.5 text-rose-400"
+                          title="Students cannot download this material"
+                        >
+                          <LockIcon className="w-4 h-4" />
+                        </span>
+                      )}
 
                       {/* View details */}
                       <button

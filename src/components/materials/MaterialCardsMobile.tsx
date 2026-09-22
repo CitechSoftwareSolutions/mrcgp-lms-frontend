@@ -3,7 +3,13 @@ import { Material } from "../../types/material.types";
 import { Badge } from "../ui/Badge";
 import { getMaterialDownloadUrl } from "../../services/material.service";
 import {
-  FileTextIcon,
+  CategoryBadge,
+  TypeBadge,
+  getMaterialTypeIcon,
+  getEffectiveVisibility,
+  formatFileSize,
+} from "./materialDisplay";
+import {
   DownloadIcon,
   ExternalLinkIcon,
   EyeIcon,
@@ -18,6 +24,7 @@ interface MaterialCardsMobileProps {
   onViewDetails: (material: Material) => void;
   onDeleteClick: (material: Material) => void;
   onToggleVisibility?: (material: Material) => void;
+  onToggleDownload?: (material: Material) => void;
 }
 
 export function MaterialCardsMobile({
@@ -26,6 +33,7 @@ export function MaterialCardsMobile({
   onViewDetails,
   onDeleteClick,
   onToggleVisibility,
+  onToggleDownload,
 }: MaterialCardsMobileProps) {
   if (isLoading) {
     return (
@@ -54,10 +62,13 @@ export function MaterialCardsMobile({
   return (
     <div className="lg:hidden space-y-3">
       {materials.map((mat) => {
-        const downloadUrl =
-          mat.materialType === "LINK"
-            ? mat.fileUrl
-            : getMaterialDownloadUrl(mat.materialId);
+        const isLink = mat.materialType === "LINK";
+        const downloadUrl = isLink
+          ? mat.fileUrl
+          : getMaterialDownloadUrl(mat.materialId);
+        const TypeIcon = getMaterialTypeIcon(mat.materialType);
+        const { isExpired, isVisible } = getEffectiveVisibility(mat);
+        const fileSize = formatFileSize(mat.fileSizeBytes);
 
         return (
           <div
@@ -65,15 +76,11 @@ export function MaterialCardsMobile({
             className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs space-y-3"
           >
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-start gap-2.5">
+              <div className="flex items-start gap-2.5 min-w-0">
                 <div className="p-2 rounded-lg bg-slate-100 text-slate-600 shrink-0 mt-0.5">
-                  {mat.materialType === "LINK" ? (
-                    <ExternalLinkIcon className="w-4 h-4" />
-                  ) : (
-                    <FileTextIcon className="w-4 h-4" />
-                  )}
+                  <TypeIcon className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <button
                     type="button"
                     onClick={() => onViewDetails(mat)}
@@ -83,25 +90,14 @@ export function MaterialCardsMobile({
                   </button>
                   <div className="text-[11px] text-slate-400 mt-0.5">
                     {new Date(mat.uploadedAt).toLocaleDateString()}
+                    {fileSize ? ` · ${fileSize}` : ""}
                   </div>
                 </div>
               </div>
-              <Badge
-                variant={
-                  mat.materialType === "SHORT_NOTE"
-                    ? "warning"
-                    : mat.materialType === "NICE_SUMMARY"
-                    ? "success"
-                    : mat.materialType === "PDF"
-                    ? "danger"
-                    : mat.materialType === "DOCUMENT"
-                    ? "info"
-                    : "purple"
-                }
-                size="sm"
-              >
-                {mat.materialType.replace("_", " ")}
-              </Badge>
+              <div className="flex flex-col items-end gap-1 shrink-0">
+                <CategoryBadge category={mat.category} />
+                <TypeBadge type={mat.materialType} />
+              </div>
             </div>
 
             <div className="text-xs text-slate-600 space-y-1 pt-1 border-t border-slate-100">
@@ -115,47 +111,50 @@ export function MaterialCardsMobile({
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-              <div className="flex items-center gap-1.5">
-                {(() => {
-                  const isExpired = mat.deadlineAt ? new Date(mat.deadlineAt) < new Date() : false;
-                  const isVisible = mat.visibility === "VISIBLE" && mat.status === "ACTIVE" && !isExpired;
-
-                  if (isExpired) {
-                    return (
-                      <Badge variant="warning" size="sm">
-                        Expired (Hidden)
-                      </Badge>
-                    );
-                  }
-                  return (
-                    <button
-                      type="button"
-                      onClick={() => onToggleVisibility?.(mat)}
-                      className="cursor-pointer transition-transform active:scale-95 text-left"
-                      title="Click to toggle visibility"
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {isExpired ? (
+                  <Badge variant="warning" size="sm">
+                    Expired (Hidden)
+                  </Badge>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onToggleVisibility?.(mat)}
+                    className="cursor-pointer transition-transform active:scale-95 text-left"
+                    title="Click to toggle visibility"
+                  >
+                    <Badge
+                      variant={isVisible ? "success" : "neutral"}
+                      size="sm"
+                      dot={isVisible}
                     >
-                      <Badge
-                        variant={isVisible ? "success" : "neutral"}
-                        size="sm"
-                        dot={isVisible}
-                      >
-                        {isVisible ? "Visible" : "Hidden"}
-                      </Badge>
-                    </button>
-                  );
-                })()}
+                      {isVisible ? "Visible" : "Hidden"}
+                    </Badge>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => onToggleDownload?.(mat)}
+                  className="cursor-pointer transition-transform active:scale-95 text-left"
+                  title="Click to toggle student download access"
+                >
+                  <Badge variant={mat.allowDownload ? "info" : "danger"} size="sm">
+                    {mat.allowDownload ? "Downloadable" : "No download"}
+                  </Badge>
+                </button>
               </div>
 
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 shrink-0">
                 <a
                   href={downloadUrl}
-                  target={mat.materialType === "LINK" ? "_blank" : undefined}
+                  target={isLink ? "_blank" : undefined}
                   rel="noreferrer"
                   className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50"
-                  title="Download"
+                  title={isLink ? "Open Link" : "Download"}
                 >
-                  {mat.materialType === "LINK" ? (
+                  {isLink ? (
                     <ExternalLinkIcon className="w-4 h-4" />
                   ) : (
                     <DownloadIcon className="w-4 h-4" />

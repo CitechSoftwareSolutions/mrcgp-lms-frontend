@@ -134,6 +134,7 @@ function EditCourseModalForm({
 
       const fallbackPrice = modeGroup ? Number(groupPrice) : Number(individualPrice);
 
+
       await onSubmit(course.courseId, {
         courseName: courseName.trim(),
         description: description.trim().length > 0 ? description.trim() : null,
@@ -226,6 +227,7 @@ function EditCourseModalForm({
           <option value="INACTIVE">Inactive — Archived</option>
         </Select>
       </div>
+
 
       {/* Delivery Modes & Pricing */}
       <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-xl flex flex-col gap-2.5">

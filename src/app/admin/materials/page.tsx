@@ -77,10 +77,12 @@ export default function AdminMaterialsPage() {
       const items = result.data;
       setCounts({
         total: result.pagination.total,
-        pdf: items.filter((m) => m.materialType === "PDF").length,
-        document: items.filter((m) => m.materialType === "DOCUMENT").length,
-        link: items.filter((m) => m.materialType === "LINK").length,
+        shortNote: items.filter((m) => m.category === "SHORT_NOTE").length,
+        niceSummary: items.filter((m) => m.category === "NICE_SUMMARY").length,
+        lectureMaterial: items.filter((m) => m.category === "LECTURE_MATERIAL").length,
+        guideline: items.filter((m) => m.category === "GUIDELINE").length,
         active: items.filter((m) => m.status === "ACTIVE").length,
+        noDownload: items.filter((m) => !m.allowDownload).length,
       });
     } catch {
       // Retain previous counts on transient failure
@@ -175,11 +177,38 @@ export default function AdminMaterialsPage() {
     }
   };
 
+  const handleToggleDownload = async (material: Material) => {
+    const nextAllowDownload = !material.allowDownload;
+    try {
+      await updateMaterial(material.materialId, { allowDownload: nextAllowDownload });
+      addToast(
+        "success",
+        `Students can ${nextAllowDownload ? "now download" : "no longer download"} "${material.title}".`,
+        "Download Access Updated"
+      );
+      loadMaterials();
+      loadCounts();
+      if (detailMaterial && detailMaterial.materialId === material.materialId) {
+        setDetailMaterial((prev) =>
+          prev ? { ...prev, allowDownload: nextAllowDownload } : null
+        );
+      }
+    } catch (err: unknown) {
+      addToast(
+        "error",
+        err instanceof Error ? err.message : "Failed to update download access.",
+        "Update Error"
+      );
+    }
+  };
+
   const isFiltering = Boolean(
     (filters.search && filters.search.trim().length > 0) ||
+      filters.category ||
       filters.materialType ||
       filters.status ||
-      filters.visibility
+      filters.visibility ||
+      filters.allowDownload !== undefined
   );
 
   return (
@@ -231,6 +260,7 @@ export default function AdminMaterialsPage() {
         onViewDetails={(mat) => setDetailMaterial(mat)}
         onDeleteClick={(mat) => setDeleteModalMaterial(mat)}
         onToggleVisibility={handleToggleVisibility}
+        onToggleDownload={handleToggleDownload}
         onCreateClick={() => setIsCreateModalOpen(true)}
         isFiltering={isFiltering}
       />
@@ -241,6 +271,7 @@ export default function AdminMaterialsPage() {
         onViewDetails={(mat) => setDetailMaterial(mat)}
         onDeleteClick={(mat) => setDeleteModalMaterial(mat)}
         onToggleVisibility={handleToggleVisibility}
+        onToggleDownload={handleToggleDownload}
       />
 
       {/* Pagination Bar */}
@@ -266,6 +297,7 @@ export default function AdminMaterialsPage() {
         material={detailMaterial}
         onDeleteClick={(mat) => setDeleteModalMaterial(mat)}
         onToggleVisibility={handleToggleVisibility}
+        onToggleDownload={handleToggleDownload}
       />
 
       <DeleteMaterialModal

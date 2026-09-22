@@ -1,11 +1,17 @@
 import React from "react";
-import { Material } from "../../types/material.types";
+import { Material, MATERIAL_TYPE_LABELS } from "../../types/material.types";
 import { Drawer } from "../ui/Drawer";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { getMaterialDownloadUrl } from "../../services/material.service";
 import {
-  FileTextIcon,
+  CategoryBadge,
+  TypeBadge,
+  getMaterialTypeIcon,
+  getEffectiveVisibility,
+  formatFileSize,
+} from "./materialDisplay";
+import {
   DownloadIcon,
   ExternalLinkIcon,
   Trash2Icon,
@@ -13,6 +19,7 @@ import {
   LayersIcon,
   CalendarIcon,
   UsersIcon,
+  LockIcon,
 } from "../ui/Icons";
 
 interface MaterialDetailDrawerProps {
@@ -21,6 +28,7 @@ interface MaterialDetailDrawerProps {
   material: Material | null;
   onDeleteClick: (material: Material) => void;
   onToggleVisibility?: (material: Material) => void;
+  onToggleDownload?: (material: Material) => void;
 }
 
 export function MaterialDetailDrawer({
@@ -29,13 +37,17 @@ export function MaterialDetailDrawer({
   material,
   onDeleteClick,
   onToggleVisibility,
+  onToggleDownload,
 }: MaterialDetailDrawerProps) {
   if (!material) return null;
 
-  const downloadUrl =
-    material.materialType === "LINK"
-      ? material.fileUrl
-      : getMaterialDownloadUrl(material.materialId);
+  const isLink = material.materialType === "LINK";
+  const downloadUrl = isLink
+    ? material.fileUrl
+    : getMaterialDownloadUrl(material.materialId);
+  const TypeIcon = getMaterialTypeIcon(material.materialType);
+  const { isExpired, isVisible } = getEffectiveVisibility(material);
+  const fileSize = formatFileSize(material.fileSizeBytes);
 
   return (
     <Drawer
@@ -61,11 +73,11 @@ export function MaterialDetailDrawer({
 
           <a
             href={downloadUrl}
-            target={material.materialType === "LINK" ? "_blank" : undefined}
+            target={isLink ? "_blank" : undefined}
             rel="noreferrer"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
           >
-            {material.materialType === "LINK" ? (
+            {isLink ? (
               <>
                 <ExternalLinkIcon className="w-4 h-4" />
                 <span>Open External Link</span>
@@ -84,61 +96,92 @@ export function MaterialDetailDrawer({
         {/* Header Block */}
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90 flex items-start gap-3">
           <div className="p-3 rounded-xl bg-white shadow-2xs border border-slate-200 text-emerald-700 shrink-0">
-            {material.materialType === "LINK" ? (
-              <ExternalLinkIcon className="w-6 h-6" />
-            ) : (
-              <FileTextIcon className="w-6 h-6" />
-            )}
+            <TypeIcon className="w-6 h-6" />
           </div>
           <div className="min-w-0">
             <h3 className="text-base font-bold text-slate-900 leading-snug">
               {material.title}
             </h3>
+            {material.description && (
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                {material.description}
+              </p>
+            )}
             <div className="flex items-center gap-2 mt-2 flex-wrap">
-              <Badge
-                variant={
-                  material.materialType === "SHORT_NOTE"
-                    ? "warning"
-                    : material.materialType === "NICE_SUMMARY"
-                    ? "success"
-                    : material.materialType === "PDF"
-                    ? "danger"
-                    : material.materialType === "DOCUMENT"
-                    ? "info"
-                    : "purple"
-                }
-              >
-                {material.materialType.replace("_", " ")}
-              </Badge>
-              {(() => {
-                const isExpired = material.deadlineAt ? new Date(material.deadlineAt) < new Date() : false;
-                const isVisible = material.visibility === "VISIBLE" && material.status === "ACTIVE" && !isExpired;
+              <CategoryBadge category={material.category} size="md" />
+              <TypeBadge type={material.materialType} size="md" />
 
-                if (isExpired) {
-                  return (
-                    <Badge variant="warning">
-                      Expired (Automatically Hidden)
-                    </Badge>
-                  );
-                }
-                return (
-                  <button
-                    type="button"
-                    onClick={() => onToggleVisibility?.(material)}
-                    className="cursor-pointer transition-transform active:scale-95 text-left"
-                    title="Click to toggle visibility"
-                  >
-                    <Badge
-                      variant={isVisible ? "success" : "neutral"}
-                      dot={isVisible}
-                    >
-                      {isVisible ? "Visible to Students" : "Hidden from Students"}
-                    </Badge>
-                  </button>
-                );
-              })()}
+              {isExpired ? (
+                <Badge variant="warning">Expired (Automatically Hidden)</Badge>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onToggleVisibility?.(material)}
+                  className="cursor-pointer transition-transform active:scale-95 text-left"
+                  title="Click to toggle visibility"
+                >
+                  <Badge variant={isVisible ? "success" : "neutral"} dot={isVisible}>
+                    {isVisible ? "Visible to Students" : "Hidden from Students"}
+                  </Badge>
+                </button>
+              )}
             </div>
           </div>
+        </div>
+
+        {/* Student download permission */}
+        <div>
+          <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">
+            Student Access
+          </h4>
+          <button
+            type="button"
+            onClick={() => onToggleDownload?.(material)}
+            aria-pressed={material.allowDownload}
+            className={`w-full flex items-center justify-between p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+              material.allowDownload
+                ? "bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-500/20"
+                : "bg-slate-50 border-slate-200"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                  material.allowDownload
+                    ? "bg-emerald-600 text-white shadow-2xs"
+                    : "bg-slate-200 text-slate-500"
+                }`}
+              >
+                {material.allowDownload ? (
+                  <DownloadIcon className="w-5 h-5" />
+                ) : (
+                  <LockIcon className="w-5 h-5" />
+                )}
+              </div>
+              <div>
+                <span className="text-xs font-bold text-slate-900 block leading-snug">
+                  {material.allowDownload ? "Downloads Allowed" : "Downloads Blocked"}
+                </span>
+                <span className="text-[11px] text-slate-500 block">
+                  {material.allowDownload
+                    ? "Students can save their own copy"
+                    : "Students can see this material listed but cannot download it"}
+                </span>
+              </div>
+            </div>
+
+            <div
+              className={`w-11 h-6 rounded-full p-0.5 transition-colors duration-200 shrink-0 ${
+                material.allowDownload ? "bg-emerald-600" : "bg-slate-300"
+              }`}
+            >
+              <div
+                className={`w-5 h-5 rounded-full bg-white shadow-xs transform transition-transform duration-200 ${
+                  material.allowDownload ? "translate-x-5" : "translate-x-0"
+                }`}
+              />
+            </div>
+          </button>
         </div>
 
         {/* Academic Association */}
@@ -179,6 +222,23 @@ export function MaterialDetailDrawer({
           </div>
         </div>
 
+        {/* Source text behind a generated summary PDF */}
+        {material.materialType === "TEXT" && material.textContent && (
+          <div>
+            <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">
+              Summary Source
+            </h4>
+            <div className="p-3.5 rounded-xl border border-slate-200 bg-white">
+              <pre className="text-[11px] text-slate-700 whitespace-pre-wrap font-mono leading-relaxed max-h-64 overflow-y-auto">
+                {material.textContent}
+              </pre>
+              <span className="text-[11px] text-slate-500 block mt-2 pt-2 border-t border-slate-100">
+                Students receive this as a generated PDF.
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* File & Resource Info */}
         <div>
           <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">
@@ -186,9 +246,27 @@ export function MaterialDetailDrawer({
           </h4>
           <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3 text-xs">
             <div className="flex justify-between py-1 border-b border-slate-100">
-              <span className="text-slate-500">Resource Type</span>
-              <span className="font-semibold text-slate-800">{material.materialType}</span>
+              <span className="text-slate-500">Content Type</span>
+              <span className="font-semibold text-slate-800">
+                {MATERIAL_TYPE_LABELS[material.materialType] || material.materialType}
+              </span>
             </div>
+
+            {material.fileName && (
+              <div className="flex justify-between py-1 border-b border-slate-100 gap-4">
+                <span className="text-slate-500 shrink-0">File Name</span>
+                <span className="font-medium text-slate-800 truncate" title={material.fileName}>
+                  {material.fileName}
+                </span>
+              </div>
+            )}
+
+            {fileSize && (
+              <div className="flex justify-between py-1 border-b border-slate-100">
+                <span className="text-slate-500">File Size</span>
+                <span className="font-semibold text-slate-800">{fileSize}</span>
+              </div>
+            )}
 
             {material.version && (
               <div className="flex justify-between py-1 border-b border-slate-100">
@@ -197,12 +275,12 @@ export function MaterialDetailDrawer({
               </div>
             )}
 
-            {material.pageCount && material.pageCount > 0 && (
+            {material.pageCount && material.pageCount > 0 ? (
               <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-500">Page Count</span>
                 <span className="font-semibold text-slate-800">{material.pageCount} pages</span>
               </div>
-            )}
+            ) : null}
 
             {material.deadlineAt && (
               <div className="flex justify-between py-1 border-b border-slate-100">
@@ -214,10 +292,18 @@ export function MaterialDetailDrawer({
             )}
 
             <div className="pt-1">
-              <span className="text-slate-500 block mb-1">Target Resource URL:</span>
+              <span className="text-slate-500 block mb-1">
+                {isLink ? "External Resource URL:" : "Stored Object (private):"}
+              </span>
               <div className="p-2.5 rounded-lg bg-slate-50 font-mono text-[11px] text-slate-700 break-all select-all border border-slate-200">
                 {material.fileUrl || "No direct URL configured"}
               </div>
+              {!isLink && (
+                <span className="text-[11px] text-slate-500 block mt-1.5">
+                  This object is not publicly readable. Use the download button above,
+                  which issues a short-lived signed link.
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -238,12 +324,12 @@ export function MaterialDetailDrawer({
               </span>
             </div>
 
-            <div className="flex items-center justify-between text-slate-600">
-              <span className="flex items-center gap-1.5">
+            <div className="flex items-center justify-between text-slate-600 gap-4">
+              <span className="flex items-center gap-1.5 shrink-0">
                 <UsersIcon className="w-3.5 h-3.5 text-slate-400" />
                 Uploaded By
               </span>
-              <span className="font-medium text-slate-800">
+              <span className="font-medium text-slate-800 text-right">
                 {material.uploader?.fullName || `User ID: ${material.uploadedBy}`}
                 {material.uploader?.email ? ` (${material.uploader.email})` : ""}
               </span>
