@@ -2,9 +2,9 @@
  * API client configuration and fetch wrapper for MRCGP LMS Frontend
  */
 
-import { authStorage } from "@/lib/auth-api";
+import { authStorage, refreshAccessToken } from "@/lib/auth-api";
 
-const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
 const cleanBase = RAW_API_URL.replace(/\/$/, "");
 const API_HOST = cleanBase.endsWith("/api") ? cleanBase.slice(0, -4) : cleanBase;
 
@@ -35,7 +35,7 @@ export function getAuthToken(): string | null {
 }
 
 /**
- * Generic API request function with standard error handling
+ * Generic API request function with standard error handling and automatic token refresh
  */
 export async function apiRequest<T>(
   endpoint: string,
@@ -58,8 +58,11 @@ export async function apiRequest<T>(
     (headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
   }
 
+  // Update activity timestamp
+  authStorage.setLastActive();
+
   try {
-    const response = await fetch(url, {
+    let response = await fetch(url, {
       ...options,
       headers,
     });
@@ -69,6 +72,28 @@ export async function apiRequest<T>(
       jsonResponse = (await response.json()) as Record<string, unknown>;
     } catch {
       // Non-JSON response
+    }
+
+    // Auto-refresh token on 401 Unauthorized
+    if (response.status === 401) {
+      const newToken = await refreshAccessToken();
+      if (newToken) {
+        (headers as Record<string, string>)["Authorization"] = `Bearer ${newToken}`;
+        response = await fetch(url, {
+          ...options,
+          headers,
+        });
+        try {
+          jsonResponse = (await response.json()) as Record<string, unknown>;
+        } catch {
+          jsonResponse = null;
+        }
+      } else {
+        authStorage.clearAuth();
+        if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
+          window.location.href = "/login?reason=session_expired";
+        }
+      }
     }
 
     if (!response.ok) {

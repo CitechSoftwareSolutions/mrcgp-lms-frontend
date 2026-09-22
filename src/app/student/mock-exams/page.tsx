@@ -7,8 +7,8 @@ import {
   getFinalMockStatusApi,
   FinalMockStatus,
 } from "@/lib/mockExams/api";
-import { getCourses, getCourseModules, Course, CourseModule } from "@/lib/api";
-import { authStorage } from "@/lib/auth-api";
+import { getStudentEnrolledCourses, getCourseModules, Course, CourseModule } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import {
   BookOpen,
   Layers,
@@ -22,19 +22,12 @@ import {
   HelpCircle,
   Sliders,
 } from "lucide-react";
+import { PaymentOverdueBanner } from "@/components/common/PaymentOverdueBanner";
 
 export default function MockExamsLandingPage() {
   const router = useRouter();
-  const [studentId, setStudentId] = useState<number>(85);
-
-  useEffect(() => {
-    const user = authStorage.getUser();
-    if (user?.student?.studentId) {
-      setStudentId(user.student.studentId);
-    } else if (user?.userId) {
-      setStudentId(user.userId);
-    }
-  }, []);
+  const { user } = useAuth();
+  const studentId = user?.student?.studentId || user?.userId || 1;
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<number>(1);
@@ -54,15 +47,15 @@ export default function MockExamsLandingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Initial load: courses
+  // Initial load: enrolled courses
   useEffect(() => {
-    getCourses().then((list) => {
+    getStudentEnrolledCourses(studentId).then((list) => {
       setCourses(list);
       if (list.length > 0) {
         setSelectedCourseId(list[0].course_id);
       }
     });
-  }, []);
+  }, [studentId]);
 
   // When course changes, load modules & final mock status
   useEffect(() => {
@@ -136,9 +129,12 @@ export default function MockExamsLandingPage() {
     !finalStatus.is_eligible;
 
   return (
-    <main className="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans">
+    <main className="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans space-y-6">
+      {/* Universal Payment Overdue Banner */}
+      <PaymentOverdueBanner />
+
       {/* Page Header */}
-      <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5 mb-1">
             <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-xs">
@@ -153,23 +149,27 @@ export default function MockExamsLandingPage() {
           </p>
         </div>
 
-        {/* Course Selector */}
-        {courses.length > 1 && (
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500">Course:</span>
-            <select
-              value={selectedCourseId}
-              onChange={(e) => setSelectedCourseId(Number(e.target.value))}
-              className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-            >
-              {courses.map((c) => (
-                <option key={c.course_id} value={c.course_id}>
-                  {c.course_name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        {/* Actions & Profile in Top Right */}
+        <div className="flex items-center gap-3">
+          {courses.length > 1 && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Course:</span>
+              <select
+                id="course-selector"
+                aria-label="Filter mock exams by course"
+                value={selectedCourseId || ""}
+                onChange={(e) => setSelectedCourseId(Number(e.target.value))}
+                className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+              >
+                {courses.map((c) => (
+                  <option key={c.course_id} value={c.course_id}>
+                    {c.course_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* 3 Main Mode Cards */}

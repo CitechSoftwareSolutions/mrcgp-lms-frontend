@@ -1,36 +1,47 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   fetchStudentRecordingsApi,
   StudentRecordingItem,
 } from '@/lib/student-recordings-api';
+import { useAuth } from '@/context/AuthContext';
 import SearchBar from '@/components/common/SearchBar';
+import { Video, Play, Lock, AlertCircle, Sparkles, CreditCard, X, ArrowRight } from 'lucide-react';
+import { PaymentOverdueBanner } from '@/components/common/PaymentOverdueBanner';
+import { MedicalDNALoader } from '@/components/common/MedicalDNALoader';
 
 export default function StudentLearnDashboardPage() {
   const router = useRouter();
+  const { user } = useAuth();
 
   // State
   const [recordings, setRecordings] = useState<StudentRecordingItem[]>([]);
-  const [studentName, setStudentName] = useState<string>('Nethmi Perera');
+  const [studentName, setStudentName] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Filters
-  const [activeTab, setActiveTab] = useState<string>('Module 4');
+  const [activeTab, setActiveTab] = useState<string>('All Modules');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [lockedModalItem, setLockedModalItem] = useState<StudentRecordingItem | null>(null);
 
   const loadData = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetchStudentRecordingsApi({
         search: searchQuery,
       });
-      setRecordings(res.recordings);
-      if (res.student_name) setStudentName(res.student_name);
-    } catch (err) {
+      setRecordings(res.recordings || []);
+      if (res.student_name) {
+        setStudentName(res.student_name);
+      }
+    } catch (err: any) {
       console.error('Failed to load student recordings:', err);
+      setError(err?.message || 'Failed to load recordings');
     } finally {
       setLoading(false);
     }
@@ -40,13 +51,33 @@ export default function StudentLearnDashboardPage() {
     loadData();
   }, [searchQuery]);
 
+  // Extract unique module tabs dynamically from fetched recordings
+  const moduleTabs = useMemo(() => {
+    const modules = new Set<string>();
+    recordings.forEach((r) => {
+      if (r.module_name && r.module_name.trim()) {
+        modules.add(r.module_name.trim());
+      }
+    });
+    return ['All Modules', ...Array.from(modules)];
+  }, [recordings]);
+
+  // Filter recordings by selected module tab
+  const filteredRecordings = useMemo(() => {
+    if (activeTab === 'All Modules') return recordings;
+    return recordings.filter((r) => r.module_name === activeTab);
+  }, [recordings, activeTab]);
+
   const handleCardClick = (rec: StudentRecordingItem) => {
     if (rec.is_locked) {
-      alert('This recording is locked. Please complete the previous assessment to unlock.');
+      setLockedModalItem(rec);
       return;
     }
     router.push(`/student/learn/${rec.material_id}`);
   };
+
+  const displayName = user?.fullName || studentName || 'Student';
+  const initial = displayName.charAt(0).toUpperCase();
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-background min-h-screen">
@@ -57,121 +88,156 @@ export default function StudentLearnDashboardPage() {
             <span className="material-symbols-outlined">menu</span>
           </button>
           <div className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-xs">
-            <Link className="hover:text-primary transition-colors" href="/student/dashboard">
-              Home
+            <Link className="hover:text-primary transition-colors font-medium" href="/student/dashboard">
+              Dashboard
             </Link>
             <span className="material-symbols-outlined text-[16px]">chevron_right</span>
-            <span className="hover:text-primary transition-colors">Module 04</span>
+            <span className="text-on-surface-variant">
+              {activeTab === 'All Modules' ? 'All Modules' : activeTab}
+            </span>
             <span className="material-symbols-outlined text-[16px]">chevron_right</span>
-            <span className="text-on-surface font-label-md text-label-md font-bold">Recordings</span>
+            <span className="text-on-surface font-label-md text-label-md font-bold">Lectures</span>
           </div>
         </div>
+
         <div className="flex items-center gap-md">
           <div className="w-64 md:w-80 hidden sm:block">
             <SearchBar
               value={searchQuery}
               onChange={setSearchQuery}
-              placeholder="Search recordings..."
+              placeholder="Search lectures..."
               showShortcutHint={true}
               size="sm"
             />
           </div>
-          <button className="p-xs text-on-surface-variant hover:bg-surface-container-low rounded-full relative transition-colors cursor-pointer active:scale-95">
-            <span className="material-symbols-outlined">notifications</span>
-            <span className="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span>
-          </button>
-          <div className="flex items-center gap-2">
-            <img
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuBo30KrZa12HBYpk-bv7l2-t77qB1BAALDqmAGbilmOkJeBdpJas65R6qPIJZr2-qu5jel4oERJrT28YeK4_0mEARNK8K9lBz0_4WQLsa0e489DFrO1eo1zv104hALX3hQ6eLpIZs_Wq2txOojar0J4z_BCykCRAcGKMgAtP7uPejuV15NUa1Z5W9uAmovog46jnQaKhot4oSSUp3QRE8Pv7xf1hKZ5ili0IqR5rWuEoE8PVMcQIkRt"
-              alt="Medical student profile"
-              className="w-8 h-8 rounded-full border border-outline-variant object-cover"
-            />
-            <span className="hidden md:inline font-label-md text-label-md text-on-surface font-semibold">
-              {studentName}
-            </span>
-          </div>
         </div>
       </header>
 
-      {/* Scrollable Canvas */}
+      {/* Main Content Area */}
       <main className="flex-1 overflow-y-auto p-md md:p-lg lg:p-xl flex flex-col gap-lg max-w-[1280px] mx-auto w-full">
-        <div className="flex flex-col gap-sm">
-          <h2 className="font-display-lg text-display-lg text-on-surface m-0">Lecture Recordings</h2>
+        {/* Universal Payment Overdue Banner */}
+        <PaymentOverdueBanner />
+
+        <div className="flex flex-col gap-xs">
+          <h1 className="font-display-lg text-display-lg text-on-surface m-0 tracking-tight font-bold">
+            Lecture Recordings
+          </h1>
           <p className="font-body-md text-body-md text-on-surface-variant">
-            Review clinical presentations and comprehensive medical lectures.
+            Access your course lectures, clinical presentations, and revision materials.
           </p>
         </div>
 
-        {/* Filter Tabs */}
-        <div className="flex items-center gap-md overflow-x-auto pb-sm border-b border-outline-variant scrollbar-hide">
-          {['All Modules', 'Module 1', 'Module 2', 'Module 3', 'Module 4'].map((tab) => {
-            const isActive = activeTab === tab;
-            return (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`font-label-md text-label-md px-sm py-xs whitespace-nowrap transition-colors ${
-                  isActive
-                    ? 'text-primary font-bold border-b-2 border-primary'
-                    : 'text-on-surface-variant hover:text-primary'
-                }`}
-              >
-                {tab}
-              </button>
-            );
-          })}
-        </div>
+        {/* Dynamic Filter Tabs */}
+        {moduleTabs.length > 1 && (
+          <div className="flex items-center gap-md overflow-x-auto pb-sm border-b border-outline-variant scrollbar-hide">
+            {moduleTabs.map((tab) => {
+              const isActive = activeTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setActiveTab(tab)}
+                  className={`font-label-md text-label-md px-sm py-xs whitespace-nowrap transition-colors cursor-pointer ${
+                    isActive
+                      ? 'text-primary font-bold border-b-2 border-primary'
+                      : 'text-on-surface-variant hover:text-primary'
+                  }`}
+                >
+                  {tab}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Bento Grid / Cards */}
         {loading ? (
-          <div className="py-16 text-center text-secondary font-body-md">
-            <div className="flex items-center justify-center gap-2">
-              <span className="material-symbols-outlined animate-spin text-[24px]">progress_activity</span>
-              <span>Loading recordings...</span>
+          <div className="py-20 text-center flex items-center justify-center">
+            <MedicalDNALoader
+              size={56}
+              speed={2.2}
+              text="Loading Curriculum Modules & Recordings..."
+            />
+          </div>
+        ) : error ? (
+          <div className="p-lg bg-error-container/10 border border-error/20 rounded-xl flex items-center gap-md text-error">
+            <AlertCircle className="w-6 h-6 flex-shrink-0" />
+            <div>
+              <h3 className="font-semibold text-sm">Failed to load recordings</h3>
+              <p className="text-xs text-on-surface-variant mt-0.5">{error}</p>
+            </div>
+          </div>
+        ) : filteredRecordings.length === 0 ? (
+          <div className="py-20 text-center flex flex-col items-center justify-center gap-4 bg-surface-container-lowest rounded-2xl border border-outline-variant p-8">
+            <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+              <Video className="w-7 h-7" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-on-surface">No recordings found</h3>
+              <p className="text-sm text-on-surface-variant mt-1 max-w-sm">
+                {searchQuery
+                  ? `No video recordings matching "${searchQuery}". Try another search term.`
+                  : activeTab !== 'All Modules'
+                  ? `No recordings found under ${activeTab}.`
+                  : 'There are no lecture materials available for this course yet.'}
+              </p>
             </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-lg">
-            {recordings.map((rec) => {
+            {filteredRecordings.map((rec) => {
               if (rec.is_locked) {
-                // Card 3: Locked / Restricted
+                const isPaymentLocked = rec.lock_reason === 'PAYMENT_OVERDUE';
+                // Locked / Restricted Card
                 return (
                   <div
                     key={rec.material_id}
                     onClick={() => handleCardClick(rec)}
-                    className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden flex flex-col cursor-not-allowed opacity-90 group"
+                    className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col cursor-pointer opacity-85 group shadow-sm hover:border-amber-400/60 transition-all"
                   >
-                    <div className="relative w-full aspect-video bg-surface-container-highest overflow-hidden">
-                      <div
-                        className="w-full h-full bg-cover bg-center grayscale opacity-50"
-                        style={{
-                          backgroundImage: `url('${
-                            rec.thumbnail_url ||
-                            'https://lh3.googleusercontent.com/aida-public/AB6AXuAcpjxcUWNLgtt2N4_IGQeRhlE9yU2EIBpm8rJP1_sdlQItiQqWT4W318PooSXUYiBCAOxQy4V9ToVGFuyDy6UjE0w1OFMAFxF-ZDoW1nc_TwSqKotvIxDNdZlQtvIhiIo-r3n9FZYNGJ2tPdEt0oJr8TH2tGlSPSG06iCUfwBNOpHfKnolWnp4mm5kot0icsnTYsluzq_8zNEgOVv1pOqE-qbKyFI6jl-3MIKn3rbrKExzqGdipQiF'
-                          }')`,
-                        }}
-                      ></div>
-                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-surface-variant/40 backdrop-blur-[2px]">
-                        <div className="w-10 h-10 bg-surface rounded-full flex items-center justify-center border border-outline-variant mb-xs shadow-sm">
-                          <span className="material-symbols-outlined text-on-surface-variant text-[20px]">lock</span>
+                    <div className="relative w-full aspect-video bg-slate-900 overflow-hidden flex items-center justify-center">
+                      {rec.thumbnail_url ? (
+                        <img
+                          src={rec.thumbnail_url}
+                          alt={rec.title}
+                          className="w-full h-full object-cover grayscale opacity-40"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-slate-800 to-slate-950 flex items-center justify-center opacity-40">
+                          <Video className="w-12 h-12 text-slate-500" />
                         </div>
-                        <span className="font-label-sm text-label-sm text-on-surface-variant bg-surface px-2 py-1 rounded border border-outline-variant font-semibold">
-                          Access restricted
+                      )}
+                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/45 backdrop-blur-[2px]">
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center mb-xs shadow-sm ${
+                          isPaymentLocked ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 'bg-surface/90 text-on-surface-variant border border-outline-variant'
+                        }`}>
+                          <Lock className="w-4 h-4" />
+                        </div>
+                        <span className={`font-label-sm text-label-sm px-2.5 py-1 rounded-full font-semibold ${
+                          isPaymentLocked
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
+                            : 'bg-surface/90 text-on-surface-variant border border-outline-variant'
+                        }`}>
+                          {isPaymentLocked ? 'Payment Overdue' : 'Access restricted'}
                         </span>
                       </div>
                     </div>
-                    <div className="p-md flex flex-col gap-sm flex-1 opacity-70">
-                      <div className="flex items-center gap-xs">
-                        <span className="bg-surface-container-highest px-2 py-1 rounded font-label-sm text-label-sm text-on-surface-variant">
-                          {rec.module_name}
-                        </span>
-                      </div>
+                    <div className="p-md flex flex-col gap-sm flex-1">
+                      {rec.module_name && (
+                        <div className="flex items-center gap-xs">
+                          <span className="bg-surface-container-highest px-2 py-0.5 rounded text-xs font-medium text-on-surface-variant">
+                            {rec.module_name}
+                          </span>
+                        </div>
+                      )}
                       <h3 className="font-headline-sm text-headline-sm text-on-surface-variant line-clamp-2">
                         {rec.title}
                       </h3>
                       <div className="mt-auto pt-sm">
-                        <p className="font-body-sm text-body-sm text-on-surface-variant">
-                          Complete previous assessment to unlock.
+                        <p className={`font-body-sm text-body-sm ${isPaymentLocked ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-on-surface-variant'}`}>
+                          {isPaymentLocked
+                            ? 'Installment payment overdue. Tap to view payment options.'
+                            : 'Complete prerequisite module requirements to unlock.'}
                         </p>
                       </div>
                     </div>
@@ -179,54 +245,72 @@ export default function StudentLearnDashboardPage() {
                 );
               }
 
-              // Active Cards (Partially Watched or New)
+              // Active Playable Cards
               return (
                 <div
                   key={rec.material_id}
                   onClick={() => handleCardClick(rec)}
-                  className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden flex flex-col group cursor-pointer hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-all duration-300"
+                  className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col group cursor-pointer hover:shadow-md hover:border-primary/40 transition-all duration-300"
                 >
-                  <div className="relative w-full aspect-video bg-surface-container-low overflow-hidden">
-                    <div
-                      className="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500"
-                      style={{
-                        backgroundImage: `url('${
-                          rec.thumbnail_url ||
-                          'https://lh3.googleusercontent.com/aida-public/AB6AXuDihmQaUPePgCcCvbWX-YwQ7sDM9jjIMnHvTnWUE-cG4xN7uiey4zBnvkFccfpcq7ifUDUmV_wtp9jywikeuzKkjlvyIvn2vicAyX1dGPXVnkD7jQXIRSacEht6nxx_ZjEFcY8M4Xk_ak7hWpj_B4kNfkkkCItQC0ZDb4DPHRXv8POkcoF2nrQkykH2j4WzMC2gKIyIiIbFr4y9nA5lPZQ6nbIj-pZay5OYukqD7E-y3Q8St6mjF4C6'
-                        }')`,
-                      }}
-                    ></div>
-                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <div className="w-12 h-12 bg-white/30 backdrop-blur-sm rounded-full flex items-center justify-center">
-                        <span className="material-symbols-outlined text-white text-[32px] ml-1">play_arrow</span>
+                  <div className="relative w-full aspect-video bg-slate-900 overflow-hidden flex items-center justify-center">
+                    {rec.thumbnail_url ? (
+                      <img
+                        src={rec.thumbnail_url}
+                        alt={rec.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-primary/20 via-slate-900 to-primary/10 flex items-center justify-center group-hover:scale-105 transition-transform duration-500">
+                        <Video className="w-12 h-12 text-primary/40" />
+                      </div>
+                    )}
+
+                    {/* Play Overlay */}
+                    <div className="absolute inset-0 bg-black/25 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <div className="w-12 h-12 bg-white/30 backdrop-blur-md rounded-full flex items-center justify-center shadow-lg transform group-hover:scale-110 transition-transform">
+                        <Play className="w-6 h-6 text-white ml-0.5 fill-white" />
                       </div>
                     </div>
-                    <div className="absolute bottom-sm right-sm bg-black/70 text-white font-label-sm text-label-sm px-2 py-1 rounded backdrop-blur-sm">
-                      {rec.duration_label}
-                    </div>
+
+                    {rec.duration_label && (
+                      <div className="absolute bottom-2 right-2 bg-black/75 text-white font-mono text-[11px] px-2 py-0.5 rounded backdrop-blur-sm">
+                        {rec.duration_label}
+                      </div>
+                    )}
                   </div>
+
                   <div className="p-md flex flex-col gap-sm flex-1">
-                    <div className="flex items-center gap-xs">
-                      <span className="bg-surface-container-high px-2 py-1 rounded font-label-sm text-label-sm text-on-surface-variant font-semibold">
-                        {rec.module_name}
-                      </span>
-                      <span className="bg-surface-container-high px-2 py-1 rounded font-label-sm text-label-sm text-on-surface-variant">
-                        {rec.category}
-                      </span>
+                    <div className="flex items-center gap-xs flex-wrap">
+                      {rec.module_name && (
+                        <span className="bg-surface-container-high px-2 py-0.5 rounded text-xs font-semibold text-on-surface-variant">
+                          {rec.module_name}
+                        </span>
+                      )}
+                      {rec.category && (
+                        <span className="bg-surface-container-high px-2 py-0.5 rounded text-xs text-on-surface-variant">
+                          {rec.category}
+                        </span>
+                      )}
                     </div>
-                    <h3 className="font-headline-sm text-headline-sm text-on-surface line-clamp-2">{rec.title}</h3>
+
+                    <h3 className="font-headline-sm text-headline-sm text-on-surface font-semibold line-clamp-2 group-hover:text-primary transition-colors">
+                      {rec.title}
+                    </h3>
+
                     <div className="mt-auto pt-sm flex flex-col gap-xs">
                       <div className="flex justify-between items-center">
                         <span className="font-label-sm text-label-sm text-on-surface-variant">
                           {rec.watched_pct > 0 ? `Watched ${rec.watched_pct}%` : 'Not started'}
                         </span>
                         {rec.watched_pct > 0 && (
-                          <span className="font-label-sm text-label-sm text-primary font-bold">Resume</span>
+                          <span className="font-label-sm text-label-sm text-primary font-bold flex items-center gap-1">
+                            Resume
+                          </span>
                         )}
                       </div>
-                      <div className="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
+                      <div className="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-primary-container rounded-full"
+                          className="h-full bg-primary rounded-full transition-all"
                           style={{ width: `${rec.watched_pct}%` }}
                         ></div>
                       </div>
@@ -238,6 +322,71 @@ export default function StudentLearnDashboardPage() {
           </div>
         )}
       </main>
+
+      {/* Locked Recording Modal */}
+      {lockedModalItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+          <div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <button
+              onClick={() => setLockedModalItem(null)}
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div className="flex flex-col items-center text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
+                <Lock className="h-7 w-7" />
+              </div>
+
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                Content Locked
+              </h3>
+
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                {lockedModalItem.lock_reason === 'PAYMENT_OVERDUE' ? (
+                  <>
+                    <strong className="text-slate-800 dark:text-slate-200">
+                      {lockedModalItem.title}
+                    </strong>{" "}
+                    is locked because an installment deadline has passed. All recordings and materials from your previously paid periods remain accessible.
+                  </>
+                ) : (
+                  <>
+                    <strong className="text-slate-800 dark:text-slate-200">
+                      {lockedModalItem.title}
+                    </strong>{" "}
+                    is restricted. Complete previous coursework requirements to unlock.
+                  </>
+                )}
+              </p>
+
+              <div className="mt-6 flex w-full flex-col gap-2.5">
+                {lockedModalItem.lock_reason === 'PAYMENT_OVERDUE' ? (
+                  <Link
+                    href="/student/payments"
+                    onClick={() => setLockedModalItem(null)}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 py-3 text-sm font-semibold text-white shadow transition hover:from-amber-700 hover:to-amber-800"
+                  >
+                    <CreditCard className="h-4 w-4" />
+                    Go to Payments & Settle Balance
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={() => setLockedModalItem(null)}
+                  className="w-full rounded-xl border border-slate-200 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+

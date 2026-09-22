@@ -1,5 +1,5 @@
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
 
 export interface LoginPayload {
   email: string;
@@ -33,15 +33,15 @@ export const SESSION_INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes of in
 export const authStorage = {
   getAccessToken: (): string | null => {
     if (typeof window === "undefined") return null;
-    return sessionStorage.getItem("mrcgp_access_token");
+    return sessionStorage.getItem("mrcgp_access_token") || localStorage.getItem("mrcgp_access_token");
   },
   getRefreshToken: (): string | null => {
     if (typeof window === "undefined") return null;
-    return sessionStorage.getItem("mrcgp_refresh_token");
+    return sessionStorage.getItem("mrcgp_refresh_token") || localStorage.getItem("mrcgp_refresh_token");
   },
   getUser: (): UserSession | null => {
     if (typeof window === "undefined") return null;
-    const str = sessionStorage.getItem("mrcgp_user");
+    const str = sessionStorage.getItem("mrcgp_user") || localStorage.getItem("mrcgp_user");
     if (!str) return null;
     try {
       return JSON.parse(str);
@@ -51,21 +51,28 @@ export const authStorage = {
   },
   getLastActive: (): number => {
     if (typeof window === "undefined") return 0;
-    const str = sessionStorage.getItem("mrcgp_last_active");
+    const str = sessionStorage.getItem("mrcgp_last_active") || localStorage.getItem("mrcgp_last_active");
     if (!str) return 0;
     const val = parseInt(str, 10);
     return isNaN(val) ? 0 : val;
   },
   setLastActive: () => {
     if (typeof window === "undefined") return;
-    sessionStorage.setItem("mrcgp_last_active", String(Date.now()));
+    const now = String(Date.now());
+    sessionStorage.setItem("mrcgp_last_active", now);
+    try {
+      localStorage.setItem("mrcgp_last_active", now);
+    } catch {}
   },
   isSessionExpired: (): boolean => {
     if (typeof window === "undefined") return true;
-    const token = sessionStorage.getItem("mrcgp_access_token");
+    const token = authStorage.getAccessToken();
     if (!token) return true;
     const lastActive = authStorage.getLastActive();
-    if (!lastActive) return true;
+    if (!lastActive) {
+      authStorage.setLastActive();
+      return false;
+    }
     return Date.now() - lastActive > SESSION_INACTIVITY_TIMEOUT_MS;
   },
   setAuth: (data: LoginResponseData) => {
@@ -77,12 +84,13 @@ export const authStorage = {
     sessionStorage.setItem("mrcgp_user", JSON.stringify(data.user));
     sessionStorage.setItem("mrcgp_last_active", String(Date.now()));
 
-    // Clean up any old persistent localStorage items
     try {
-      localStorage.removeItem("mrcgp_access_token");
-      localStorage.removeItem("mrcgp_refresh_token");
-      localStorage.removeItem("mrcgp_user");
-      localStorage.removeItem("mrcgp_last_active");
+      localStorage.setItem("mrcgp_access_token", data.accessToken);
+      if (data.refreshToken) {
+        localStorage.setItem("mrcgp_refresh_token", data.refreshToken);
+      }
+      localStorage.setItem("mrcgp_user", JSON.stringify(data.user));
+      localStorage.setItem("mrcgp_last_active", String(Date.now()));
     } catch {}
   },
   clearAuth: () => {
@@ -281,6 +289,11 @@ export async function authFetch(url: string, options: RequestInit = {}): Promise
     if (newToken) {
       headers.set("Authorization", `Bearer ${newToken}`);
       response = await fetch(url, { ...options, headers });
+    } else {
+      authStorage.clearAuth();
+      if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
+        window.location.href = "/login?reason=session_expired";
+      }
     }
   }
 
@@ -303,5 +316,39 @@ export async function logoutUser(): Promise<void> {
   } finally {
     authStorage.clearAuth();
   }
+}
+
+export interface PublicBrandingData {
+  logoUrl: string | null;
+  portalTitle: string;
+  loginTagline: string;
+  lmsName: string;
+  primaryAccent: string;
+}
+
+export async function fetchPublicBrandingApi(): Promise<PublicBrandingData> {
+  try {
+    const res = await fetch(`${API_BASE}/auth/branding`);
+    const json = await res.json();
+    if (json.success && json.data) {
+      if (typeof window !== "undefined") {
+        if (json.data.logoUrl) {
+          localStorage.setItem("mrcgp_lms_logo", json.data.logoUrl);
+        } else {
+          localStorage.removeItem("mrcgp_lms_logo");
+        }
+      }
+      return json.data;
+    }
+  } catch (e) {
+    console.warn("Could not fetch branding details:", e);
+  }
+  return {
+    logoUrl: typeof window !== "undefined" ? localStorage.getItem("mrcgp_lms_logo") : null,
+    portalTitle: "MRCGP Fast Track LMS",
+    loginTagline: "Family Medicine Forum",
+    lmsName: "Family Medicine Forum LMS",
+    primaryAccent: "emerald",
+  };
 }
 

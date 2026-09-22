@@ -59,96 +59,43 @@ function ResetPasswordForm() {
     }
   };
 
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    try {
+      const saved = localStorage.getItem("mrcgp_lms_logo");
+      if (saved) setLogoUrl(saved);
+    } catch (e) {}
+  }, []);
+
   return (
-    <div className="reset-pwd-root min-h-screen relative overflow-hidden font-sans text-[#122A22] flex items-center justify-center px-4">
-      <style jsx global>{`
-        @import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap");
+    <div
+      className="reset-pwd-root min-h-screen relative overflow-hidden font-sans text-[#122A22] flex items-center justify-center p-4 sm:p-6 select-none"
+      style={{ colorScheme: "light" }}
+    >
 
-        .reset-pwd-root {
-          background: radial-gradient(circle at 50% 22%, #ffffff 0%, #ffffff 45%, #f6fcf9 100%);
-        }
 
-        .ambient-orb {
-          background: #ffffff;
-          border: 1.5px solid #dcf3e8;
-          box-shadow: 0 10px 26px -12px rgba(14, 159, 110, 0.22);
-        }
+      {/* Light Theme Specular Light Shaft & Ambient Glowing Orbs */}
+      <div className="light-beam-shaft" aria-hidden="true" />
+      <div
+        className="ambient-glow-orb top-[-10%] right-[15%] w-[450px] h-[450px] bg-emerald-200/35"
+        aria-hidden="true"
+      />
+      <div
+        className="ambient-glow-orb bottom-[-10%] left-[10%] w-[500px] h-[500px] bg-teal-100/40"
+        aria-hidden="true"
+      />
 
-        .field-input {
-          background-color: #fafdfb;
-          border: 1.5px solid #e7eeea;
-          transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
-        }
-        .field-input:focus {
-          outline: none;
-          background-color: #ffffff;
-          border-color: #0e9f6e;
-          box-shadow: 0 0 0 4px rgba(14, 159, 110, 0.12);
-        }
-
-        .entrance {
-          animation: cardIn 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
-        }
-        @keyframes cardIn {
-          from {
-            opacity: 0;
-            transform: translateY(14px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        .font-fraunces {
-          font-family: "Fraunces", Georgia, serif;
-        }
-      `}</style>
-
-      {/* Ambient floating marker */}
-      <div className="ambient-orb absolute top-6 sm:top-8 left-1/2 -translate-x-1/2 w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center z-0">
-        <svg
-          className="w-7 h-7 sm:w-8 sm:h-8 text-[#0B4D3C]"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-          <path d="M12 9v4l2-2 1.5 2" />
-        </svg>
-      </div>
-
-      {/* Main Card */}
-      <main className="entrance w-full max-w-[420px] bg-white rounded-[24px] shadow-[0_24px_60px_-20px_rgba(14,159,110,0.16),0_6px_18px_-6px_rgba(15,23,20,0.06)] border border-slate-100 px-7 py-8 sm:py-9 relative z-10">
+      {/* Main Glass Card */}
+      <main className="entrance-anim w-full max-w-[420px] glass-pwd-card rounded-[28px] px-7 py-8 sm:py-9 relative z-10">
         {/* Site Emblem Logo */}
         <div className="flex flex-col items-center justify-center mb-4">
-          <div className="w-16 h-16 relative flex items-center justify-center">
-            <svg
-              viewBox="30 20 340 300"
-              className="w-full h-full drop-shadow-sm"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M200,85 C165,20 70,25 55,110 C40,195 160,265 200,295 C240,265 360,195 345,110 C330,25 235,20 200,85 Z"
-                fill="none"
-                stroke="#4EA72E"
-                strokeWidth="18"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <g fill="#005A9E">
-                <circle cx="200" cy="118" r="26" />
-                <path d="M162,180 C162,153 178,147 200,147 C222,147 238,153 238,180 L238,266 L200,290 L162,266 Z" />
-                <circle cx="146" cy="160" r="17" />
-                <path d="M124,200 C124,185 133,179 146,179 C159,179 161,185 161,200 L161,242 L137,250 L124,236 Z" />
-                <circle cx="254" cy="160" r="17" />
-                <path d="M239,200 C239,185 241,179 254,179 C267,179 276,185 276,200 L276,236 L263,250 L239,242 Z" />
-              </g>
-            </svg>
+          <div className="w-20 h-20 relative flex items-center justify-center">
+            <img
+              src={logoUrl || "/logo.png"}
+              alt="Family Medicine Forum"
+              className="w-full h-full object-contain"
+            />
           </div>
         </div>
 
@@ -325,15 +272,46 @@ function ResetPasswordForm() {
   );
 }
 
+function ResetPasswordSkeleton() {
+  return (
+    <div
+      className="reset-pwd-root min-h-screen relative overflow-hidden font-sans text-[#122A22] flex items-center justify-center p-4 sm:p-6 select-none"
+      style={{ colorScheme: "light" }}
+    >
+      <div className="light-beam-shaft" aria-hidden="true" />
+      <div
+        className="ambient-glow-orb top-[-10%] right-[15%] w-[450px] h-[450px] bg-emerald-200/35"
+        aria-hidden="true"
+      />
+      <div
+        className="ambient-glow-orb bottom-[-10%] left-[10%] w-[500px] h-[500px] bg-teal-100/40"
+        aria-hidden="true"
+      />
+      <main className="w-full max-w-[420px] glass-pwd-card rounded-[28px] px-7 py-8 sm:py-9 relative z-10">
+        <div className="flex flex-col items-center justify-center mb-4">
+          <div className="w-20 h-20 relative flex items-center justify-center">
+            <img
+              src="/logo.png"
+              alt="Family Medicine Forum"
+              className="w-full h-full object-contain"
+            />
+          </div>
+        </div>
+        <div className="h-7 w-48 bg-slate-200/50 rounded-lg mx-auto mb-2" />
+        <div className="h-4 w-60 bg-slate-200/30 rounded-md mx-auto mb-6" />
+        <div className="space-y-4">
+          <div className="h-11 bg-slate-100/70 rounded-xl" />
+          <div className="h-11 bg-slate-100/70 rounded-xl" />
+          <div className="h-11 bg-emerald-600/70 rounded-xl mt-6" />
+        </div>
+      </main>
+    </div>
+  );
+}
+
 export default function ResetPasswordPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#f6fcf9]">
-          <div className="w-8 h-8 border-3 border-[#006c49] border-t-transparent rounded-full animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<ResetPasswordSkeleton />}>
       <ResetPasswordForm />
     </Suspense>
   );
