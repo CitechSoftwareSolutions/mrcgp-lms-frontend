@@ -6,8 +6,6 @@ import { formatCurrency } from "@/utils/currency";
 
 interface CourseProgramOverviewProps {
   course: Course;
-  onDownloadBrochure?: () => void;
-  onInquireClick?: () => void;
 }
 
 export const DEFAULT_CURRICULUM_TOPICS = [
@@ -90,11 +88,8 @@ export function serializeCourseOverviewMetadata(meta: {
 
 export function CourseProgramOverview({
   course,
-  onDownloadBrochure,
-  onInquireClick,
 }: CourseProgramOverviewProps) {
   const [curriculumViewMode, setCurriculumViewMode] = useState<"text" | "pdf">("text");
-  const [inquirySent, setInquirySent] = useState(false);
 
   const meta = parseCourseOverviewMetadata(course);
   const modulesList: CourseModule[] = course.modules || [];
@@ -119,38 +114,8 @@ export function CourseProgramOverview({
   // Determine course brochure PDF url if available
   const pdfUrl = singleModule?.curriculumPdfUrl || modulesList.find((m) => m.curriculumPdfUrl)?.curriculumPdfUrl;
 
-  const handleBrochureClick = () => {
-    if (onDownloadBrochure) {
-      onDownloadBrochure();
-      return;
-    }
-    if (pdfUrl) {
-      window.open(pdfUrl, "_blank");
-    } else {
-      // Print/save dialog of syllabus
-      window.print();
-    }
-  };
-
-  const handleInquire = () => {
-    if (onInquireClick) {
-      onInquireClick();
-      return;
-    }
-    setInquirySent(true);
-    setTimeout(() => setInquirySent(false), 3500);
-  };
-
   return (
     <div className="w-full font-sans text-slate-800">
-      {/* Toast confirmation for inquire */}
-      {inquirySent && (
-        <div className="mb-4 p-3.5 bg-emerald-50 border border-emerald-300 rounded-xl text-xs font-semibold text-emerald-900 flex items-center gap-2">
-          <svg className="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-          Inquiry recorded! Our academic coordinator will contact candidate inquiries shortly.
-        </div>
-      )}
-
       {/* Main 2-Column Responsive Layout matching reference screenshot */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* LEFT COLUMN: Overview, Delivery, Who Can Apply, Curriculum */}
@@ -346,30 +311,6 @@ export function CourseProgramOverview({
                   {meta.level}
                 </span>
               </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="space-y-2.5 pt-2">
-              <button
-                type="button"
-                onClick={handleInquire}
-                className="w-full py-3 px-4 bg-[#00875a] hover:bg-[#006c49] text-white rounded-2xl text-xs font-bold shadow-xs transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
-              >
-                Register / Inquire
-              </button>
-
-              <button
-                type="button"
-                onClick={handleBrochureClick}
-                className="w-full py-3 px-4 border-2 border-[#00875a] hover:bg-emerald-50/70 text-[#00875a] rounded-2xl text-xs font-bold transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
-              >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-                Download Course Brochure
-              </button>
             </div>
 
             {/* Payment Trust Footer */}
