@@ -3,10 +3,50 @@ import {
   MaterialFilters,
   PaginatedMaterialsResult,
   CreateMaterialInput,
+  CreateMaterialBulkInput,
   UpdateMaterialInput,
   ApiResponse,
 } from "../types/material.types";
 import { apiRequest, API_ORIGIN } from "./api";
+
+/**
+ * Create multiple materials in bulk.
+ * Calls POST /api/materials/bulk
+ */
+export async function createMaterialsBulk(
+  input: CreateMaterialBulkInput
+): Promise<Material[]> {
+  const formData = new FormData();
+
+  const itemsPayload = input.items.map((item, index) => {
+    if (item.file) {
+      formData.append(`file_${index}`, item.file);
+    }
+    return {
+      moduleId: input.moduleId,
+      batchId: input.batchId,
+      category: input.category,
+      materialType: input.materialType,
+      title: item.title,
+      description: input.description,
+      fileUrl: item.fileUrl,
+      textContent: item.textContent,
+      allowDownload: input.allowDownload,
+      visibility: input.visibility,
+      deadlineAt: input.deadlineAt,
+      status: input.status,
+    };
+  });
+
+  formData.append("items", JSON.stringify(itemsPayload));
+
+  const response = await apiRequest<ApiResponse<Material[]>>("/api/materials/bulk", {
+    method: "POST",
+    body: formData,
+  });
+
+  return response.data || [];
+}
 
 /**
  * Fetch paginated list of materials with optional backend filters

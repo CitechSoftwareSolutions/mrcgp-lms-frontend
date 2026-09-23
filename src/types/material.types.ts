@@ -216,3 +216,24 @@ export interface UpdateMaterialInput {
   deadlineAt?: string;
   status?: MaterialStatus;
 }
+
+export interface BulkMaterialQueueItem {
+  id: string;
+  file?: File;
+  title: string;
+  fileUrl?: string;
+  textContent?: string;
+}
+
+export interface CreateMaterialBulkInput {
+  moduleId: number;
+  batchId: number;
+  category: MaterialCategory;
+  materialType: MaterialType;
+  description?: string;
+  allowDownload?: boolean;
+  visibility?: MaterialVisibility;
+  deadlineAt?: string;
+  status?: MaterialStatus;
+  items: BulkMaterialQueueItem[];
+}

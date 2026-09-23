@@ -15,6 +15,7 @@ import { AlertCircleIcon, RefreshCwIcon } from "@/components/ui/Icons";
 import {
   getMaterials,
   createMaterial,
+  createMaterialsBulk,
   updateMaterial,
   deleteMaterial,
 } from "@/services/material.service";
@@ -24,6 +25,7 @@ import {
   MaterialFilters,
   MaterialPagination,
   CreateMaterialInput,
+  CreateMaterialBulkInput,
 } from "@/types/material.types";
 
 export default function AdminMaterialsPage() {
@@ -144,6 +146,17 @@ export default function AdminMaterialsPage() {
   const handleCreateMaterial = async (input: CreateMaterialInput) => {
     await createMaterial(input);
     addToast("success", `"${input.title}" uploaded successfully.`, "Material Created");
+    loadMaterials();
+    loadCounts();
+  };
+
+  const handleCreateMaterialsBulk = async (input: CreateMaterialBulkInput) => {
+    const createdList = await createMaterialsBulk(input);
+    addToast(
+      "success",
+      `${createdList.length} material(s) uploaded successfully in bulk.`,
+      "Materials Created"
+    );
     loadMaterials();
     loadCounts();
   };
@@ -289,6 +302,7 @@ export default function AdminMaterialsPage() {
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         onSubmit={handleCreateMaterial}
+        onBulkSubmit={handleCreateMaterialsBulk}
       />
 
       <MaterialDetailDrawer

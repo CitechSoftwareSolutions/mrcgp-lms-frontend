@@ -4,6 +4,8 @@ import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 import {
   CreateMaterialInput,
+  CreateMaterialBulkInput,
+  BulkMaterialQueueItem,
   MaterialCategory,
   MaterialType,
   MaterialVisibility,
@@ -24,10 +26,13 @@ import {
   DownloadIcon,
   LockIcon,
   CheckCircleIcon,
+  Trash2Icon,
+  PlusIcon,
 } from "../ui/Icons";
 import { getMaterialTypeIcon, getMaterialCategoryIcon } from "./materialDisplay";
 import { getCourses } from "../../services/course.service";
 import { getBatches } from "../../services/batch.service";
+import { createMaterialsBulk } from "../../services/material.service";
 import { apiRequest } from "../../services/api";
 import { Course } from "../../types/course.types";
 import { Batch } from "../../types/batch.types";
@@ -36,6 +41,7 @@ interface CreateMaterialModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (data: CreateMaterialInput) => Promise<void>;
+  onBulkSubmit?: (data: CreateMaterialBulkInput) => Promise<void>;
 }
 
 const MAX_FILE_SIZE_MB = 50;
@@ -44,23 +50,30 @@ export function CreateMaterialModal({
   isOpen,
   onClose,
   onSubmit,
+  onBulkSubmit,
 }: CreateMaterialModalProps) {
-  // Step 1 of the flow: the category decides which delivery formats appear.
+  // Step 1: Material Category & Delivery Type
   const [category, setCategory] = useState<MaterialCategory | null>(null);
   const [materialType, setMaterialType] = useState<MaterialType | null>(null);
 
-  const [title, setTitle] = useState("");
+  // Common metadata fields
   const [description, setDescription] = useState("");
   const [moduleId, setModuleId] = useState<number | "">("");
   const [batchId, setBatchId] = useState<number | "">("");
   const [selectedCourseId, setSelectedCourseId] = useState<number | "">("");
-  const [file, setFile] = useState<File | null>(null);
-  const [fileUrl, setFileUrl] = useState("");
-  const [textContent, setTextContent] = useState("");
   const [visibility, setVisibility] = useState<MaterialVisibility>("VISIBLE");
   const [allowDownload, setAllowDownload] = useState(true);
   const [deadlineAt, setDeadlineAt] = useState("");
 
+  // Multi-material bulk queue state
+  const [queuedItems, setQueuedItems] = useState<BulkMaterialQueueItem[]>([]);
+
+  // Single-item fallback inputs (when queue is empty or for Link/Text types)
+  const [singleTitle, setSingleTitle] = useState("");
+  const [singleFileUrl, setSingleFileUrl] = useState("");
+  const [singleTextContent, setSingleTextContent] = useState("");
+
+  // Domain data options
   const [courses, setCourses] = useState<Course[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [modules, setModules] = useState<{ moduleId: number; moduleName: string }[]>([]);
@@ -90,18 +103,28 @@ export function CreateMaterialModal({
   }, [isOpen]);
 
   // Two-way dependent filtering:
-  // 1. Available batches filtered by course
+  // 1. Available batches filtered by selected course
   const availableBatches = selectedCourseId
     ? batches.filter((b) => Number(b.courseId) === Number(selectedCourseId))
     : batches;
 
-  // 2. Available courses filtered by batch
+  // 2. Available courses filtered by selected batch
   const selectedBatch = batches.find((b) => Number(b.batchId) === Number(batchId));
   const availableCourses = selectedBatch && selectedBatch.courseId
     ? courses.filter((c) => Number(c.courseId) === Number(selectedBatch.courseId))
     : courses;
 
-  // Handler when user selects a Course: auto-filters available batches
+  // Auto-select batch if there is only 1 available batch for the selected course
+  useEffect(() => {
+    if (selectedCourseId) {
+      const filtered = batches.filter((b) => Number(b.courseId) === Number(selectedCourseId));
+      if (filtered.length === 1 && (!batchId || !filtered.some((b) => Number(b.batchId) === Number(batchId)))) {
+        setBatchId(filtered[0].batchId);
+      }
+    }
+  }, [selectedCourseId, batches, batchId]);
+
+  // Handler when user selects a Course: auto-filters available batches & resets module
   const handleCourseChange = (newCourseId: number | "") => {
     setSelectedCourseId(newCourseId);
     setModuleId("");
@@ -116,7 +139,7 @@ export function CreateMaterialModal({
     }
   };
 
-  // Handler when user selects a Batch: auto-filters/sets suitable course
+  // Handler when user selects a Batch: auto-filters/sets parent course
   const handleBatchChange = (newBatchId: number | "") => {
     setBatchId(newBatchId);
     if (newBatchId) {
@@ -128,7 +151,10 @@ export function CreateMaterialModal({
     }
   };
 
-  // Update modules when course changes
+  // Fetch modules when course changes
+  // REQUIREMENT 1: If course has only 1 module (single unified course), auto-assign moduleId!
+  const isSingleModule = modules.length === 1;
+
   useEffect(() => {
     if (!selectedCourseId) {
       setModules([]);
@@ -143,7 +169,12 @@ export function CreateMaterialModal({
         );
         if (isMounted && res.data && res.data.length > 0) {
           setModules(res.data);
-          setModuleId("");
+          if (res.data.length === 1) {
+            // SINGLE UNIFIED COURSE: Auto-select single module ID
+            setModuleId(res.data[0].moduleId);
+          } else {
+            setModuleId("");
+          }
         } else if (isMounted) {
           setModules([]);
           setModuleId("");
@@ -166,14 +197,14 @@ export function CreateMaterialModal({
     if (!isOpen) {
       setCategory(null);
       setMaterialType(null);
-      setTitle("");
       setDescription("");
       setSelectedCourseId("");
       setBatchId("");
       setModuleId("");
-      setFile(null);
-      setFileUrl("");
-      setTextContent("");
+      setQueuedItems([]);
+      setSingleTitle("");
+      setSingleFileUrl("");
+      setSingleTextContent("");
       setDeadlineAt("");
       setVisibility("VISIBLE");
       setAllowDownload(true);
@@ -182,7 +213,7 @@ export function CreateMaterialModal({
     }
   }, [isOpen]);
 
-  // Picking a category resets the format choice: the options below it change.
+  // Picking a category resets the format choice
   const handleCategorySelect = (nextCategory: MaterialCategory) => {
     setCategory(nextCategory);
     setErrorMessage(null);
@@ -190,20 +221,61 @@ export function CreateMaterialModal({
     const allowed = CATEGORY_ALLOWED_TYPES[nextCategory];
     if (materialType && !allowed.includes(materialType)) {
       setMaterialType(null);
-      setFile(null);
-      setFileUrl("");
-      setTextContent("");
+      setQueuedItems([]);
+      setSingleFileUrl("");
+      setSingleTextContent("");
     }
   };
 
   const handleTypeSelect = (nextType: MaterialType) => {
     setMaterialType(nextType);
-    setFile(null);
+    setQueuedItems([]);
     setErrorMessage(null);
   };
 
   const allowedTypes = category ? CATEGORY_ALLOWED_TYPES[category] : [];
   const accept = materialType ? MATERIAL_TYPE_ACCEPT[materialType] : undefined;
+
+  // Handle multi-file selection from input
+  const handleFilesSelected = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setErrorMessage(null);
+
+    const newItems: BulkMaterialQueueItem[] = [];
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+
+      if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+        setErrorMessage(
+          `"${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)}MB. Maximum allowed file size is ${MAX_FILE_SIZE_MB}MB.`
+        );
+        return;
+      }
+
+      const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
+      const autoTitle = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+
+      newItems.push({
+        id: `${Date.now()}-${Math.random()}-${i}`,
+        file,
+        title: autoTitle,
+      });
+    }
+
+    setQueuedItems((prev) => [...prev, ...newItems]);
+  };
+
+  // Remove item from queue
+  const handleRemoveQueuedItem = (id: string) => {
+    setQueuedItems((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  // Update item title in queue
+  const handleUpdateQueuedTitle = (id: string, newTitle: string) => {
+    setQueuedItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, title: newTitle } : item))
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -217,8 +289,8 @@ export function CreateMaterialModal({
       setErrorMessage("Please choose how this material will be delivered.");
       return;
     }
-    if (!title.trim()) {
-      setErrorMessage("Material title is required.");
+    if (!selectedCourseId) {
+      setErrorMessage("Please select a Course.");
       return;
     }
     if (!moduleId || Number(moduleId) <= 0) {
@@ -230,8 +302,11 @@ export function CreateMaterialModal({
       return;
     }
 
+    // Determine payload items
+    let finalItems: BulkMaterialQueueItem[] = [];
+
     if (materialType === "LINK") {
-      const trimmed = fileUrl.trim();
+      const trimmed = singleFileUrl.trim();
       if (!trimmed) {
         setErrorMessage("Please provide a valid external resource URL.");
         return;
@@ -240,47 +315,85 @@ export function CreateMaterialModal({
         setErrorMessage("Please enter a valid HTTP or HTTPS URL (e.g. https://bnf.nice.org.uk).");
         return;
       }
+      if (!singleTitle.trim()) {
+        setErrorMessage("Material title is required.");
+        return;
+      }
+      finalItems = [{ id: "link-1", title: singleTitle.trim(), fileUrl: trimmed }];
     } else if (materialType === "TEXT") {
-      if (!textContent.trim()) {
+      if (!singleTextContent.trim()) {
         setErrorMessage("Please type the summary points. They are converted into a PDF for students.");
         return;
       }
+      if (!singleTitle.trim()) {
+        setErrorMessage("Material title is required.");
+        return;
+      }
+      finalItems = [{ id: "text-1", title: singleTitle.trim(), textContent: singleTextContent }];
     } else {
-      if (!file) {
-        setErrorMessage(`Please select a ${MATERIAL_TYPE_LABELS[materialType].toLowerCase()} to upload.`);
+      // File-backed types (PDF, DOCUMENT, IMAGE)
+      if (queuedItems.length === 0) {
+        setErrorMessage(`Please select at least one ${MATERIAL_TYPE_LABELS[materialType].toLowerCase()} to upload.`);
         return;
       }
-      if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-        setErrorMessage(
-          `"${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)}MB. The maximum allowed size is ${MAX_FILE_SIZE_MB}MB.`
-        );
-        return;
+
+      // Validate all items in queue
+      for (const item of queuedItems) {
+        if (!item.title.trim()) {
+          setErrorMessage(`Title is required for file "${item.file?.name || 'uploaded file'}".`);
+          return;
+        }
       }
+      finalItems = queuedItems;
     }
 
     setIsSubmitting(true);
     try {
-      await onSubmit({
-        moduleId: Number(moduleId),
-        batchId: Number(batchId),
-        category,
-        materialType,
-        title: title.trim(),
-        description: description.trim() || undefined,
-        file: isFileBackedType(materialType) ? file || undefined : undefined,
-        fileUrl: materialType === "LINK" ? fileUrl.trim() : undefined,
-        textContent: materialType === "TEXT" ? textContent : undefined,
-        allowDownload,
-        visibility,
-        status: visibility === "VISIBLE" ? "ACTIVE" : "INACTIVE",
-        deadlineAt: deadlineAt ? new Date(deadlineAt).toISOString() : undefined,
-      });
+      if (finalItems.length === 1 && !isFileBackedType(materialType)) {
+        // Single non-file submit (or backwards compatible single upload)
+        await onSubmit({
+          moduleId: Number(moduleId),
+          batchId: Number(batchId),
+          category,
+          materialType,
+          title: finalItems[0].title,
+          description: description.trim() || undefined,
+          file: finalItems[0].file,
+          fileUrl: finalItems[0].fileUrl,
+          textContent: finalItems[0].textContent,
+          allowDownload,
+          visibility,
+          status: visibility === "VISIBLE" ? "ACTIVE" : "INACTIVE",
+          deadlineAt: deadlineAt ? new Date(deadlineAt).toISOString() : undefined,
+        });
+      } else {
+        // Bulk or multi-file creation
+        const bulkPayload: CreateMaterialBulkInput = {
+          moduleId: Number(moduleId),
+          batchId: Number(batchId),
+          category,
+          materialType,
+          description: description.trim() || undefined,
+          allowDownload,
+          visibility,
+          status: visibility === "VISIBLE" ? "ACTIVE" : "INACTIVE",
+          deadlineAt: deadlineAt ? new Date(deadlineAt).toISOString() : undefined,
+          items: finalItems,
+        };
+
+        if (onBulkSubmit) {
+          await onBulkSubmit(bulkPayload);
+        } else {
+          await createMaterialsBulk(bulkPayload);
+        }
+      }
+
       onClose();
     } catch (err: unknown) {
       if (err instanceof Error) {
         setErrorMessage(err.message);
       } else {
-        setErrorMessage("Failed to create material. Please try again.");
+        setErrorMessage("Failed to save material(s). Please try again.");
       }
     } finally {
       setIsSubmitting(false);
@@ -294,7 +407,7 @@ export function CreateMaterialModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Upload Lecture Material"
-      subtitle="Choose a category, then how the material reaches your students."
+      subtitle="Select category & target cohort, then upload one or multiple materials at once."
       maxWidth="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -348,7 +461,7 @@ export function CreateMaterialModal({
           </div>
         </div>
 
-        {/* STEP 2 — Delivery format, driven by the chosen category */}
+        {/* STEP 2 — Delivery Format */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1.5">
             <span
@@ -404,25 +517,22 @@ export function CreateMaterialModal({
           )}
         </div>
 
-        {/* Title */}
-        <Input
-          label="Material Title *"
-          placeholder="e.g. Clinical Guidelines for Cardiovascular Medicine"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
-        />
-
-        {/* Course & Module Selectors with 2-way Filtering */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* STEP 3 — Course, Module & Batch Selectors (Dynamic Module Hiding & 2-Way Filter) */}
+        <div
+          className={`grid grid-cols-1 ${
+            !isSingleModule && modules.length > 1 ? "sm:grid-cols-3" : "sm:grid-cols-2"
+          } gap-3`}
+        >
+          {/* Select Course */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Select Course
+              Select Course *
             </label>
             <select
               value={selectedCourseId}
               onChange={(e) => handleCourseChange(e.target.value ? Number(e.target.value) : "")}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              required
             >
               <option value="">-- Choose a course --</option>
               {availableCourses.map((c, idx) => (
@@ -433,160 +543,237 @@ export function CreateMaterialModal({
             </select>
           </div>
 
+          {/* Module Box: DYNAMICALLY HIDDEN when course has only 1 module (Single Unified Course)! */}
+          {!isSingleModule && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Module *
+              </label>
+              {modules.length > 0 ? (
+                <select
+                  value={moduleId}
+                  onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  required
+                >
+                  <option value="">-- Choose a module --</option>
+                  {modules.map((m, idx) => (
+                    <option key={`mod-${m.moduleId ?? idx}-${idx}`} value={m.moduleId}>
+                      {m.moduleName}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <Input
+                  placeholder="Enter Module ID (e.g. 1)"
+                  type="number"
+                  value={moduleId}
+                  onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
+                  required
+                />
+              )}
+            </div>
+          )}
+
+          {/* Target Cohort / Batch with 2-Way Filter & Auto-selection */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Module *
+              Target Cohort / Batch *
             </label>
-            {modules.length > 0 ? (
+            {availableBatches.length > 0 ? (
               <select
-                value={moduleId}
-                onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
+                value={batchId}
+                onChange={(e) => handleBatchChange(e.target.value ? Number(e.target.value) : "")}
                 className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 required
               >
-                <option value="">-- Choose a module --</option>
-                {modules.map((m, idx) => (
-                  <option key={`mod-${m.moduleId ?? idx}-${idx}`} value={m.moduleId}>
-                    {m.moduleName}
+                <option value="">-- Select a batch --</option>
+                {availableBatches.map((b, idx) => (
+                  <option key={`batch-${b.batchId ?? idx}-${idx}`} value={b.batchId}>
+                    {b.batchName} ({b.status})
                   </option>
                 ))}
               </select>
             ) : (
               <Input
-                placeholder="Enter Module ID (e.g. 1)"
+                placeholder="Enter Batch ID (e.g. 1)"
                 type="number"
-                value={moduleId}
-                onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
+                value={batchId}
+                onChange={(e) => handleBatchChange(e.target.value ? Number(e.target.value) : "")}
                 required
               />
             )}
           </div>
         </div>
 
-        {/* Batch Selection with 2-Way Filter */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Target Cohort / Batch *
-          </label>
-          {availableBatches.length > 0 ? (
-            <select
-              value={batchId}
-              onChange={(e) => handleBatchChange(e.target.value ? Number(e.target.value) : "")}
-              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-              required
-            >
-              <option value="">-- Select a batch --</option>
-              {availableBatches.map((b, idx) => (
-                <option key={`batch-${b.batchId ?? idx}-${idx}`} value={b.batchId}>
-                  {b.batchName} ({b.status})
-                </option>
-              ))}
-            </select>
-          ) : (
+        {/* STEP 4 — Material Content & File-backed Multi-Upload Queue */}
+        {materialType === "LINK" && (
+          <>
             <Input
-              placeholder="Enter Batch ID (e.g. 1)"
-              type="number"
-              value={batchId}
-              onChange={(e) => handleBatchChange(e.target.value ? Number(e.target.value) : "")}
+              label="Material Title *"
+              placeholder="e.g. Clinical Guidelines for Cardiovascular Medicine"
+              value={singleTitle}
+              onChange={(e) => setSingleTitle(e.target.value)}
               required
             />
-          )}
-        </div>
-
-        {/* STEP 3 — Content, shaped by the chosen type */}
-        {materialType === "LINK" && (
-          <Input
-            label="External Resource URL *"
-            placeholder="https://example.com/reference-guidelines"
-            value={fileUrl}
-            onChange={(e) => setFileUrl(e.target.value)}
-            leftIcon={<LinkIcon className="w-4 h-4 text-slate-400" />}
-            required
-          />
+            <Input
+              label="External Resource URL *"
+              placeholder="https://example.com/reference-guidelines"
+              value={singleFileUrl}
+              onChange={(e) => setSingleFileUrl(e.target.value)}
+              leftIcon={<LinkIcon className="w-4 h-4 text-slate-400" />}
+              required
+            />
+          </>
         )}
 
         {materialType === "TEXT" && (
-          <div>
-            <label
-              htmlFor="material-text-content"
-              className="block text-xs font-semibold text-slate-700 mb-1"
-            >
-              Point-wise Summary *
-            </label>
-            <textarea
-              id="material-text-content"
-              value={textContent}
-              onChange={(e) => setTextContent(e.target.value)}
-              rows={9}
-              placeholder={
-                "Key points:\n- First point\n- Second point\n\nMonitoring:\n1. Recheck at 4 weeks\n2. Annual bloods"
-              }
-              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white font-mono leading-relaxed focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-y"
+          <>
+            <Input
+              label="Material Title *"
+              placeholder="e.g. Summary of Hypertension NICE Guidelines"
+              value={singleTitle}
+              onChange={(e) => setSingleTitle(e.target.value)}
               required
             />
-            <span className="text-[11px] text-slate-500 mt-1 block">
-              Lines starting with <code className="font-mono">-</code>, <code className="font-mono">*</code> or{" "}
-              <code className="font-mono">1.</code> become bullets, and a line ending in{" "}
-              <code className="font-mono">:</code> becomes a heading. Students download this as a PDF.
-            </span>
-          </div>
+            <div>
+              <label
+                htmlFor="material-text-content"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
+                Point-wise Summary *
+              </label>
+              <textarea
+                id="material-text-content"
+                value={singleTextContent}
+                onChange={(e) => setSingleTextContent(e.target.value)}
+                rows={7}
+                placeholder={
+                  "Key points:\n- First point\n- Second point\n\nMonitoring:\n1. Recheck at 4 weeks\n2. Annual bloods"
+                }
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white font-mono leading-relaxed focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-y"
+                required
+              />
+              <span className="text-[11px] text-slate-500 mt-1 block">
+                Lines starting with <code className="font-mono">-</code>, <code className="font-mono">*</code> or{" "}
+                <code className="font-mono">1.</code> become bullets. Students download this as a PDF.
+              </span>
+            </div>
+          </>
         )}
 
+        {/* MULTI-FILE / BULK UPLOADER for PDF, DOCUMENT, IMAGE */}
         {materialType && isFileBackedType(materialType) && (
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Select {MATERIAL_TYPE_LABELS[materialType]} *
+          <div className="space-y-3">
+            <label className="block text-xs font-semibold text-slate-700">
+              Select {MATERIAL_TYPE_LABELS[materialType]} File(s) *{" "}
+              <span className="text-slate-400 font-normal">
+                (You can select several files at once)
+              </span>
             </label>
+
+            {/* Dropzone with multiple attribute */}
             <div className="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center hover:border-emerald-500 hover:bg-emerald-50/20 transition-all">
               <input
                 type="file"
-                id="material-file-input"
+                id="material-multi-file-input"
                 accept={accept}
+                multiple
                 onChange={(e) => {
-                  const selected = e.target.files?.[0] || null;
-                  setFile(selected);
-                  setErrorMessage(null);
-                  if (selected && !title) {
-                    const cleanName = selected.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
-                    setTitle(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
-                  }
+                  handleFilesSelected(e.target.files);
+                  e.target.value = "";
                 }}
                 className="hidden"
               />
               <label
-                htmlFor="material-file-input"
+                htmlFor="material-multi-file-input"
                 className="cursor-pointer flex flex-col items-center"
               >
-                <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 mb-2">
-                  {(() => {
-                    const Icon = getMaterialTypeIcon(materialType);
-                    return <Icon className="w-5 h-5" />;
-                  })()}
+                <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center mb-2">
+                  <PlusIcon className="w-5 h-5" />
                 </div>
-                {file ? (
-                  <div>
-                    <span className="text-xs font-semibold text-slate-900">{file.name}</span>
-                    <span className="text-[11px] text-slate-500 block mt-0.5">
-                      ({(file.size / (1024 * 1024)).toFixed(2)} MB)
-                    </span>
-                  </div>
-                ) : (
-                  <div>
-                    <span className="text-xs font-semibold text-emerald-700 hover:underline">
-                      Click to browse
-                    </span>{" "}
-                    <span className="text-xs text-slate-500">
-                      or drag &amp; drop your file here
-                    </span>
-                    <span className="text-[11px] text-slate-400 block mt-1">
-                      Max file size: {MAX_FILE_SIZE_MB}MB ({accept})
-                    </span>
-                  </div>
-                )}
+                <div>
+                  <span className="text-xs font-semibold text-emerald-700 hover:underline">
+                    Click to select file(s)
+                  </span>{" "}
+                  <span className="text-xs text-slate-500">
+                    or drop files here to upload several materials at once
+                  </span>
+                  <span className="text-[11px] text-slate-400 block mt-1">
+                    Supports multiple selection • Max per file: {MAX_FILE_SIZE_MB}MB ({accept})
+                  </span>
+                </div>
               </label>
             </div>
+
+            {/* Queue List / File Cards */}
+            {queuedItems.length > 0 && (
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-800 border-b border-slate-100 pb-1">
+                  <span>Queued Materials ({queuedItems.length})</span>
+                  <button
+                    type="button"
+                    onClick={() => setQueuedItems([])}
+                    className="text-[11px] text-rose-600 hover:underline font-normal cursor-pointer"
+                  >
+                    Clear All
+                  </button>
+                </div>
+
+                {queuedItems.map((item, index) => {
+                  const TypeIcon = getMaterialTypeIcon(materialType);
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50/60"
+                    >
+                      <span className="text-xs font-mono font-bold text-slate-400 w-4 text-center">
+                        {index + 1}
+                      </span>
+                      <div className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 shrink-0">
+                        <TypeIcon className="w-4 h-4" />
+                      </div>
+                      <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+                        <Input
+                          placeholder="Material Title"
+                          value={item.title}
+                          onChange={(e) => handleUpdateQueuedTitle(item.id, e.target.value)}
+                          required
+                          className="py-1 text-xs"
+                        />
+                        <span className="text-[11px] text-slate-500 truncate" title={item.file?.name}>
+                          {item.file?.name} ({( (item.file?.size || 0) / (1024 * 1024) ).toFixed(2)} MB)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveQueuedItem(item.id)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
+                        title="Remove file from queue"
+                      >
+                        <Trash2Icon className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
+
+        {/* Optional Description */}
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-semibold text-slate-700">
+            Description / Syllabus Notes <span className="text-slate-400 font-normal">(Optional)</span>
+          </label>
+          <textarea
+            rows={2}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Additional details for enrolled candidates..."
+            className="w-full text-xs rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+          />
+        </div>
 
         {/* Visibility */}
         <div>
@@ -597,7 +784,7 @@ export function CreateMaterialModal({
             type="button"
             onClick={() => setVisibility((prev) => (prev === "VISIBLE" ? "HIDDEN" : "VISIBLE"))}
             aria-pressed={visibility === "VISIBLE"}
-            className={`w-full flex items-center justify-between p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+            className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
               visibility === "VISIBLE"
                 ? "bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-500/20"
                 : "bg-slate-50 border-slate-200"
@@ -605,16 +792,16 @@ export function CreateMaterialModal({
           >
             <div className="flex items-center gap-3">
               <div
-                className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
+                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
                   visibility === "VISIBLE"
                     ? "bg-emerald-600 text-white shadow-2xs"
                     : "bg-slate-200 text-slate-500"
                 }`}
               >
                 {visibility === "VISIBLE" ? (
-                  <EyeIcon className="w-5 h-5" />
+                  <EyeIcon className="w-4 h-4" />
                 ) : (
-                  <EyeOffIcon className="w-5 h-5" />
+                  <EyeOffIcon className="w-4 h-4" />
                 )}
               </div>
               <div>
@@ -623,27 +810,27 @@ export function CreateMaterialModal({
                 </span>
                 <span className="text-[11px] text-slate-500 block">
                   {visibility === "VISIBLE"
-                    ? "Enrolled students can view and access this material"
+                    ? "Enrolled candidates can view and access this material"
                     : "Only administrators can view this material"}
                 </span>
               </div>
             </div>
 
             <div
-              className={`w-11 h-6 rounded-full p-0.5 transition-colors duration-200 ease-in-out shrink-0 ${
+              className={`w-10 h-5.5 rounded-full p-0.5 transition-colors duration-200 ease-in-out shrink-0 ${
                 visibility === "VISIBLE" ? "bg-emerald-600" : "bg-slate-300"
               }`}
             >
               <div
-                className={`w-5 h-5 rounded-full bg-white shadow-xs transform transition-transform duration-200 ease-in-out ${
-                  visibility === "VISIBLE" ? "translate-x-5" : "translate-x-0"
+                className={`w-4.5 h-4.5 rounded-full bg-white shadow-xs transform transition-transform duration-200 ease-in-out ${
+                  visibility === "VISIBLE" ? "translate-x-4.5" : "translate-x-0"
                 }`}
               />
             </div>
           </button>
         </div>
 
-        {/* Student download permission */}
+        {/* Student Download Access */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1.5">
             Student Download Access
@@ -652,7 +839,7 @@ export function CreateMaterialModal({
             type="button"
             onClick={() => setAllowDownload((prev) => !prev)}
             aria-pressed={allowDownload}
-            className={`w-full flex items-center justify-between p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+            className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
               allowDownload
                 ? "bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-500/20"
                 : "bg-slate-50 border-slate-200"
@@ -660,16 +847,16 @@ export function CreateMaterialModal({
           >
             <div className="flex items-center gap-3">
               <div
-                className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
+                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
                   allowDownload
                     ? "bg-emerald-600 text-white shadow-2xs"
                     : "bg-slate-200 text-slate-500"
                 }`}
               >
                 {allowDownload ? (
-                  <DownloadIcon className="w-5 h-5" />
+                  <DownloadIcon className="w-4 h-4" />
                 ) : (
-                  <LockIcon className="w-5 h-5" />
+                  <LockIcon className="w-4 h-4" />
                 )}
               </div>
               <div>
@@ -678,27 +865,27 @@ export function CreateMaterialModal({
                 </span>
                 <span className="text-[11px] text-slate-500 block">
                   {allowDownload
-                    ? "Students can save their own copy of this material"
-                    : "Students can see the material listed but cannot download it"}
+                    ? "Candidates can save their own copy of this material"
+                    : "Candidates can see the material listed but cannot download it"}
                 </span>
               </div>
             </div>
 
             <div
-              className={`w-11 h-6 rounded-full p-0.5 transition-colors duration-200 ease-in-out shrink-0 ${
+              className={`w-10 h-5.5 rounded-full p-0.5 transition-colors duration-200 ease-in-out shrink-0 ${
                 allowDownload ? "bg-emerald-600" : "bg-slate-300"
               }`}
             >
               <div
-                className={`w-5 h-5 rounded-full bg-white shadow-xs transform transition-transform duration-200 ease-in-out ${
-                  allowDownload ? "translate-x-5" : "translate-x-0"
+                className={`w-4.5 h-4.5 rounded-full bg-white shadow-xs transform transition-transform duration-200 ease-in-out ${
+                  allowDownload ? "translate-x-4.5" : "translate-x-0"
                 }`}
               />
             </div>
           </button>
         </div>
 
-        {/* Optional Completion / Study Deadline with Auto-Invisibility info */}
+        {/* Optional Completion / Study Deadline */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">
             Optional Completion / Study Deadline
@@ -710,11 +897,11 @@ export function CreateMaterialModal({
             className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
           />
           <span className="text-[11px] text-slate-500 mt-1 block">
-            If a deadline is set, the material will automatically become invisible to students once the date expires.
+            If a deadline is set, the material will automatically become invisible once expired.
           </span>
         </div>
 
-        {/* Action Buttons - Sticky at bottom */}
+        {/* Sticky Action Footer */}
         <div className="sticky bottom-0 bg-white pt-3 pb-0.5 border-t border-slate-100 flex items-center justify-end gap-2.5 z-10 shadow-xs">
           <Button
             type="button"
@@ -728,10 +915,21 @@ export function CreateMaterialModal({
           <Button
             type="submit"
             variant="primary"
-            disabled={isSubmitting || !category || !materialType}
+            disabled={
+              isSubmitting ||
+              !category ||
+              !materialType ||
+              !selectedCourseId ||
+              (!isSingleModule && !moduleId) ||
+              !batchId
+            }
             className="cursor-pointer"
           >
-            {isSubmitting ? "Uploading..." : "Save Material"}
+            {isSubmitting
+              ? "Saving..."
+              : queuedItems.length > 1
+              ? `Upload ${queuedItems.length} Materials`
+              : "Save Material"}
           </Button>
         </div>
       </form>
