@@ -393,6 +393,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
   const rec = data.recording;
   const hasVideo = Boolean(vimeoVideoId || rec.file_url);
+  const totalSecs = duration || rec.duration_secs || 0;
+  const playedPct = totalSecs > 0 ? Math.min(100, Math.max(0, (currentTime / totalSecs) * 100)) : 0;
   const studentName = data.watermark?.student_name || user?.fullName || 'Student';
   const studentId =
     data.watermark?.student_id ||
@@ -402,60 +404,33 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const phoneNumber = data.watermark?.phone_number || user?.phone || '';
   const sidebar = data.module_sidebar;
 
-  const displayName = user?.fullName || studentName;
-  const initial = displayName.charAt(0).toUpperCase();
-
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* TopNavBar Header */}
-      <header className="bg-surface-container-lowest border-b border-outline-variant flex justify-between items-center w-full px-lg h-16 sticky top-0 z-50 shrink-0">
-        <div className="flex items-center gap-md min-w-0">
-          <Link
-            href="/student/learn"
-            className="p-xs -ml-1 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-full transition-colors shrink-0"
-            aria-label="Back to recordings"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-xs min-w-0 overflow-hidden">
-            <Link className="hover:text-primary transition-colors font-medium shrink-0" href="/student/learn">
-              Learn
-            </Link>
-            {rec.module_name && (
-              <>
-                <span className="material-symbols-outlined text-[16px] shrink-0">chevron_right</span>
-                <span className="shrink-0 hidden sm:inline">{rec.module_name}</span>
-              </>
-            )}
-            <span className="material-symbols-outlined text-[16px] shrink-0">chevron_right</span>
-            <span className="text-on-surface font-label-md text-label-md font-bold truncate">{rec.title}</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-md shrink-0">
-          <div className="flex items-center gap-2">
-            {user?.profileImage ? (
-              <img
-                src={user.profileImage}
-                alt={displayName}
-                className="w-8 h-8 rounded-full border border-outline-variant object-cover"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">
-                {initial}
-              </div>
-            )}
-            <span className="hidden md:inline font-label-md text-label-md text-on-surface font-semibold">
-              {displayName}
-            </span>
-          </div>
-        </div>
-      </header>
-
       {/* Main Content Area */}
       <main className="flex-1 p-md md:p-lg lg:p-xl flex flex-col lg:flex-row gap-lg max-w-[1280px] mx-auto w-full">
         {/* Video Column */}
         <div className="flex-1 min-w-0 flex flex-col gap-lg">
+          {/* Lecture Info Card (doubles as the page heading) */}
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-lg flex flex-col gap-xs">
+            {rec.module_name && (
+              <span className="font-label-md text-label-md text-primary uppercase tracking-wider font-semibold">
+                {rec.module_name}
+              </span>
+            )}
+            <h1 className="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">
+              {rec.title}
+            </h1>
+            {rec.description && (
+              <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                {rec.description}
+              </p>
+            )}
+            <div className="flex items-center gap-xs mt-sm text-on-surface-variant/70 text-xs">
+              <span className="material-symbols-outlined text-sm text-primary">security</span>
+              <span>Protected content • Watermarked for security</span>
+            </div>
+          </div>
+
           {/* Video Container */}
           <div
             id="secure-player-container"
@@ -542,15 +517,24 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
             {/* Custom Controls Bar */}
             {hasVideo && (
               <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/95 via-black/70 to-transparent p-3 px-4 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-30 no-select">
-                {/* Seek Bar */}
+                {/* Seek Bar: green for the watched portion, a green dot at the current position, muted gray for the rest */}
                 <div className="w-full relative flex items-center">
                   <input
                     type="range"
                     min={0}
-                    max={duration || rec.duration_secs || 100}
+                    max={totalSecs || 100}
                     value={currentTime}
                     onChange={handleSeek}
-                    className="w-full h-1.5 bg-slate-700/60 rounded-full appearance-none cursor-pointer accent-primary focus:outline-none"
+                    style={{
+                      background: `linear-gradient(to right, var(--primary) 0%, var(--primary) ${playedPct}%, rgba(100,116,139,0.5) ${playedPct}%, rgba(100,116,139,0.5) 100%)`,
+                    }}
+                    className="w-full h-1.5 rounded-full appearance-none cursor-pointer focus:outline-none
+                      [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-transparent
+                      [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:-mt-1
+                      [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:shadow [&::-webkit-slider-thumb]:cursor-pointer
+                      [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-transparent
+                      [&::-moz-range-progress]:h-1.5 [&::-moz-range-progress]:rounded-full [&::-moz-range-progress]:bg-primary
+                      [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-primary [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:shadow [&::-moz-range-thumb]:cursor-pointer"
                   />
                 </div>
 
@@ -604,27 +588,6 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                 </div>
               </div>
             )}
-          </div>
-
-          {/* Lecture Info Card */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-lg flex flex-col gap-xs">
-            {rec.module_name && (
-              <span className="font-label-md text-label-md text-primary uppercase tracking-wider font-semibold">
-                {rec.module_name}
-              </span>
-            )}
-            <h1 className="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">
-              {rec.title}
-            </h1>
-            {rec.description && (
-              <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                {rec.description}
-              </p>
-            )}
-            <div className="flex items-center gap-xs mt-sm text-on-surface-variant/70 text-xs">
-              <span className="material-symbols-outlined text-sm text-primary">security</span>
-              <span>Protected content • Watermarked for security</span>
-            </div>
           </div>
         </div>
 
