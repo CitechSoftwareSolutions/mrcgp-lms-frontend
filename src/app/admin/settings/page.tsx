@@ -31,7 +31,7 @@ import {
   ChevronDown,
   Search,
   Clock,
-  Sparkles,
+  GraduationCap,
   UploadCloud,
   Image as ImageIcon,
 } from "lucide-react";
@@ -680,7 +680,7 @@ export default function AdminSettingsPage() {
     { id: "security" as SettingsTab, label: "Security", icon: Shield, desc: "Password & active sessions" },
     { id: "appearance" as SettingsTab, label: "Appearance", icon: Palette, desc: "Theme & visual palette" },
     { id: "notifications" as SettingsTab, label: "Notifications", icon: Bell, desc: "Alerts & event triggers" },
-    { id: "branding" as SettingsTab, label: "Branding & Logo", icon: Sparkles, desc: "Platform logo & headers" },
+    { id: "branding" as SettingsTab, label: "Branding & Logo", icon: GraduationCap, desc: "Platform logo & headers" },
     { id: "lms" as SettingsTab, label: "Date & Time", icon: Globe, desc: "Timezone & date format" },
     { id: "payment" as SettingsTab, label: "Payment Settings", icon: CreditCard, desc: "Currency & reminders" },
   ];
@@ -1433,7 +1433,7 @@ export default function AdminSettingsPage() {
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400">
-                    <Sparkles className="w-4 h-4" />
+                    <GraduationCap className="w-4 h-4" />
                   </span>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-white">Institutional Branding & Logo</h2>
                 </div>
@@ -1500,12 +1500,12 @@ export default function AdminSettingsPage() {
                         />
                       ) : (
                         <div className="w-12 h-12 rounded-xl bg-emerald-700 flex items-center justify-center text-white shadow-xs">
-                          <Sparkles className="w-6 h-6" />
+                          <GraduationCap className="w-6 h-6" />
                         </div>
                       )}
                     </div>
                     <span className="text-[11px] text-slate-500 font-medium">
-                      {systemSettings.branding.logoUrl ? "Custom Logo" : "Default Sparkles Icon"}
+                      {systemSettings.branding.logoUrl ? "Custom Logo" : "Default Academy Icon"}
                     </span>
                   </div>
 
@@ -1523,12 +1523,12 @@ export default function AdminSettingsPage() {
                         />
                       ) : (
                         <div className="w-12 h-12 rounded-xl bg-emerald-700 flex items-center justify-center text-white shadow-xs">
-                          <Sparkles className="w-6 h-6" />
+                          <GraduationCap className="w-6 h-6" />
                         </div>
                       )}
                     </div>
                     <span className="text-[11px] text-slate-400 font-medium">
-                      {systemSettings.branding.logoUrl ? "Custom Logo" : "Default Sparkles Icon"}
+                      {systemSettings.branding.logoUrl ? "Custom Logo" : "Default Academy Icon"}
                     </span>
                   </div>
                 </div>
@@ -1595,7 +1595,7 @@ export default function AdminSettingsPage() {
                         </div>
                       ) : (
                         <div className="w-8 h-8 rounded-lg bg-emerald-700 flex items-center justify-center text-white shadow-2xs">
-                          <Sparkles className="w-4 h-4" />
+                          <GraduationCap className="w-4 h-4" />
                         </div>
                       )}
                       <div className="flex flex-col">

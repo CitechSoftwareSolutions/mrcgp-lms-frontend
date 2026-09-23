@@ -97,7 +97,7 @@ export default function AdminRecordingsPage() {
   };
 
   return (
-    <div className="space-y-6 font-sans text-slate-800 pb-12">
+    <div className="space-y-6 font-sans text-slate-800 dark:text-slate-200 pb-12">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       <RecordingManagementHeader onCreateClick={goToAdd} summary={recordings.latest?.summary} />
@@ -113,18 +113,18 @@ export default function AdminRecordingsPage() {
       />
 
       {recordings.error && (
-        <div className="bg-rose-50 border border-rose-200/80 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800">
+        <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800 dark:text-rose-300">
           <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
           <div className="flex-1">
             <span className="font-semibold block">Failed to load recordings</span>
-            <span className="text-rose-700">{recordings.error}</span>
+            <span className="text-rose-700 dark:text-rose-400">{recordings.error}</span>
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={recordings.reload}
             leftIcon={<RefreshCwIcon className="w-3.5 h-3.5" />}
-            className="text-rose-800 border-rose-300 hover:bg-rose-100 cursor-pointer"
+            className="text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-950/50 cursor-pointer"
           >
             Retry
           </Button>

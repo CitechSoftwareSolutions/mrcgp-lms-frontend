@@ -45,21 +45,21 @@ export function MaterialTable({
 }: MaterialTableProps) {
   if (isLoading) {
     return (
-      <div className="hidden lg:block bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div className="hidden lg:block bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
         <div className="p-6 space-y-4">
           {[1, 2, 3, 4, 5].map((i) => (
             <div
               key={i}
-              className="animate-pulse flex items-center justify-between gap-4 py-3 border-b border-slate-100 last:border-0"
+              className="animate-pulse flex items-center justify-between gap-4 py-3 border-b border-slate-100 dark:border-slate-800 last:border-0"
             >
               <div className="w-1/3 space-y-2">
-                <div className="h-4 bg-slate-200 rounded w-3/4"></div>
-                <div className="h-3 bg-slate-100 rounded w-1/2"></div>
+                <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-3/4"></div>
+                <div className="h-3 bg-slate-100 dark:bg-slate-800 rounded w-1/2"></div>
               </div>
-              <div className="w-1/6 h-4 bg-slate-100 rounded"></div>
-              <div className="w-1/6 h-4 bg-slate-100 rounded"></div>
-              <div className="w-16 h-6 bg-slate-100 rounded-full"></div>
-              <div className="w-24 h-8 bg-slate-100 rounded-lg"></div>
+              <div className="w-1/6 h-4 bg-slate-100 dark:bg-slate-800 rounded"></div>
+              <div className="w-1/6 h-4 bg-slate-100 dark:bg-slate-800 rounded"></div>
+              <div className="w-16 h-6 bg-slate-100 dark:bg-slate-800 rounded-full"></div>
+              <div className="w-24 h-8 bg-slate-100 dark:bg-slate-800 rounded-lg"></div>
             </div>
           ))}
         </div>
@@ -69,14 +69,14 @@ export function MaterialTable({
 
   if (materials.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-12 text-center">
-        <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-4">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-12 text-center transition-colors">
+        <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 mx-auto flex items-center justify-center mb-4">
           <FileTextIcon className="w-6 h-6" />
         </div>
-        <h3 className="text-base font-bold text-slate-900 mb-1">
+        <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
           {isFiltering ? "No materials match your filters" : "No materials available yet"}
         </h3>
-        <p className="text-xs text-slate-500 max-w-sm mx-auto mb-5">
+        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-5">
           {isFiltering
             ? "Try broadening your search criteria or resetting active filters to view all materials."
             : "Upload short notes, NICE summaries, guideline PDFs, images, or type a point-wise summary for your students."}
@@ -125,14 +125,14 @@ export function MaterialTable({
                   {/* Title & Metadata */}
                   <td className="py-3.5 px-4">
                     <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 shrink-0 mt-0.5 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-950/50 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                      <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 shrink-0 mt-0.5 group-hover:bg-primary/10 dark:group-hover:bg-primary/20 group-hover:text-primary dark:group-hover:text-emerald-300 transition-colors">
                         <TypeIcon className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
                         <button
                           type="button"
                           onClick={() => onViewDetails(mat)}
-                          className="font-semibold text-slate-900 dark:text-white hover:text-emerald-700 dark:hover:text-primary transition-colors line-clamp-1 text-left cursor-pointer"
+                          className="font-semibold text-slate-900 dark:text-white hover:text-primary dark:hover:text-primary transition-colors line-clamp-1 text-left cursor-pointer"
                           title={mat.title}
                         >
                           {mat.title}
@@ -242,7 +242,7 @@ export function MaterialTable({
                         href={downloadUrl}
                         target={isLink ? "_blank" : undefined}
                         rel="noreferrer"
-                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                         title={isLink ? "Open Link" : "Download File"}
                       >
                         {isLink ? (

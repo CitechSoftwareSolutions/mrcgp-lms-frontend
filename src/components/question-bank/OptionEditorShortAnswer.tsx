@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Plus, Trash2, Text, AlertCircle, Sparkles } from 'lucide-react';
+import { Plus, Trash2, Text, AlertCircle, FileText } from 'lucide-react';
 import { RichTextEditor } from '@/components/common/RichTextEditor';
 
 interface OptionEditorShortAnswerProps {
@@ -91,7 +91,7 @@ export const OptionEditorShortAnswer: React.FC<OptionEditorShortAnswerProps> = (
       {setGuidanceHtml && (
         <div className="space-y-2">
           <label className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#006c49]" />
+            <FileText className="w-3.5 h-3.5 text-[#006c49]" />
             Model Answer & Scoring Rubric (Rich Text)
           </label>
           <RichTextEditor

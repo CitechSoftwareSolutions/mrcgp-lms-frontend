@@ -29,7 +29,6 @@ import {
   ChevronDown,
   Loader2,
   Layers,
-  Sparkles,
 } from "lucide-react";
 import { useSystemDateFormat } from "@/lib/date-utils";
 
@@ -158,7 +157,7 @@ export default function QuizzesManagementPage() {
           <div>
             <div className="flex items-center gap-2">
               <div className="p-2 bg-[#006c49] text-white rounded-xl shadow-xs">
-                <Sparkles className="w-5 h-5" />
+                <Layers className="w-5 h-5" />
               </div>
               <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                 Quizzes Management

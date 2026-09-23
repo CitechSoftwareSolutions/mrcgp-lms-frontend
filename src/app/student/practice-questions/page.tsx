@@ -20,7 +20,6 @@ import {
   BookOpen,
   ChevronDown,
   GraduationCap,
-  Sparkles,
   Check,
 } from "lucide-react";
 import { PaymentOverdueBanner } from "@/components/common/PaymentOverdueBanner";
@@ -274,7 +273,7 @@ export default function PracticeQuestionsPage() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-xs">
-                <Sparkles className="w-5 h-5" />
+                <GraduationCap className="w-5 h-5" />
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">
                 Practice Questions

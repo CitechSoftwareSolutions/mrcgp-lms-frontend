@@ -19,7 +19,6 @@ import {
   X,
   FileText,
   Layers,
-  Sparkles,
 } from 'lucide-react';
 import { QuestionPreview } from './QuestionPreview';
 import { ConfirmationModal } from '../ui/ConfirmationModal';

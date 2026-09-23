@@ -11,7 +11,6 @@ import {
   ExternalLink,
   Award,
   RotateCcw,
-  Sparkles,
   ShieldCheck,
 } from 'lucide-react';
 
@@ -120,7 +119,7 @@ export const QuestionPreview: React.FC<QuestionPreviewProps> = ({ formData }) =>
       <div className="p-4 bg-gradient-to-r from-[#006c49] to-emerald-700 rounded-2xl text-white shadow-md flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
-            <Sparkles className="w-6 h-6" />
+            <HelpCircle className="w-6 h-6" />
           </div>
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-emerald-100">

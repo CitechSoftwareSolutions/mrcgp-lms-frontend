@@ -31,19 +31,19 @@ export default function AddRecordingPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto font-sans text-slate-800 pb-20">
+    <div className="space-y-6 max-w-6xl mx-auto font-sans text-slate-800 dark:text-slate-200 pb-20">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       <div className="mb-2">
         <Link
           href="/admin/recordings"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-emerald-700 transition-colors mb-3"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-emerald-400 transition-colors mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Recordings</span>
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Add Recording</h1>
-        <p className="text-xs text-slate-500 mt-0.5">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Add Recording</h1>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
           Add a lecture recording from Vimeo and choose the course, batch and module it belongs to.
         </p>
       </div>

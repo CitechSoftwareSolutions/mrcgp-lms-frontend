@@ -9,7 +9,7 @@ import {
 } from '@/lib/student-recordings-api';
 import { useAuth } from '@/context/AuthContext';
 import SearchBar from '@/components/common/SearchBar';
-import { Video, Play, Lock, AlertCircle, Sparkles, CreditCard, X, ArrowRight } from 'lucide-react';
+import { Video, Play, Lock, AlertCircle, CreditCard, X, ArrowRight } from 'lucide-react';
 import { PaymentOverdueBanner } from '@/components/common/PaymentOverdueBanner';
 import { MedicalDNALoader } from '@/components/common/MedicalDNALoader';
 
