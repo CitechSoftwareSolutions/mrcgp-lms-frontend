@@ -9,7 +9,9 @@ import {
 } from '@/lib/student-recordings-api';
 import { useAuth } from '@/context/AuthContext';
 import SearchBar from '@/components/common/SearchBar';
-import { Video, Play, Lock, AlertCircle, Sparkles } from 'lucide-react';
+import { Video, Play, Lock, AlertCircle, CreditCard, X, ArrowRight } from 'lucide-react';
+import { PaymentOverdueBanner } from '@/components/common/PaymentOverdueBanner';
+import { MedicalDNALoader } from '@/components/common/MedicalDNALoader';
 
 export default function StudentLearnDashboardPage() {
   const router = useRouter();
@@ -24,6 +26,7 @@ export default function StudentLearnDashboardPage() {
   // Filters
   const [activeTab, setActiveTab] = useState<string>('All Modules');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [lockedModalItem, setLockedModalItem] = useState<StudentRecordingItem | null>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -67,7 +70,7 @@ export default function StudentLearnDashboardPage() {
 
   const handleCardClick = (rec: StudentRecordingItem) => {
     if (rec.is_locked) {
-      alert('This recording is locked. Please complete the previous module requirement to unlock.');
+      setLockedModalItem(rec);
       return;
     }
     router.push(`/student/learn/${rec.material_id}`);
@@ -107,28 +110,14 @@ export default function StudentLearnDashboardPage() {
               size="sm"
             />
           </div>
-
-          <div className="flex items-center gap-2">
-            {user?.profileImage ? (
-              <img
-                src={user.profileImage}
-                alt={displayName}
-                className="w-8 h-8 rounded-full border border-outline-variant object-cover"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">
-                {initial}
-              </div>
-            )}
-            <span className="hidden md:inline font-label-md text-label-md text-on-surface font-semibold">
-              {displayName}
-            </span>
-          </div>
         </div>
       </header>
 
       {/* Main Content Area */}
       <main className="flex-1 overflow-y-auto p-md md:p-lg lg:p-xl flex flex-col gap-lg max-w-[1280px] mx-auto w-full">
+        {/* Universal Payment Overdue Banner */}
+        <PaymentOverdueBanner />
+
         <div className="flex flex-col gap-xs">
           <h1 className="font-display-lg text-display-lg text-on-surface m-0 tracking-tight font-bold">
             Lecture Recordings
@@ -163,13 +152,12 @@ export default function StudentLearnDashboardPage() {
 
         {/* Bento Grid / Cards */}
         {loading ? (
-          <div className="py-20 text-center text-secondary font-body-md">
-            <div className="flex flex-col items-center justify-center gap-3">
-              <span className="material-symbols-outlined animate-spin text-[32px] text-primary">
-                progress_activity
-              </span>
-              <span className="text-on-surface-variant">Loading recordings...</span>
-            </div>
+          <div className="py-20 text-center flex items-center justify-center">
+            <MedicalDNALoader
+              size={56}
+              speed={2.2}
+              text="Loading Curriculum Modules & Recordings..."
+            />
           </div>
         ) : error ? (
           <div className="p-lg bg-error-container/10 border border-error/20 rounded-xl flex items-center gap-md text-error">
@@ -199,12 +187,13 @@ export default function StudentLearnDashboardPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-lg">
             {filteredRecordings.map((rec) => {
               if (rec.is_locked) {
+                const isPaymentLocked = rec.lock_reason === 'PAYMENT_OVERDUE';
                 // Locked / Restricted Card
                 return (
                   <div
                     key={rec.material_id}
                     onClick={() => handleCardClick(rec)}
-                    className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col cursor-not-allowed opacity-80 group shadow-sm"
+                    className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col cursor-pointer opacity-85 group shadow-sm hover:border-amber-400/60 transition-all"
                   >
                     <div className="relative w-full aspect-video bg-slate-900 overflow-hidden flex items-center justify-center">
                       {rec.thumbnail_url ? (
@@ -218,12 +207,18 @@ export default function StudentLearnDashboardPage() {
                           <Video className="w-12 h-12 text-slate-500" />
                         </div>
                       )}
-                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[2px]">
-                        <div className="w-10 h-10 bg-surface/90 rounded-full flex items-center justify-center border border-outline-variant mb-xs shadow-sm">
-                          <Lock className="w-4 h-4 text-on-surface-variant" />
+                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/45 backdrop-blur-[2px]">
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center mb-xs shadow-sm ${
+                          isPaymentLocked ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 'bg-surface/90 text-on-surface-variant border border-outline-variant'
+                        }`}>
+                          <Lock className="w-4 h-4" />
                         </div>
-                        <span className="font-label-sm text-label-sm text-on-surface-variant bg-surface/90 px-2.5 py-1 rounded-full border border-outline-variant font-semibold">
-                          Access restricted
+                        <span className={`font-label-sm text-label-sm px-2.5 py-1 rounded-full font-semibold ${
+                          isPaymentLocked
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
+                            : 'bg-surface/90 text-on-surface-variant border border-outline-variant'
+                        }`}>
+                          {isPaymentLocked ? 'Payment Overdue' : 'Access restricted'}
                         </span>
                       </div>
                     </div>
@@ -239,8 +234,10 @@ export default function StudentLearnDashboardPage() {
                         {rec.title}
                       </h3>
                       <div className="mt-auto pt-sm">
-                        <p className="font-body-sm text-body-sm text-on-surface-variant">
-                          Complete prerequisite module requirements to unlock.
+                        <p className={`font-body-sm text-body-sm ${isPaymentLocked ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-on-surface-variant'}`}>
+                          {isPaymentLocked
+                            ? 'Installment payment overdue. Tap to view payment options.'
+                            : 'Complete prerequisite module requirements to unlock.'}
                         </p>
                       </div>
                     </div>
@@ -325,6 +322,71 @@ export default function StudentLearnDashboardPage() {
           </div>
         )}
       </main>
+
+      {/* Locked Recording Modal */}
+      {lockedModalItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+          <div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <button
+              onClick={() => setLockedModalItem(null)}
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div className="flex flex-col items-center text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
+                <Lock className="h-7 w-7" />
+              </div>
+
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                Content Locked
+              </h3>
+
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                {lockedModalItem.lock_reason === 'PAYMENT_OVERDUE' ? (
+                  <>
+                    <strong className="text-slate-800 dark:text-slate-200">
+                      {lockedModalItem.title}
+                    </strong>{" "}
+                    is locked because an installment deadline has passed. All recordings and materials from your previously paid periods remain accessible.
+                  </>
+                ) : (
+                  <>
+                    <strong className="text-slate-800 dark:text-slate-200">
+                      {lockedModalItem.title}
+                    </strong>{" "}
+                    is restricted. Complete previous coursework requirements to unlock.
+                  </>
+                )}
+              </p>
+
+              <div className="mt-6 flex w-full flex-col gap-2.5">
+                {lockedModalItem.lock_reason === 'PAYMENT_OVERDUE' ? (
+                  <Link
+                    href="/student/payments"
+                    onClick={() => setLockedModalItem(null)}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 py-3 text-sm font-semibold text-white shadow transition hover:from-amber-700 hover:to-amber-800"
+                  >
+                    <CreditCard className="h-4 w-4" />
+                    Go to Payments & Settle Balance
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={() => setLockedModalItem(null)}
+                  className="w-full rounded-xl border border-slate-200 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+

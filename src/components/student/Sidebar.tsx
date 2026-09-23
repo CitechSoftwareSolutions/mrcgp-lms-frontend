@@ -1,44 +1,82 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   BookOpen,
   HelpCircle,
-  Award,
   GraduationCap,
   Settings,
   LogOut,
-  Menu,
-  X,
-  Sparkles,
   CreditCard,
   Layers,
   BarChart3,
+  ChevronRight,
+  MessageSquare,
 } from "lucide-react";
-
 import { useAuth } from "@/context/AuthContext";
+import { SignOutConfirmationModal } from "@/components/ui/SignOutConfirmationModal";
+import { fetchPublicBrandingApi } from "@/lib/auth-api";
 
-const STUDENT_NAV_ITEMS = [
-  { href: "/student/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/student/learn", label: "Learn", icon: BookOpen },
-  { href: "/student/practice-questions", label: "Practice Questions", icon: GraduationCap },
-  { href: "/student/mock-exams", label: "Mock Exams", icon: Layers },
-  { href: "/student/quizzes", label: "Quizzes", icon: HelpCircle },
-  { href: "/student/payments", label: "Payments", icon: CreditCard },
-  { href: "/student/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/student/assessments", label: "Assessments", icon: Award },
+interface StudentNavSection {
+  title: string;
+  items: {
+    href: string;
+    label: string;
+    icon: React.ElementType;
+    badge?: string;
+  }[];
+}
+
+const STUDENT_NAV_SECTIONS: StudentNavSection[] = [
+  {
+    title: "Overview",
+    items: [
+      { href: "/student/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    ],
+  },
+  {
+    title: "Academic & Learning",
+    items: [
+      { href: "/student/learn", label: "Lectures & Recordings", icon: BookOpen },
+      { href: "/student/practice-questions", label: "Practice Questions", icon: GraduationCap },
+      { href: "/student/mock-exams", label: "Mock Exams", icon: Layers },
+      { href: "/student/quizzes", label: "Quizzes", icon: HelpCircle },
+      { href: "/student/feedback", label: "Feedback", icon: MessageSquare },
+    ],
+  },
+  {
+    title: "Finance & Analytics",
+    items: [
+      { href: "/student/payments", label: "Payments", icon: CreditCard },
+      { href: "/student/analytics", label: "Learning Analytics", icon: BarChart3 },
+    ],
+  },
+  {
+    title: "Platform & Settings",
+    items: [
+      { href: "/student/settings", label: "Settings", icon: Settings },
+    ],
+  },
 ];
 
-export const StudentSidebar: React.FC = () => {
-  const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, logout } = useAuth();
-  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+interface StudentSidebarProps {
+  mobileMenuOpen?: boolean;
+  onCloseMobileMenu?: () => void;
+}
 
-  React.useEffect(() => {
+export const StudentSidebar: React.FC<StudentSidebarProps> = ({
+  mobileMenuOpen = false,
+  onCloseMobileMenu,
+}) => {
+  const pathname = usePathname();
+  const [showSignOutModal, setShowSignOutModal] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const { logout } = useAuth();
+
+  useEffect(() => {
     const updateLogo = () => {
       try {
         const saved = localStorage.getItem("mrcgp_lms_logo");
@@ -46,133 +84,188 @@ export const StudentSidebar: React.FC = () => {
       } catch (e) {}
     };
     updateLogo();
+
+    fetchPublicBrandingApi().then((branding) => {
+      if (branding?.logoUrl) {
+        setLogoUrl(branding.logoUrl);
+      }
+    });
+
     window.addEventListener("mrcgp_logo_updated", updateLogo);
     return () => window.removeEventListener("mrcgp_logo_updated", updateLogo);
   }, []);
 
-  return (
-    <>
-      {/* Mobile Hamburger Toggle Button */}
-      <div className="lg:hidden fixed top-4 left-4 z-50">
-        <button
-          type="button"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white shadow-md"
-          aria-label="Toggle Navigation Menu"
-        >
-          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
-      </div>
+  // Close mobile drawer on Escape key press
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && mobileMenuOpen && onCloseMobileMenu) {
+        onCloseMobileMenu();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen, onCloseMobileMenu]);
 
-      {/* Backdrop for mobile */}
-      {mobileOpen && (
-        <div
-          className="lg:hidden fixed inset-0 bg-black/40 backdrop-blur-xs z-40"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
+  function isItemActive(itemHref: string): boolean {
+    if (pathname === itemHref) return true;
+    if (itemHref !== "/student/dashboard" && pathname.startsWith(itemHref + "/")) return true;
+    return false;
+  }
 
-      {/* Student Sidebar Navigation */}
-      <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-          mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
+  function renderNavItem(
+    item: { href: string; label: string; icon: React.ElementType; badge?: string },
+    isMobile = false
+  ) {
+    const isActive = isItemActive(item.href);
+    const Icon = item.icon;
+
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={() => {
+          if (isMobile && onCloseMobileMenu) onCloseMobileMenu();
+        }}
+        className={`flex items-center justify-between px-3 py-2.5 rounded-lg font-medium transition-all ${
+          isMobile ? "text-sm" : "text-xs"
+        } ${
+          isActive
+            ? `bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 font-semibold shadow-2xs border-l-3 border-emerald-700 dark:border-emerald-500 ${
+                isMobile ? "" : "rounded-l-none"
+              }`
+            : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200"
         }`}
       >
-        <div className="flex flex-col h-full py-6">
-          {/* Header Branding */}
-          <div className="px-6 mb-6">
-            <Link
-              href="/student/practice-questions"
-              className="flex items-center gap-3"
-              onClick={() => setMobileOpen(false)}
-            >
-              {logoUrl ? (
-                <div className="w-10 h-10 rounded-xl overflow-hidden bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center p-1 shadow-xs shrink-0">
-                  <img src={logoUrl} alt="LMS Logo" className="w-full h-full object-contain" />
-                </div>
-              ) : (
-                <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-md shadow-emerald-600/20 shrink-0">
-                  <Sparkles className="w-5 h-5" />
-                </div>
-              )}
-              <div>
-                <h1 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-snug">
-                  MedLMS Student
-                </h1>
-                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Clinical Portal
-                </p>
+        <div className="flex items-center gap-2.5">
+          <Icon
+            className={`w-4 h-4 ${isMobile ? "w-4.5 h-4.5" : ""} ${
+              isActive ? "text-emerald-700 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"
+            }`}
+          />
+          <span>{item.label}</span>
+        </div>
+        {item.badge && (
+          <span
+            className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+              isActive
+                ? "bg-emerald-200/70 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200"
+                : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+            }`}
+          >
+            {item.badge}
+          </span>
+        )}
+      </Link>
+    );
+  }
+
+  return (
+    <>
+      {/* Desktop Sidebar - Left-docked, sticky, full height below header matching AdminSidebar */}
+      <aside className="hidden lg:flex flex-col w-60 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200/90 dark:border-slate-800 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto transition-colors">
+        {/* Navigation Sections */}
+        <nav className="p-4 space-y-4 flex-1">
+          {STUDENT_NAV_SECTIONS.map((section) => (
+            <div key={section.title} className="space-y-1">
+              <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                {section.title}
               </div>
-            </Link>
-          </div>
-
-          {/* Navigation Links */}
-          <ul className="flex-1 px-3 space-y-1 overflow-y-auto">
-            {STUDENT_NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname.startsWith(item.href);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                      isActive
-                        ? "text-emerald-700 dark:text-emerald-400 font-semibold bg-emerald-50 dark:bg-emerald-950/60 border-r-4 border-emerald-600 dark:border-emerald-500 shadow-2xs"
-                        : "text-slate-600 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800/60"
-                    }`}
-                  >
-                    <Icon className={`w-4 h-4 ${isActive ? "text-emerald-600 dark:text-emerald-400" : ""}`} />
-                    <span>{item.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-
-          {/* Footer Items */}
-          <div className="px-3 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
-            {user && (
-              <div className="px-2 py-1.5 flex items-center justify-between">
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                    {user.fullName || "Candidate Doctor"}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                    {user.student?.studentCode || user.email}
-                  </p>
-                </div>
-                <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-50 dark:bg-emerald-950/60 text-[#006c49] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                  STUDENT
-                </span>
+              <div className="space-y-0.5">
+                {section.items.map((item) => renderNavItem(item, false))}
               </div>
-            )}
+            </div>
+          ))}
+        </nav>
 
-            <ul className="space-y-1">
-              <li>
-                <Link
-                  href="/student/settings"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all"
-                >
-                  <Settings className="w-4 h-4" />
-                  <span>Settings</span>
-                </Link>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => logout()}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-all text-left cursor-pointer"
-                >
-                  <LogOut className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Logout</span>
-                </button>
-              </li>
-            </ul>
-          </div>
+        {/* Sidebar Footer with Sign Out */}
+        <div className="p-3 border-t border-slate-100 dark:border-slate-800 space-y-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowSignOutModal(true)}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors text-left cursor-pointer"
+          >
+            <LogOut className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </aside>
+
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex" role="dialog" aria-modal="true">
+          <div
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+            onClick={onCloseMobileMenu}
+          />
+          <div className="relative w-72 bg-white dark:bg-slate-900 h-full shadow-2xl border-r border-slate-100 dark:border-slate-800 flex flex-col p-4 z-10 overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-3 shrink-0">
+              <div className="flex items-center gap-2.5">
+                {logoUrl ? (
+                  <div className="w-8 h-8 rounded-lg overflow-hidden bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center p-0.5 shrink-0 shadow-2xs">
+                    <img src={logoUrl} alt="LMS Logo" className="w-full h-full object-contain" />
+                  </div>
+                ) : (
+                  <div className="w-8 h-8 rounded-lg bg-emerald-700 flex items-center justify-center text-white shrink-0">
+                    <GraduationCap className="w-4 h-4" />
+                  </div>
+                )}
+                <div className="flex flex-col">
+                  <span className="font-bold text-xs text-slate-900 dark:text-white leading-tight flex items-center gap-1">
+                    MRCGP Fast Track LMS
+                    <span className="text-[9px] px-1 py-0.2 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 font-semibold rounded uppercase">
+                      Student
+                    </span>
+                  </span>
+                  <span className="text-[10px] text-slate-400 dark:text-slate-500">Family Medicine Forum</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onCloseMobileMenu}
+                className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Close navigation"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+
+            <nav className="space-y-4 flex-1 overflow-y-auto">
+              {STUDENT_NAV_SECTIONS.map((section) => (
+                <div key={section.title} className="space-y-1">
+                  <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                    {section.title}
+                  </div>
+                  <div className="space-y-0.5">
+                    {section.items.map((item) => renderNavItem(item, true))}
+                  </div>
+                </div>
+              ))}
+            </nav>
+
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowSignOutModal(true)}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors text-left cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sign Out Confirmation Modal */}
+      <SignOutConfirmationModal
+        isOpen={showSignOutModal}
+        onClose={() => setShowSignOutModal(false)}
+        onConfirm={async () => {
+          await logout();
+        }}
+        title="Sign Out Confirmation"
+        message="Are you sure you want to sign out of the Student Portal?"
+      />
     </>
   );
 };

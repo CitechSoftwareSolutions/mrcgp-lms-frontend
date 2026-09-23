@@ -12,6 +12,11 @@ import { DeleteCourseModal } from "@/components/courses/DeleteCourseModal";
 import { ToastContainer, ToastMessage } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
 import { AlertCircleIcon, RefreshCwIcon } from "@/components/ui/Icons";
+import { BulkActionBar } from "@/components/ui/BulkActionBar";
+import { BulkResultModal } from "@/components/ui/BulkResultModal";
+import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
+import { useBulkSelection } from "@/hooks/useBulkSelection";
+import { runBulk, BulkItemOutcome } from "@/utils/bulkRun";
 import {
   getCourses,
   createCourse,
@@ -22,9 +27,16 @@ import { ApiError } from "@/services/api";
 import {
   Course,
   CourseFilters,
+  CourseStatus,
   CreateCourseInput,
   UpdateCourseInput,
 } from "@/types/course.types";
+
+const COURSE_STATUS_OPTIONS = [
+  { value: "ACTIVE", label: "Active" },
+  { value: "DRAFT", label: "Draft" },
+  { value: "INACTIVE", label: "Inactive" },
+];
 
 export default function AdminCoursesPage() {
   const [courses, setCourses] = useState<Course[]>([]);
@@ -44,6 +56,13 @@ export default function AdminCoursesPage() {
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [detailDrawerCourse, setDetailDrawerCourse] = useState<Course | null>(null);
   const [deleteModalCourse, setDeleteModalCourse] = useState<Course | null>(null);
+
+  // Bulk selection + bulk action states
+  const selection = useBulkSelection(courses.map((c) => c.courseId));
+  const [isBulkBusy, setIsBulkBusy] = useState(false);
+  const [bulkDeleteConfirmOpen, setBulkDeleteConfirmOpen] = useState(false);
+  const [bulkOutcomes, setBulkOutcomes] = useState<BulkItemOutcome[] | null>(null);
+  const [bulkResultVerb, setBulkResultVerb] = useState("deleted");
 
   // Toast Alerts
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -183,6 +202,73 @@ export default function AdminCoursesPage() {
     await Promise.all([loadCourses(), loadAllCourses()]);
   };
 
+  // Resolves the selected ids back to the rows currently on screen, so a bulk
+  // action can only ever target courses the admin can actually see.
+  const selectedCourses = courses.filter((c) => selection.selectedIds.includes(c.courseId));
+
+  const executeBulkDelete = async () => {
+    setBulkDeleteConfirmOpen(false);
+    setIsBulkBusy(true);
+    try {
+      const outcomes = await runBulk(
+        selectedCourses.map((c) => ({ id: c.courseId, label: c.courseName })),
+        (id) => deleteCourse(id)
+      );
+
+      // The API reports only counts ("1 batch(es)"). The batches are already
+      // on the loaded course, so name them to make the blocker actionable.
+      const enriched = outcomes.map((outcome) => {
+        if (outcome.ok) return outcome;
+        const course = selectedCourses.find((c) => c.courseId === outcome.id);
+        const batches = course?.batches || [];
+        if (batches.length === 0) return outcome;
+        return {
+          ...outcome,
+          blockersLabel: `Assigned batches (${batches.length})`,
+          blockers: batches.map((b) => ({
+            label: b.batchName,
+            meta: b.status,
+          })),
+        };
+      });
+
+      setBulkResultVerb("deleted");
+      setBulkOutcomes(enriched);
+      selection.clear();
+      await Promise.all([loadCourses(), loadAllCourses()]);
+    } finally {
+      setIsBulkBusy(false);
+    }
+  };
+
+  const handleBulkStatusChange = async (status: string) => {
+    if (selectedCourses.length === 0) return;
+    setIsBulkBusy(true);
+    try {
+      // Only `status` is sent. updateCourse is a partial PATCH, so omitting
+      // description leaves the stored overview metadata untouched.
+      const outcomes = await runBulk(
+        selectedCourses.map((c) => ({ id: c.courseId, label: c.courseName })),
+        (id) => updateCourse(id, { status: status as CourseStatus })
+      );
+      const failed = outcomes.filter((o) => !o.ok);
+      if (failed.length === 0) {
+        addToast(
+          "success",
+          `${outcomes.length} course${outcomes.length === 1 ? "" : "s"} set to ${status}.`,
+          "Status Updated"
+        );
+      } else {
+        setBulkResultVerb("updated");
+        setBulkOutcomes(outcomes);
+      }
+      selection.clear();
+      await Promise.all([loadCourses(), loadAllCourses()]);
+    } finally {
+      setIsBulkBusy(false);
+    }
+  };
+
   const isFiltering = Boolean(
     (filters.search && filters.search.trim().length > 0) ||
       filters.status ||
@@ -214,6 +300,17 @@ export default function AdminCoursesPage() {
           filters={filters}
           onFilterChange={setFilters}
           onResetFilters={() => setFilters({ sortBy: "createdAt", sortOrder: "desc" })}
+        />
+
+        {/* Bulk Action Bar — only visible while rows are selected */}
+        <BulkActionBar
+          selectedCount={selection.selectedCount}
+          noun="course"
+          onClearSelection={selection.clear}
+          onDeleteClick={() => setBulkDeleteConfirmOpen(true)}
+          statusOptions={COURSE_STATUS_OPTIONS}
+          onStatusChange={handleBulkStatusChange}
+          isBusy={isBulkBusy}
         />
 
         {/* API Error Notification */}
@@ -249,6 +346,12 @@ export default function AdminCoursesPage() {
               onDeleteClick={(c) => setDeleteModalCourse(c)}
               onCreateClick={() => setIsCreateModalOpen(true)}
               isFiltering={isFiltering}
+              selectable
+              isSelected={selection.isSelected}
+              onToggleSelect={selection.toggleOne}
+              onToggleSelectAll={selection.toggleAll}
+              isAllSelected={selection.isAllSelected}
+              isSomeSelected={selection.isSomeSelected}
             />
           </div>
         )}
@@ -260,6 +363,9 @@ export default function AdminCoursesPage() {
             onViewDetails={(c) => setDetailDrawerCourse(c)}
             onEditClick={(c) => setEditingCourse(c)}
             onDeleteClick={(c) => setDeleteModalCourse(c)}
+            selectable
+            isSelected={selection.isSelected}
+            onToggleSelect={selection.toggleOne}
           />
         )}
       </div>
@@ -298,6 +404,27 @@ export default function AdminCoursesPage() {
         onClose={() => setDeleteModalCourse(null)}
         course={deleteModalCourse}
         onDelete={handleDeleteCourse}
+      />
+
+      {/* Bulk Delete Confirmation */}
+      <ConfirmationModal
+        isOpen={bulkDeleteConfirmOpen}
+        onClose={() => setBulkDeleteConfirmOpen(false)}
+        onConfirm={executeBulkDelete}
+        title={`Delete ${selection.selectedCount} course${selection.selectedCount === 1 ? "" : "s"}?`}
+        message="This permanently removes the selected courses. Any course that still has batches, modules, question bank items, payment plans or lecturer assignments will be skipped and reported."
+        confirmText={`Yes, Delete (${selection.selectedCount})`}
+        variant="danger"
+        isLoading={isBulkBusy}
+      />
+
+      {/* Per-item Bulk Outcome Summary */}
+      <BulkResultModal
+        isOpen={bulkOutcomes !== null}
+        onClose={() => setBulkOutcomes(null)}
+        title="Bulk Action Results"
+        verb={bulkResultVerb}
+        outcomes={bulkOutcomes || []}
       />
 
       {/* Toast Feedback */}

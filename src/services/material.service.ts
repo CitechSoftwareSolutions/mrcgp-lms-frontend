@@ -3,10 +3,50 @@ import {
   MaterialFilters,
   PaginatedMaterialsResult,
   CreateMaterialInput,
+  CreateMaterialBulkInput,
   UpdateMaterialInput,
   ApiResponse,
 } from "../types/material.types";
-import { apiRequest } from "./api";
+import { apiRequest, API_ORIGIN } from "./api";
+
+/**
+ * Create multiple materials in bulk.
+ * Calls POST /api/materials/bulk
+ */
+export async function createMaterialsBulk(
+  input: CreateMaterialBulkInput
+): Promise<Material[]> {
+  const formData = new FormData();
+
+  const itemsPayload = input.items.map((item, index) => {
+    if (item.file) {
+      formData.append(`file_${index}`, item.file);
+    }
+    return {
+      moduleId: input.moduleId,
+      batchId: input.batchId,
+      category: input.category,
+      materialType: input.materialType,
+      title: item.title,
+      description: input.description,
+      fileUrl: item.fileUrl,
+      textContent: item.textContent,
+      allowDownload: input.allowDownload,
+      visibility: input.visibility,
+      deadlineAt: input.deadlineAt,
+      status: input.status,
+    };
+  });
+
+  formData.append("items", JSON.stringify(itemsPayload));
+
+  const response = await apiRequest<ApiResponse<Material[]>>("/api/materials/bulk", {
+    method: "POST",
+    body: formData,
+  });
+
+  return response.data || [];
+}
 
 /**
  * Fetch paginated list of materials with optional backend filters
@@ -22,9 +62,13 @@ export async function getMaterials(
   if (filters.search) params.append("search", filters.search);
   if (filters.moduleId) params.append("moduleId", filters.moduleId.toString());
   if (filters.batchId) params.append("batchId", filters.batchId.toString());
+  if (filters.category) params.append("category", filters.category);
   if (filters.materialType) params.append("materialType", filters.materialType);
   if (filters.visibility) params.append("visibility", filters.visibility);
   if (filters.status) params.append("status", filters.status);
+  if (filters.allowDownload !== undefined) {
+    params.append("allowDownload", String(filters.allowDownload));
+  }
   if (filters.uploadedBy) params.append("uploadedBy", filters.uploadedBy.toString());
   if (filters.uploadedFrom) params.append("uploadedFrom", filters.uploadedFrom);
   if (filters.uploadedTo) params.append("uploadedTo", filters.uploadedTo);
@@ -61,8 +105,10 @@ export async function getMaterialById(materialId: number): Promise<Material> {
 }
 
 /**
- * Create a new material
- * Supports File upload (PDF / DOCUMENT) or URL (LINK)
+ * Create a new material.
+ *
+ * Carries an uploaded file (PDF / DOCUMENT / IMAGE), an external URL (LINK) or
+ * typed summary text (TEXT, which the backend renders into a PDF).
  * Calls POST /api/materials
  */
 export async function createMaterial(
@@ -72,20 +118,30 @@ export async function createMaterial(
 
   formData.append("moduleId", input.moduleId.toString());
   formData.append("batchId", input.batchId.toString());
+  formData.append("category", input.category);
   formData.append("materialType", input.materialType);
   formData.append("title", input.title);
 
+  if (input.description) {
+    formData.append("description", input.description);
+  }
   if (input.file) {
     formData.append("file", input.file);
   }
   if (input.fileUrl) {
     formData.append("fileUrl", input.fileUrl);
   }
+  if (input.textContent) {
+    formData.append("textContent", input.textContent);
+  }
+  if (input.allowDownload !== undefined) {
+    formData.append("allowDownload", String(input.allowDownload));
+  }
   if (input.pageCount !== undefined && input.pageCount !== null) {
     formData.append("pageCount", input.pageCount.toString());
   }
-  if (input.version) {
-    formData.append("version", input.version);
+  if (input.version !== undefined && input.version !== null) {
+    formData.append("version", input.version.toString());
   }
   if (input.visibility) {
     formData.append("visibility", input.visibility);
@@ -107,7 +163,7 @@ export async function createMaterial(
 
 /**
  * Update an existing material
- * Calls PUT /api/materials/:materialId
+ * Calls PATCH /api/materials/:materialId
  */
 export async function updateMaterial(
   materialId: number,
@@ -116,15 +172,23 @@ export async function updateMaterial(
   const formData = new FormData();
 
   if (input.title) formData.append("title", input.title);
+  if (input.description !== undefined) formData.append("description", input.description);
   if (input.moduleId) formData.append("moduleId", input.moduleId.toString());
   if (input.batchId) formData.append("batchId", input.batchId.toString());
+  if (input.category) formData.append("category", input.category);
   if (input.materialType) formData.append("materialType", input.materialType);
   if (input.file) formData.append("file", input.file);
   if (input.fileUrl) formData.append("fileUrl", input.fileUrl);
+  if (input.textContent !== undefined) formData.append("textContent", input.textContent);
+  if (input.allowDownload !== undefined) {
+    formData.append("allowDownload", String(input.allowDownload));
+  }
   if (input.pageCount !== undefined && input.pageCount !== null) {
     formData.append("pageCount", input.pageCount.toString());
   }
-  if (input.version) formData.append("version", input.version);
+  if (input.version !== undefined && input.version !== null) {
+    formData.append("version", input.version.toString());
+  }
   if (input.visibility) formData.append("visibility", input.visibility);
   if (input.deadlineAt) formData.append("deadlineAt", input.deadlineAt);
   if (input.status) formData.append("status", input.status);
@@ -132,7 +196,7 @@ export async function updateMaterial(
   const response = await apiRequest<ApiResponse<Material>>(
     `/api/materials/${materialId}`,
     {
-      method: "PUT",
+      method: "PATCH",
       body: formData,
     }
   );
@@ -151,11 +215,11 @@ export async function deleteMaterial(materialId: number): Promise<void> {
 }
 
 /**
- * Build the backend download redirect URL for a material
+ * Build the backend download redirect URL for a material.
+ *
+ * The endpoint answers with a 302 to a short-lived presigned R2 URL, so this
+ * link must not be cached or shared.
  */
 export function getMaterialDownloadUrl(materialId: number): string {
-  const rawBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
-  const cleanBase = rawBase.replace(/\/$/, "");
-  const base = cleanBase.endsWith("/api") ? cleanBase : `${cleanBase}/api`;
-  return `${base}/materials/${materialId}/download`;
+  return `${API_ORIGIN}/api/materials/${materialId}/download`;
 }

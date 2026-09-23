@@ -1,5 +1,5 @@
 import { API_BASE } from './api';
-import { authStorage } from './auth-api';
+import { authFetch } from './auth-api';
 
 export type StudentRecordingItem = {
   material_id: number;
@@ -17,6 +17,8 @@ export type StudentRecordingItem = {
   watched_secs: number;
   is_completed: boolean;
   is_locked: boolean;
+  lock_reason?: string;
+  uploaded_at?: string;
 };
 
 export type StudentRecordingsResponse = {
@@ -65,12 +67,7 @@ export type SinglePlayerResponse = {
 };
 
 async function safeJsonFetch(url: string, options?: RequestInit) {
-  const headers = new Headers(options?.headers || {});
-  const token = authStorage.getAccessToken();
-  if (token && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
-  const res = await fetch(url, { ...options, headers });
+  const res = await authFetch(url, options);
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
     const text = await res.text();

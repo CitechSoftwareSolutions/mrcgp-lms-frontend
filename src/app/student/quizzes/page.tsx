@@ -14,12 +14,14 @@ import {
   Clock,
   ListOrdered,
   Loader2,
-  Sparkles,
+  Play,
+  HelpCircle,
   ArrowRight,
   Info,
   Lock,
 } from "lucide-react";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function StudentQuizzesPage() {
   const router = useRouter();
@@ -88,14 +90,14 @@ export default function StudentQuizzesPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-xs">
-              <Sparkles className="w-5 h-5" />
+              <HelpCircle className="w-5 h-5" />
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               Quizzes
             </h1>
           </div>
           <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
-            Manage your upcoming clinical assessments and review your past exam performance.
+            Manage your upcoming quizzes and review your past exam performance.
           </p>
         </div>
       </div>
@@ -142,9 +144,12 @@ export default function StudentQuizzesPage() {
       {/* Quiz List Container */}
       <div className="flex flex-col gap-4">
         {loading ? (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-400">
-            <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-600" />
-            <span>Loading quizzes...</span>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-14 text-center flex items-center justify-center shadow-2xs">
+            <MedicalDNALoader
+              size={56}
+              speed={2.2}
+              text="Loading Diagnostic Quizzes..."
+            />
           </div>
         ) : filteredQuizzes.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-400 text-xs">
@@ -236,7 +241,7 @@ export default function StudentQuizzesPage() {
                       {startingQuizId === quiz.quiz_id ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
-                        <Sparkles className="w-4 h-4" />
+                        <Play className="w-4 h-4 fill-current" />
                       )}
                       {quiz.attempt?.status === "IN_PROGRESS" ? "Resume Quiz" : "Start Quiz"}
                     </button>

@@ -15,6 +15,7 @@ import { AlertCircleIcon, RefreshCwIcon } from "@/components/ui/Icons";
 import {
   getMaterials,
   createMaterial,
+  createMaterialsBulk,
   updateMaterial,
   deleteMaterial,
 } from "@/services/material.service";
@@ -24,6 +25,7 @@ import {
   MaterialFilters,
   MaterialPagination,
   CreateMaterialInput,
+  CreateMaterialBulkInput,
 } from "@/types/material.types";
 
 export default function AdminMaterialsPage() {
@@ -77,10 +79,12 @@ export default function AdminMaterialsPage() {
       const items = result.data;
       setCounts({
         total: result.pagination.total,
-        pdf: items.filter((m) => m.materialType === "PDF").length,
-        document: items.filter((m) => m.materialType === "DOCUMENT").length,
-        link: items.filter((m) => m.materialType === "LINK").length,
+        shortNote: items.filter((m) => m.category === "SHORT_NOTE").length,
+        niceSummary: items.filter((m) => m.category === "NICE_SUMMARY").length,
+        lectureMaterial: items.filter((m) => m.category === "LECTURE_MATERIAL").length,
+        guideline: items.filter((m) => m.category === "GUIDELINE").length,
         active: items.filter((m) => m.status === "ACTIVE").length,
+        noDownload: items.filter((m) => !m.allowDownload).length,
       });
     } catch {
       // Retain previous counts on transient failure
@@ -146,6 +150,17 @@ export default function AdminMaterialsPage() {
     loadCounts();
   };
 
+  const handleCreateMaterialsBulk = async (input: CreateMaterialBulkInput) => {
+    const createdList = await createMaterialsBulk(input);
+    addToast(
+      "success",
+      `${createdList.length} material(s) uploaded successfully in bulk.`,
+      "Materials Created"
+    );
+    loadMaterials();
+    loadCounts();
+  };
+
   const handleDeleteMaterial = async (materialId: number) => {
     const title = deleteModalMaterial?.title || "Material";
     await deleteMaterial(materialId);
@@ -175,15 +190,42 @@ export default function AdminMaterialsPage() {
     }
   };
 
+  const handleToggleDownload = async (material: Material) => {
+    const nextAllowDownload = !material.allowDownload;
+    try {
+      await updateMaterial(material.materialId, { allowDownload: nextAllowDownload });
+      addToast(
+        "success",
+        `Students can ${nextAllowDownload ? "now download" : "no longer download"} "${material.title}".`,
+        "Download Access Updated"
+      );
+      loadMaterials();
+      loadCounts();
+      if (detailMaterial && detailMaterial.materialId === material.materialId) {
+        setDetailMaterial((prev) =>
+          prev ? { ...prev, allowDownload: nextAllowDownload } : null
+        );
+      }
+    } catch (err: unknown) {
+      addToast(
+        "error",
+        err instanceof Error ? err.message : "Failed to update download access.",
+        "Update Error"
+      );
+    }
+  };
+
   const isFiltering = Boolean(
     (filters.search && filters.search.trim().length > 0) ||
+      filters.category ||
       filters.materialType ||
       filters.status ||
-      filters.visibility
+      filters.visibility ||
+      filters.allowDownload !== undefined
   );
 
   return (
-    <div className="space-y-5 p-6 max-w-7xl mx-auto">
+    <div className="space-y-5 p-6 max-w-7xl mx-auto font-sans text-slate-800 dark:text-slate-200">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       {/* Header */}
@@ -206,18 +248,18 @@ export default function AdminMaterialsPage() {
 
       {/* Error state */}
       {fetchError && (
-        <div className="bg-rose-50 border border-rose-200/80 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800">
+        <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800 dark:text-rose-300">
           <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
           <div className="flex-1">
             <span className="font-semibold block">Failed to load materials</span>
-            <span className="text-rose-700">{fetchError}</span>
+            <span className="text-rose-700 dark:text-rose-400">{fetchError}</span>
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={() => loadMaterials()}
             leftIcon={<RefreshCwIcon className="w-3.5 h-3.5" />}
-            className="text-rose-800 border-rose-300 hover:bg-rose-100"
+            className="text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-950/50 cursor-pointer"
           >
             Retry
           </Button>
@@ -231,6 +273,7 @@ export default function AdminMaterialsPage() {
         onViewDetails={(mat) => setDetailMaterial(mat)}
         onDeleteClick={(mat) => setDeleteModalMaterial(mat)}
         onToggleVisibility={handleToggleVisibility}
+        onToggleDownload={handleToggleDownload}
         onCreateClick={() => setIsCreateModalOpen(true)}
         isFiltering={isFiltering}
       />
@@ -241,6 +284,7 @@ export default function AdminMaterialsPage() {
         onViewDetails={(mat) => setDetailMaterial(mat)}
         onDeleteClick={(mat) => setDeleteModalMaterial(mat)}
         onToggleVisibility={handleToggleVisibility}
+        onToggleDownload={handleToggleDownload}
       />
 
       {/* Pagination Bar */}
@@ -258,6 +302,7 @@ export default function AdminMaterialsPage() {
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         onSubmit={handleCreateMaterial}
+        onBulkSubmit={handleCreateMaterialsBulk}
       />
 
       <MaterialDetailDrawer
@@ -266,6 +311,7 @@ export default function AdminMaterialsPage() {
         material={detailMaterial}
         onDeleteClick={(mat) => setDeleteModalMaterial(mat)}
         onToggleVisibility={handleToggleVisibility}
+        onToggleDownload={handleToggleDownload}
       />
 
       <DeleteMaterialModal

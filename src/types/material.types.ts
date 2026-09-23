@@ -1,16 +1,22 @@
 /**
  * Material Management Types (LMS-MAT-07)
- * Strictly limited to PDF, DOCUMENT, LINK (VIDEO strictly excluded)
+ *
+ * A material has two independent axes:
+ *   category     what it is academically (chosen first in the upload flow)
+ *   materialType how it reaches the student
+ *
+ * VIDEO is absent on purpose: recordings are owned by the Recordings module.
  */
 
-export type MaterialType =
+export type MaterialCategory =
   | "SHORT_NOTE"
   | "NICE_SUMMARY"
-  | "LECTURE_MATERIALS"
-  | "RECORDINGS"
-  | "PDF"
-  | "DOCUMENT"
-  | "LINK";
+  | "LECTURE_MATERIAL"
+  | "GUIDELINE"
+  | "OTHER";
+
+export type MaterialType = "PDF" | "DOCUMENT" | "IMAGE" | "LINK" | "TEXT";
+
 export type MaterialStatus = "ACTIVE" | "INACTIVE";
 export type MaterialVisibility = "VISIBLE" | "HIDDEN";
 
@@ -19,9 +25,75 @@ export type MaterialSortField =
   | "title"
   | "deadlineAt"
   | "version"
-  | "materialType";
+  | "materialType"
+  | "category";
 
 export type MaterialSortOrder = "asc" | "desc";
+
+/** Display order of the category picker. Mirrors the backend enum. */
+export const MATERIAL_CATEGORIES: MaterialCategory[] = [
+  "SHORT_NOTE",
+  "NICE_SUMMARY",
+  "LECTURE_MATERIAL",
+  "GUIDELINE",
+  "OTHER",
+];
+
+export const MATERIAL_CATEGORY_LABELS: Record<MaterialCategory, string> = {
+  SHORT_NOTE: "Short Note",
+  NICE_SUMMARY: "NICE Summary",
+  LECTURE_MATERIAL: "Lecture Material",
+  GUIDELINE: "Guideline",
+  OTHER: "Other",
+};
+
+export const MATERIAL_CATEGORY_DESCRIPTIONS: Record<MaterialCategory, string> = {
+  SHORT_NOTE: "Condensed revision notes",
+  NICE_SUMMARY: "NICE guideline summaries",
+  LECTURE_MATERIAL: "Slides and handouts",
+  GUIDELINE: "Full clinical guidelines",
+  OTHER: "Anything else",
+};
+
+export const MATERIAL_TYPE_LABELS: Record<MaterialType, string> = {
+  PDF: "PDF File",
+  DOCUMENT: "Office Document",
+  IMAGE: "Image",
+  LINK: "External Link",
+  TEXT: "Point-wise Summary",
+};
+
+export const MATERIAL_TYPE_DESCRIPTIONS: Record<MaterialType, string> = {
+  PDF: "Upload a .pdf",
+  DOCUMENT: "Word, Excel, PowerPoint, text",
+  IMAGE: "PNG, JPG, WEBP, GIF",
+  LINK: "Point students to a web page",
+  TEXT: "Type the points — we build the PDF",
+};
+
+/**
+ * Delivery formats offered per category. Kept in step with
+ * CATEGORY_ALLOWED_TYPES in the backend material service.
+ */
+export const CATEGORY_ALLOWED_TYPES: Record<MaterialCategory, MaterialType[]> = {
+  SHORT_NOTE: ["PDF", "DOCUMENT", "IMAGE", "LINK", "TEXT"],
+  NICE_SUMMARY: ["PDF", "DOCUMENT", "IMAGE", "LINK", "TEXT"],
+  LECTURE_MATERIAL: ["PDF", "DOCUMENT", "IMAGE", "LINK", "TEXT"],
+  GUIDELINE: ["PDF", "DOCUMENT", "IMAGE", "LINK", "TEXT"],
+  OTHER: ["PDF", "DOCUMENT", "IMAGE", "LINK", "TEXT"],
+};
+
+/** File picker `accept` attribute per file-backed type. */
+export const MATERIAL_TYPE_ACCEPT: Partial<Record<MaterialType, string>> = {
+  PDF: ".pdf",
+  DOCUMENT: ".doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.zip",
+  IMAGE: ".png,.jpg,.jpeg,.webp,.gif,.bmp,.tiff",
+};
+
+/** Types whose content is an uploaded binary file. */
+export function isFileBackedType(type: MaterialType): boolean {
+  return type === "PDF" || type === "DOCUMENT" || type === "IMAGE";
+}
 
 export interface MaterialModule {
   moduleId: number;
@@ -45,12 +117,19 @@ export interface Material {
   materialId: number;
   moduleId: number;
   batchId: number;
+  category: MaterialCategory;
   materialType: MaterialType;
   title: string;
+  description?: string | null;
   fileUrl: string;
+  fileName?: string | null;
+  fileSizeBytes?: number | null;
+  mimeType?: string | null;
+  textContent?: string | null;
+  allowDownload: boolean;
   durationSecs?: number | null;
   pageCount?: number | null;
-  version?: string | null;
+  version?: number | null;
   visibility: MaterialVisibility;
   uploadedBy: number;
   uploadedAt: string;
@@ -74,9 +153,11 @@ export interface MaterialFilters {
   search?: string;
   moduleId?: number;
   batchId?: number;
+  category?: MaterialCategory;
   materialType?: MaterialType;
   visibility?: MaterialVisibility;
   status?: MaterialStatus;
+  allowDownload?: boolean;
   uploadedBy?: number;
   uploadedFrom?: string;
   uploadedTo?: string;
@@ -101,12 +182,18 @@ export interface ApiResponse<T> {
 export interface CreateMaterialInput {
   moduleId: number;
   batchId: number;
+  category: MaterialCategory;
   materialType: MaterialType;
   title: string;
+  description?: string;
   file?: File;
-  fileUrl?: string; // For LINK type
+  /** LINK only */
+  fileUrl?: string;
+  /** TEXT only — rendered to a downloadable PDF by the backend */
+  textContent?: string;
+  allowDownload?: boolean;
   pageCount?: number;
-  version?: string;
+  version?: number;
   visibility?: MaterialVisibility;
   deadlineAt?: string;
   status?: MaterialStatus;
@@ -114,14 +201,39 @@ export interface CreateMaterialInput {
 
 export interface UpdateMaterialInput {
   title?: string;
+  description?: string;
   moduleId?: number;
   batchId?: number;
+  category?: MaterialCategory;
   materialType?: MaterialType;
   file?: File;
   fileUrl?: string;
+  textContent?: string;
+  allowDownload?: boolean;
   pageCount?: number;
-  version?: string;
+  version?: number;
   visibility?: MaterialVisibility;
   deadlineAt?: string;
   status?: MaterialStatus;
+}
+
+export interface BulkMaterialQueueItem {
+  id: string;
+  file?: File;
+  title: string;
+  fileUrl?: string;
+  textContent?: string;
+}
+
+export interface CreateMaterialBulkInput {
+  moduleId: number;
+  batchId: number;
+  category: MaterialCategory;
+  materialType: MaterialType;
+  description?: string;
+  allowDownload?: boolean;
+  visibility?: MaterialVisibility;
+  deadlineAt?: string;
+  status?: MaterialStatus;
+  items: BulkMaterialQueueItem[];
 }

@@ -16,6 +16,7 @@ import {
 import { useSystemDateFormat } from "@/lib/date-utils";
 import { UISelect } from "@/components/common/UISelect";
 import { UIDatePicker } from "@/components/common/UIDatePicker";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   UserCheck,
   Search,
@@ -383,7 +384,7 @@ export default function AdminStudentsListPage() {
       </div>
 
       {/* Search & 2-Way Filter Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 shadow-2xs space-y-3 transition-colors">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* 1. Search */}
           <div className="relative">
@@ -391,7 +392,7 @@ export default function AdminStudentsListPage() {
             <input
               type="text"
               placeholder="Search by name, STU code, email, phone..."
-              className="w-full bg-white border border-slate-200/90 rounded-xl text-xs py-2.5 pl-9 pr-8 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-2xs transition-colors"
+              className="w-full bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 rounded-xl text-xs py-2.5 pl-9 pr-8 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-2xs transition-colors"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
             />
@@ -402,7 +403,7 @@ export default function AdminStudentsListPage() {
                   setSearch("");
                   setPagination((p) => ({ ...p, page: 1 }));
                 }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-md cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-md cursor-pointer"
                 title="Clear Search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -465,20 +466,20 @@ export default function AdminStudentsListPage() {
 
         {/* Active Filter Chips & Reset */}
         {hasActiveFilters && (
-          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <span className="font-semibold flex items-center gap-1 text-slate-600">
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-semibold flex items-center gap-1 text-slate-600 dark:text-slate-300">
                 <Filter className="w-3.5 h-3.5" /> Active Filters:
               </span>
               {search && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-medium border border-slate-200 dark:border-slate-700">
                   Search: &quot;{search}&quot;
                   <button
                     onClick={() => {
                       setSearchInput("");
                       setSearch("");
                     }}
-                    className="hover:text-rose-600"
+                    className="hover:text-rose-600 dark:hover:text-rose-400"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -487,7 +488,7 @@ export default function AdminStudentsListPage() {
               {courseFilter && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-medium border border-primary/20">
                   Course: {courses.find((c) => String(c.courseId) === String(courseFilter))?.courseName || courseFilter}
-                  <button onClick={() => handleCourseFilterChange("")} className="hover:text-rose-600">
+                  <button onClick={() => handleCourseFilterChange("")} className="hover:text-rose-600 dark:hover:text-rose-400">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
@@ -495,15 +496,15 @@ export default function AdminStudentsListPage() {
               {batchFilter && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-medium border border-primary/20">
                   Batch: {availableBatches.find((b) => String(b.batchId) === String(batchFilter))?.batchName || batchFilter}
-                  <button onClick={() => setBatchFilter("")} className="hover:text-rose-600">
+                  <button onClick={() => setBatchFilter("")} className="hover:text-rose-600 dark:hover:text-rose-400">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
               )}
               {statusFilter && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-medium border border-slate-200 dark:border-slate-700">
                   Status: {statusFilter}
-                  <button onClick={() => setStatusFilter("")} className="hover:text-rose-600">
+                  <button onClick={() => setStatusFilter("")} className="hover:text-rose-600 dark:hover:text-rose-400">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
@@ -512,7 +513,7 @@ export default function AdminStudentsListPage() {
 
             <button
               onClick={handleClearFilters}
-              className="text-xs text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
+              className="text-xs text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 font-semibold cursor-pointer"
             >
               Clear All Filters
             </button>
@@ -522,12 +523,12 @@ export default function AdminStudentsListPage() {
 
       {/* Bulk Action Bar when 1 or more items selected */}
       {selectedStudentIds.length > 0 && (
-        <div className="bg-white/90 backdrop-blur-md rounded-2xl px-4 py-3 shadow-2xs border border-slate-200/90 flex flex-wrap items-center justify-between gap-3 text-slate-800 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md rounded-2xl px-4 py-3 shadow-2xs border border-slate-200/90 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-slate-800 dark:text-slate-100 animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="flex items-center gap-3">
             <span className="w-6 h-6 rounded-lg bg-primary/10 text-primary font-black text-xs flex items-center justify-center border border-primary/20">
               {selectedStudentIds.length}
             </span>
-            <span className="text-xs font-bold text-slate-900">
+            <span className="text-xs font-bold text-slate-900 dark:text-white">
               {selectedStudentIds.length === 1
                 ? "1 student selected"
                 : `${selectedStudentIds.length} students selected`}
@@ -535,22 +536,22 @@ export default function AdminStudentsListPage() {
             <button
               type="button"
               onClick={handleClearSelection}
-              className="text-xs text-slate-500 hover:text-slate-900 font-semibold px-2 py-0.5 rounded-md hover:bg-slate-100 transition-colors cursor-pointer"
+              className="text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-semibold px-2 py-0.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               Deselect All
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Quick Status Changers - Clean Borderless Segmented Control */}
+            {/* Quick Status Changers */}
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold text-slate-500">Set Status:</span>
-              <div className="inline-flex p-1 bg-slate-100/90 rounded-xl gap-0.5">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Set Status:</span>
+              <div className="inline-flex p-1 bg-slate-100/90 dark:bg-slate-800 rounded-xl gap-0.5 border border-slate-200/60 dark:border-slate-700">
                 <button
                   type="button"
                   disabled={actionLoading}
                   onClick={() => handleBulkStatusChange("ACTIVE")}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-primary hover:bg-white hover:shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-primary hover:bg-white dark:hover:bg-slate-700 hover:shadow-2xs transition-all cursor-pointer disabled:opacity-50"
                 >
                   Active
                 </button>
@@ -558,7 +559,7 @@ export default function AdminStudentsListPage() {
                   type="button"
                   disabled={actionLoading}
                   onClick={() => handleBulkStatusChange("INACTIVE")}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 hover:bg-white hover:shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700 hover:shadow-2xs transition-all cursor-pointer disabled:opacity-50"
                 >
                   Inactive
                 </button>
@@ -566,7 +567,7 @@ export default function AdminStudentsListPage() {
                   type="button"
                   disabled={actionLoading}
                   onClick={() => handleBulkStatusChange("PENDING")}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-amber-700 hover:bg-white hover:shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-400 hover:bg-white dark:hover:bg-slate-700 hover:shadow-2xs transition-all cursor-pointer disabled:opacity-50"
                 >
                   Pending
                 </button>
@@ -588,25 +589,28 @@ export default function AdminStudentsListPage() {
       )}
 
       {/* Students Data Table Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden transition-colors">
         {loading ? (
-          <div className="p-16 text-center space-y-3">
-            <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-xs font-semibold text-slate-500">Loading student records...</p>
+          <div className="p-16 text-center space-y-3 flex items-center justify-center">
+            <MedicalDNALoader
+              size={56}
+              speed={2.2}
+              text="Loading Student Directory..."
+            />
           </div>
         ) : loadError ? (
           <div className="p-12 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-100">
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto border border-rose-100 dark:border-rose-900">
               <AlertCircle className="w-6 h-6" />
             </div>
-            <h3 className="text-sm font-bold text-slate-900">Failed to load student directory</h3>
-            <p className="text-xs text-rose-600 max-w-sm mx-auto font-medium">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Failed to load student directory</h3>
+            <p className="text-xs text-rose-600 dark:text-rose-400 max-w-sm mx-auto font-medium">
               {loadError}
             </p>
             <div className="pt-2 flex items-center justify-center gap-2.5">
               <button
                 onClick={() => loadStudents()}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all cursor-pointer"
+                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl transition-all cursor-pointer border border-slate-200 dark:border-slate-700"
               >
                 Retry Loading
               </button>
@@ -614,13 +618,13 @@ export default function AdminStudentsListPage() {
           </div>
         ) : students.length === 0 ? (
           <div className="p-16 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
               <UserCheck className="w-6 h-6" />
             </div>
-            <h3 className="text-sm font-bold text-slate-800">
+            <h3 className="text-sm font-bold text-slate-800 dark:text-white">
               {hasActiveFilters ? "No matching students found" : "No student records found"}
             </h3>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
               {hasActiveFilters
                 ? "Try adjusting your search query, selected course, or status filter."
                 : "No students are currently registered in the system."}
@@ -629,7 +633,7 @@ export default function AdminStudentsListPage() {
               <div className="pt-2">
                 <button
                   onClick={handleClearFilters}
-                  className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all cursor-pointer"
+                  className="px-3.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl transition-all cursor-pointer border border-slate-200 dark:border-slate-700"
                 >
                   Clear Filters
                 </button>
@@ -637,11 +641,11 @@ export default function AdminStudentsListPage() {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+          <div className="overflow-x-auto w-full">
+            <table className="w-full min-w-[880px] text-left text-xs border-collapse">
+              <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
                 <tr>
-                  <th className="p-4 w-12 text-center">
+                  <th className="py-3 px-3 w-10 text-center">
                     <input
                       type="checkbox"
                       checked={isAllSelected}
@@ -649,20 +653,20 @@ export default function AdminStudentsListPage() {
                         if (el) el.indeterminate = isSomeSelected;
                       }}
                       onChange={handleToggleSelectAll}
-                      className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer accent-primary"
+                      className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary cursor-pointer accent-primary"
                       aria-label="Select all students on page"
                     />
                   </th>
-                  <th className="p-4">Student ID</th>
-                  <th className="p-4">Student Profile</th>
-                  <th className="p-4">Contact Info</th>
-                  <th className="p-4">Course & Cohort Batch</th>
-                  <th className="p-4">Status</th>
-                  <th className="p-4 text-right">Actions</th>
+                  <th className="py-3 px-3 w-28 whitespace-nowrap">Student ID</th>
+                  <th className="py-3 px-3 min-w-[180px]">Student Profile</th>
+                  <th className="py-3 px-3 min-w-[180px]">Contact Info</th>
+                  <th className="py-3 px-3 min-w-[180px]">Course & Cohort Batch</th>
+                  <th className="py-3 px-3 w-24 whitespace-nowrap">Status</th>
+                  <th className="py-3 px-4 w-28 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                 {students.map((student) => {
                   const firstEnrollment = student.enrollments?.[0];
                   const batch = firstEnrollment?.batch;
@@ -680,91 +684,83 @@ export default function AdminStudentsListPage() {
                     <tr
                       key={student.studentId}
                       className={`transition-colors ${
-                        isSelected ? "bg-primary/5" : "hover:bg-slate-50/70"
+                        isSelected ? "bg-primary/10 dark:bg-primary/20" : "hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
                       }`}
                     >
                       {/* Checkbox */}
-                      <td className="p-4 text-center" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3 px-3 text-center" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => handleToggleSelectStudent(student.studentId)}
-                          className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer accent-primary"
+                          className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary cursor-pointer accent-primary"
                           aria-label={`Select student ${student.user?.fullName}`}
                         />
                       </td>
 
                       {/* Student ID */}
-                      <td className="p-4 font-mono font-bold text-primary">
+                      <td className="py-3 px-3 font-mono font-bold text-primary whitespace-nowrap">
                         {student.studentCode || `STU-${student.studentId}`}
                       </td>
 
                       {/* Student Profile */}
-                      <td className="p-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full overflow-hidden bg-primary text-on-primary flex items-center justify-center font-bold text-[11px] shrink-0">
-                            {student.user?.profileImage ? (
-                              <img
-                                src={student.user.profileImage}
-                                alt={student.user.fullName}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <span>{initials}</span>
-                            )}
-                          </div>
-                          <div>
-                            <span className="font-bold text-slate-900 block">
-                              {student.user?.fullName || "Student"}
+                      <td className="py-3 px-3">
+                        <div className="min-w-0">
+                          <span className="font-bold text-slate-900 dark:text-white block truncate max-w-[200px]">
+                            {student.user?.fullName || "Student"}
+                          </span>
+                          {student.address && (
+                            <span
+                              className="text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-1 mt-0.5 truncate max-w-[200px]"
+                              title={student.address}
+                            >
+                              <MapPin className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" />
+                              <span className="truncate">{student.address}</span>
                             </span>
-                            {student.address && (
-                              <span className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5 truncate max-w-[180px]">
-                                <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                                {student.address}
-                              </span>
-                            )}
-                          </div>
+                          )}
                         </div>
                       </td>
 
                       {/* Contact Info */}
-                      <td className="p-4">
-                        <div className="flex items-center gap-1.5 text-slate-700">
-                          <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate max-w-[200px]">{student.user?.email}</span>
-                        </div>
-                        {student.user?.phone && (
-                          <div className="flex items-center gap-1.5 text-slate-400 text-[11px] mt-0.5">
-                            <Phone className="w-3 h-3 text-slate-400 shrink-0" />
-                            <span>{student.user?.phone}</span>
+                      <td className="py-3 px-3">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+                            <Mail className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
+                            <span className="truncate max-w-[180px]" title={student.user?.email || ""}>{student.user?.email}</span>
                           </div>
-                        )}
+                          {student.user?.phone && (
+                            <div className="flex items-center gap-1.5 text-slate-400 dark:text-slate-500 text-[11px]">
+                              <Phone className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" />
+                              <span className="truncate max-w-[180px]">{student.user?.phone}</span>
+                            </div>
+                          )}
+                        </div>
                       </td>
 
                       {/* Course & Batch */}
-                      <td className="p-4">
+                      <td className="py-3 px-3">
                         {batch ? (
-                          <div className="space-y-0.5">
+                          <div className="min-w-0 space-y-0.5">
                             {batch.course && (
-                              <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                              <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                                 <BookOpen className="w-3.5 h-3.5 text-primary shrink-0" />
-                                <span>{batch.course.courseName}</span>
+                                <span className="truncate max-w-[200px]" title={batch.course.courseName}>{batch.course.courseName}</span>
                               </div>
                             )}
-                            <div className="text-[11px] text-slate-500 flex items-center gap-1">
-                              <Layers className="w-3 h-3 text-slate-400 shrink-0" />
-                              <span>{batch.batchName}</span>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                              <Layers className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" />
+                              <span className="truncate max-w-[200px]" title={batch.batchName}>{batch.batchName}</span>
                             </div>
                           </div>
                         ) : (
-                          <span className="text-slate-400 italic">No active enrollment</span>
+                          <span className="text-slate-400 dark:text-slate-500 italic">No active enrollment</span>
                         )}
                       </td>
 
                       {/* Status */}
-                      <td className="p-4">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${getStatusBadge(
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${getStatusBadge(
                             student.user?.status || "ACTIVE"
                           )}`}
                         >
@@ -774,8 +770,8 @@ export default function AdminStudentsListPage() {
                       </td>
 
                       {/* Actions */}
-                      <td className="p-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                           {/* View */}
                           <Link
                             href={`/admin/students/${student.studentId}`}
@@ -788,7 +784,7 @@ export default function AdminStudentsListPage() {
                           {/* Edit */}
                           <Link
                             href={`/admin/students/${student.studentId}/edit`}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer inline-flex items-center justify-center"
+                            className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center justify-center"
                             title="Edit Student Details"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -796,11 +792,12 @@ export default function AdminStudentsListPage() {
 
                           {/* Delete */}
                           <button
+                            type="button"
                             onClick={() => {
                               setSelectedStudent(student);
                               setDeleteModalOpen(true);
                             }}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer inline-flex items-center justify-center"
+                            className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer inline-flex items-center justify-center"
                             title="Delete Student"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -816,18 +813,18 @@ export default function AdminStudentsListPage() {
         )}
 
         {/* Pagination Footer */}
-        <div className="p-4 border-t border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 transition-colors">
           <div>
-            Showing page <span className="font-bold text-slate-900">{pagination.page}</span> of{" "}
-            <span className="font-bold text-slate-900">{pagination.totalPages || 1}</span> (Total{" "}
-            <span className="font-bold text-slate-900">{pagination.total}</span> students)
+            Showing page <span className="font-bold text-slate-900 dark:text-white">{pagination.page}</span> of{" "}
+            <span className="font-bold text-slate-900 dark:text-white">{pagination.totalPages || 1}</span> (Total{" "}
+            <span className="font-bold text-slate-900 dark:text-white">{pagination.total}</span> students)
           </div>
 
           <div className="flex items-center gap-2">
             <button
               disabled={!pagination.hasPrevPage}
               onClick={() => setPagination((p) => ({ ...p, page: p.page - 1 }))}
-              className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-semibold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer transition-colors"
+              className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Previous</span>
@@ -836,7 +833,7 @@ export default function AdminStudentsListPage() {
             <button
               disabled={!pagination.hasNextPage}
               onClick={() => setPagination((p) => ({ ...p, page: p.page + 1 }))}
-              className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-semibold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer transition-colors"
+              className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer transition-colors"
             >
               <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5" />

@@ -13,12 +13,13 @@ import {
   CheckCircle2,
   XCircle,
   ArrowRight,
-  Sparkles,
+  RotateCcw,
   BarChart2,
   RefreshCw,
   Lock,
   Loader2,
 } from "lucide-react";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function MockExamResultsPage({ params }: { params: Promise<{ attemptId: string }> }) {
   const resolvedParams = use(params);
@@ -61,11 +62,12 @@ export default function MockExamResultsPage({ params }: { params: Promise<{ atte
 
   if (loading && !results) {
     return (
-      <main className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center font-sans">
-        <div className="text-center space-y-3">
-          <Loader2 className="w-8 h-8 animate-spin text-emerald-600 mx-auto" />
-          <p className="text-xs font-semibold text-slate-500">Calculating your examination performance...</p>
-        </div>
+      <main className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center font-sans p-6">
+        <MedicalDNALoader
+          size={64}
+          speed={2.2}
+          text="Calculating Examination Performance..."
+        />
       </main>
     );
   }
@@ -136,13 +138,13 @@ export default function MockExamResultsPage({ params }: { params: Promise<{ atte
                     🎉 You've Unlocked the Final Exam!
                   </h4>
                   <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5 leading-relaxed">
-                    Congratulations! Your score exceeded the required cutoff. You are now officially eligible to sit for the official Final Assessment.
+                    Congratulations! Your score exceeded the required cutoff. You are now officially eligible to sit for the official Final Exam.
                   </p>
                   <Link
                     href="/student/quizzes"
                     className="inline-flex items-center gap-1.5 mt-3 px-4 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-xs hover:bg-emerald-700 transition-all"
                   >
-                    Go to Final Assessments <ArrowRight className="w-3.5 h-3.5" />
+                    Go to Final Exams <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </div>
@@ -184,7 +186,7 @@ export default function MockExamResultsPage({ params }: { params: Promise<{ atte
             href="/student/mock-exams"
             className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all cursor-pointer"
           >
-            <Sparkles className="w-4 h-4" /> Take Another Mock Exam
+            <RotateCcw className="w-4 h-4" /> Take Another Mock Exam
           </Link>
           <Link
             href="/student/analytics"

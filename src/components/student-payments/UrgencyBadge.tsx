@@ -25,38 +25,38 @@ export interface UrgencyStyle {
 
 export const URGENCY_STYLES: Record<InstallmentUrgency, UrgencyStyle> = {
   paid: {
-    row: "bg-green-50/70 border-green-200",
-    bar: "bg-green-500",
-    badge: "bg-green-100 text-green-800 border-green-200",
-    text: "text-green-700",
+    row: "bg-green-50/70 dark:bg-emerald-950/40 border-green-200 dark:border-emerald-800",
+    bar: "bg-green-500 dark:bg-emerald-400",
+    badge: "bg-green-100 dark:bg-emerald-950/60 text-green-800 dark:text-emerald-300 border-green-200 dark:border-emerald-800",
+    text: "text-green-700 dark:text-emerald-400",
     icon: CheckCircle2,
   },
   overdue: {
-    row: "bg-red-50 border-red-200",
-    bar: "bg-red-600",
-    badge: "bg-red-100 text-red-800 border-red-200",
-    text: "text-red-700",
+    row: "bg-red-50 dark:bg-rose-950/40 border-red-200 dark:border-rose-900",
+    bar: "bg-red-600 dark:bg-rose-500",
+    badge: "bg-red-100 dark:bg-rose-950/60 text-red-800 dark:text-rose-300 border-red-200 dark:border-rose-900",
+    text: "text-red-700 dark:text-rose-400",
     icon: AlertCircle,
   },
   urgent: {
-    row: "bg-red-50 border-red-200",
-    bar: "bg-red-500",
-    badge: "bg-red-100 text-red-800 border-red-200",
-    text: "text-red-700",
+    row: "bg-red-50 dark:bg-rose-950/40 border-red-200 dark:border-rose-900",
+    bar: "bg-red-500 dark:bg-rose-500",
+    badge: "bg-red-100 dark:bg-rose-950/60 text-red-800 dark:text-rose-300 border-red-200 dark:border-rose-900",
+    text: "text-red-700 dark:text-rose-400",
     icon: AlertCircle,
   },
   soon: {
-    row: "bg-yellow-50 border-yellow-300",
-    bar: "bg-yellow-400",
-    badge: "bg-yellow-100 text-yellow-900 border-yellow-300",
-    text: "text-yellow-800",
+    row: "bg-yellow-50 dark:bg-amber-950/40 border-yellow-300 dark:border-amber-800",
+    bar: "bg-yellow-400 dark:bg-amber-400",
+    badge: "bg-yellow-100 dark:bg-amber-950/60 text-yellow-900 dark:text-amber-300 border-yellow-300 dark:border-amber-800",
+    text: "text-yellow-800 dark:text-amber-400",
     icon: Clock3,
   },
   normal: {
-    row: "bg-white border-slate-200",
-    bar: "bg-slate-300",
-    badge: "bg-slate-100 text-slate-700 border-slate-200",
-    text: "text-slate-600",
+    row: "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700",
+    bar: "bg-slate-300 dark:bg-slate-600",
+    badge: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700",
+    text: "text-slate-600 dark:text-slate-400",
     icon: Calendar,
   },
 };
@@ -83,7 +83,7 @@ const LEGEND: { urgency: InstallmentUrgency; label: string }[] = [
 
 export function UrgencyLegend() {
   return (
-    <ul aria-label="Installment colour key" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600">
+    <ul aria-label="Installment colour key" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600 dark:text-slate-400">
       {LEGEND.map(({ urgency, label }) => (
         <li key={urgency} className="flex items-center gap-2">
           <span aria-hidden="true" className={`w-3 h-3 rounded-sm ${URGENCY_STYLES[urgency].bar}`} />

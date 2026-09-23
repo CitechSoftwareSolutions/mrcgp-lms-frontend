@@ -79,11 +79,11 @@ export function SlipsTable({ slips, isLoading, status, isFiltering, symbol, onOp
   }
 
   return (
-    <div className="hidden lg:block bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div className="hidden lg:block bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden transition-colors">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-slate-200/90 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+            <tr className="border-b border-slate-200/90 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/60 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               <th className="py-3 px-4">Uploaded</th>
               <th className="py-3 px-4">Student</th>
               <th className="py-3 px-4">Course &amp; batch</th>
@@ -95,24 +95,24 @@ export function SlipsTable({ slips, isLoading, status, isFiltering, symbol, onOp
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs text-slate-700 dark:text-slate-300">
             {slips.map((slip) => (
               <tr
                 key={slip.slipId}
                 onClick={() => onOpen(slip)}
-                className="hover:bg-slate-50/70 transition-colors cursor-pointer"
+                className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
               >
-                <td className="py-3.5 px-4 whitespace-nowrap text-slate-600">{formatDateTime(slip.uploadedAt)}</td>
+                <td className="py-3.5 px-4 whitespace-nowrap text-slate-600 dark:text-slate-400">{formatDateTime(slip.uploadedAt)}</td>
                 <td className="py-3.5 px-4">
-                  <div className="font-semibold text-slate-900">{slip.student.fullName || "—"}</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">{slip.student.studentCode || "—"}</div>
+                  <div className="font-semibold text-slate-900 dark:text-white">{slip.student.fullName || "—"}</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{slip.student.studentCode || "—"}</div>
                 </td>
                 <td className="py-3.5 px-4">
-                  <div className="font-medium text-slate-800">{slip.course.courseName || "—"}</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">{slip.batch.batchName || "—"}</div>
+                  <div className="font-medium text-slate-800 dark:text-slate-200">{slip.course.courseName || "—"}</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{slip.batch.batchName || "—"}</div>
                 </td>
-                <td className="py-3.5 px-4 whitespace-nowrap">{slipTargetLabel(slip)}</td>
-                <td className="py-3.5 px-4 text-right whitespace-nowrap font-bold text-slate-900 tabular-nums">
+                <td className="py-3.5 px-4 whitespace-nowrap text-slate-700 dark:text-slate-300">{slipTargetLabel(slip)}</td>
+                <td className="py-3.5 px-4 text-right whitespace-nowrap font-bold text-slate-900 dark:text-white tabular-nums">
                   {formatMoney(slip.amount, symbol)}
                 </td>
                 <td className="py-3.5 px-4">
@@ -149,9 +149,9 @@ export function SlipCardsMobile({ slips, isLoading, status, isFiltering, symbol,
     return (
       <div className="lg:hidden space-y-3">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="bg-white rounded-xl border border-slate-200/90 p-4 animate-pulse space-y-3">
-            <div className="h-4 bg-slate-200 rounded w-1/2" />
-            <div className="h-3 bg-slate-100 rounded w-3/4" />
+          <div key={i} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-4 animate-pulse space-y-3">
+            <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-1/2" />
+            <div className="h-3 bg-slate-100 dark:bg-slate-800 rounded w-3/4" />
           </div>
         ))}
       </div>
@@ -172,24 +172,21 @@ export function SlipCardsMobile({ slips, isLoading, status, isFiltering, symbol,
           key={slip.slipId}
           type="button"
           onClick={() => onOpen(slip)}
-          className="w-full text-left bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 space-y-2.5 cursor-pointer hover:bg-slate-50/70 transition-colors"
+          className="w-full text-left bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 space-y-2.5 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-slate-900 truncate">{slip.student.fullName || "—"}</div>
-              <div className="text-[11px] text-slate-500">{slip.student.studentCode || "—"}</div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">{slip.student.fullName || "—"}</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">{slip.student.studentCode || "—"}</div>
             </div>
             <SlipStatusBadge status={slip.status} size="sm" />
           </div>
-          <div className="text-xs text-slate-600">
-            {slip.course.courseName || "—"}
-            {slip.batch.batchName ? ` · ${slip.batch.batchName}` : ""}
+          <div className="text-xs text-slate-600 dark:text-slate-400 line-clamp-1">
+            {slip.course.courseName} • {slip.batch.batchName}
           </div>
-          <div className="flex items-end justify-between gap-3 pt-2 border-t border-slate-100">
-            <div className="text-[11px] text-slate-500">
-              {slipTargetLabel(slip)} · {formatDateTime(slip.uploadedAt)}
-            </div>
-            <div className="text-sm font-bold text-slate-900 tabular-nums">{formatMoney(slip.amount, symbol)}</div>
+          <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100 dark:border-slate-800">
+            <span className="text-slate-500 dark:text-slate-400">{formatDateTime(slip.uploadedAt)}</span>
+            <span className="font-bold text-slate-900 dark:text-white tabular-nums">{formatMoney(slip.amount, symbol)}</span>
           </div>
         </button>
       ))}

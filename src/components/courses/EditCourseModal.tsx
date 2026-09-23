@@ -48,6 +48,12 @@ function EditCourseModalForm({
   const [description, setDescription] = useState(initialMeta.synopsis || "");
   const [instructorName, setInstructorName] = useState(initialMeta.instructor || "Dr. Malkanthi Galhena");
   const [level, setLevel] = useState(initialMeta.level || "Exam Prep");
+  const [deliveryModesText, setDeliveryModesText] = useState(
+    (initialMeta.deliveryModes || []).join("\n")
+  );
+  const [whoCanApplyText, setWhoCanApplyText] = useState(
+    (initialMeta.whoCanApply || []).join("\n")
+  );
   const [curriculumTopicsText, setCurriculumTopicsText] = useState(singleModule?.curriculumText || "");
   const [durationWeeks, setDurationWeeks] = useState<number | "">(course.durationWeeks || "");
   const [status, setStatus] = useState<CourseStatus>(course.status || "DRAFT");
@@ -161,11 +167,23 @@ function EditCourseModalForm({
 
       const fallbackPrice = modeGroup ? Number(groupPrice) : Number(individualPrice);
 
+      const toLines = (text: string): string[] =>
+        text
+          .split("\n")
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0);
+
+      const deliveryModeLines = toLines(deliveryModesText);
+      const whoCanApplyLines = toLines(whoCanApplyText);
+
+      // The overview metadata lives in a comment tag appended to the description.
+      // It must always be re-serialized on save, otherwise the instructor, level,
+      // delivery modes and eligibility list are silently dropped from the course.
       const metaTag = serializeCourseOverviewMetadata({
         instructor: instructorName.trim() || "Dr. Malkanthi Galhena",
         level: level || "Exam Prep",
-        deliveryModes: initialMeta.deliveryModes,
-        whoCanApply: initialMeta.whoCanApply,
+        deliveryModes: deliveryModeLines.length > 0 ? deliveryModeLines : initialMeta.deliveryModes,
+        whoCanApply: whoCanApplyLines.length > 0 ? whoCanApplyLines : initialMeta.whoCanApply,
       });
 
       const finalDescription = description.trim().length > 0
@@ -298,6 +316,41 @@ function EditCourseModalForm({
           <option value="Advanced Clinical Mastery">Advanced Clinical Mastery</option>
           <option value="Foundation Clinical Training">Foundation Clinical Training</option>
         </Select>
+      </div>
+
+      {/* Mode of Delivery & Who Can Apply (Course Overview content) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+          <label className="text-xs font-semibold text-slate-800">
+            Mode of Delivery
+          </label>
+          <textarea
+            rows={4}
+            className="w-full text-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            placeholder={"Online access\nSelf-paced learning"}
+            value={deliveryModesText}
+            onChange={(e) => setDeliveryModesText(e.target.value)}
+          />
+          <span className="text-[11px] text-slate-500">
+            One delivery point per line. Shown as bullets in the Course Overview.
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+          <label className="text-xs font-semibold text-slate-800">
+            Who Can Apply
+          </label>
+          <textarea
+            rows={4}
+            className="w-full text-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            placeholder={"Postgraduate medical students\nDoctors preparing for postgraduate exams"}
+            value={whoCanApplyText}
+            onChange={(e) => setWhoCanApplyText(e.target.value)}
+          />
+          <span className="text-[11px] text-slate-500">
+            One eligibility criterion per line. Shown as bullets in the Course Overview.
+          </span>
+        </div>
       </div>
 
       {/* Curriculum Topics for Single Unified Course */}

@@ -15,12 +15,12 @@ import {
   AlertTriangle,
   CheckCircle2,
   HelpCircle,
-  Sparkles,
   Loader2,
   Calendar,
   Layers,
 } from "lucide-react";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function StudentAnalyticsPage() {
   const { formatDate } = useSystemDateFormat();
@@ -116,29 +116,36 @@ export default function StudentAnalyticsPage() {
           </p>
         </div>
 
-        {/* Course Selector */}
-        {courses.length > 1 && (
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500">Course:</span>
-            <select
-              value={selectedCourseId}
-              onChange={(e) => setSelectedCourseId(Number(e.target.value))}
-              className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-            >
-              {courses.map((c) => (
-                <option key={c.course_id} value={c.course_id}>
-                  {c.course_name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        {/* Actions & Profile in Top Right */}
+        <div className="flex items-center gap-3">
+          {courses.length > 1 && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Course:</span>
+              <select
+                id="analytics-course-selector"
+                aria-label="Filter analytics by course"
+                value={selectedCourseId}
+                onChange={(e) => setSelectedCourseId(Number(e.target.value))}
+                className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+              >
+                {courses.map((c) => (
+                  <option key={c.course_id} value={c.course_id}>
+                    {c.course_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
       </div>
 
       {loading ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-16 text-center text-slate-400 space-y-2">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto text-emerald-600" />
-          <p className="text-xs font-semibold">Aggregating competency analytics across curriculum...</p>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-16 text-center flex items-center justify-center shadow-2xs">
+          <MedicalDNALoader
+            size={56}
+            speed={2.2}
+            text="Aggregating Competency Analytics..."
+          />
         </div>
       ) : (
         <div className="space-y-10">
@@ -241,7 +248,7 @@ export default function StudentAnalyticsPage() {
 
             {trendAttempts.length === 0 ? (
               <div className="text-center py-10 text-slate-400 text-xs">
-                <Sparkles className="w-6 h-6 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
+                <Award className="w-6 h-6 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
                 No final mock attempts completed yet. Launch a Final Mock Exam to track your readiness.
               </div>
             ) : (

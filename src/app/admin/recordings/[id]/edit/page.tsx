@@ -46,41 +46,41 @@ export default function EditRecordingPage({ params }: EditRecordingPageProps) {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto font-sans text-slate-800 pb-20">
+    <div className="space-y-6 max-w-6xl mx-auto font-sans text-slate-800 dark:text-slate-200 pb-20">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       <div className="mb-2">
         <Link
           href="/admin/recordings"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-emerald-700 transition-colors mb-3"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-emerald-400 transition-colors mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Recordings</span>
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Edit Recording</h1>
-        <p className="text-xs text-slate-500 mt-0.5">Update the details, video or access settings of this recording.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Edit Recording</h1>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Update the details, video or access settings of this recording.</p>
       </div>
 
       {recording.loading && (
-        <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-12 flex items-center justify-center gap-2 text-xs text-slate-500">
-          <RefreshCwIcon className="w-4 h-4 animate-spin" />
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-12 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <RefreshCwIcon className="w-4 h-4 animate-spin text-primary" />
           <span>Loading recording details...</span>
         </div>
       )}
 
       {recording.error && (
-        <div className="bg-rose-50 border border-rose-200/80 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800">
+        <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800 dark:text-rose-300">
           <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
           <div className="flex-1">
             <span className="font-semibold block">Could not load this recording</span>
-            <span className="text-rose-700">{recording.error}</span>
+            <span className="text-rose-700 dark:text-rose-400">{recording.error}</span>
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={recording.reload}
             leftIcon={<RefreshCwIcon className="w-3.5 h-3.5" />}
-            className="text-rose-800 border-rose-300 hover:bg-rose-100 cursor-pointer"
+            className="text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-950/50 cursor-pointer"
           >
             Retry
           </Button>
