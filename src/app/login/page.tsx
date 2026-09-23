@@ -179,14 +179,32 @@ function LoginForm() {
           </>
         )}
 
-        {/* Session Expired Notice */}
-        {searchParams.get("reason") === "session_expired" && !errorMessage && (
+        {/* Session Expired / Concurrent Notices */}
+        {!errorMessage && searchParams.get("reason") === "session_expired" && (
           <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2">
             <svg className="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="10" />
               <polyline points="12 6 12 14 16 14" />
             </svg>
-            <span>Your session has expired due to 15 minutes of inactivity. Please sign in again.</span>
+            <span>Your session expired after 15 minutes away from the site. Please sign in again.</span>
+          </div>
+        )}
+
+        {!errorMessage && searchParams.get("reason") === "concurrent_tab" && (
+          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2">
+            <svg className="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span>You have been signed out because this account was opened in another browser tab.</span>
+          </div>
+        )}
+
+        {!errorMessage && searchParams.get("reason") === "concurrent_browser" && (
+          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2">
+            <svg className="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span>You have been signed out because this account was signed into from another browser or device.</span>
           </div>
         )}
 

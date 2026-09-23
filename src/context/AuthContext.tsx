@@ -1,8 +1,20 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { authStorage, loginUser, logoutUser, firstTimePasswordResetApi, UserSession, LoginPayload } from "@/lib/auth-api";
+import {
+  authStorage,
+  loginUser,
+  logoutUser,
+  firstTimePasswordResetApi,
+  checkSessionApi,
+  mediaActivity,
+  UserSession,
+  LoginPayload,
+  getActiveRole,
+  SESSION_INACTIVITY_TIMEOUT_MS,
+} from "@/lib/auth-api";
+import { useSessionSync } from "@/hooks/useSessionSync";
 
 interface AuthContextType {
   user: UserSession | null;
@@ -24,22 +36,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<UserSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Hydrate auth session on mount & check session expiration
+  // Keep a ref of the current role for reliable background timers and checks
+  const roleRef = useRef<"ADMIN" | "STUDENT" | null>(null);
+  roleRef.current = (user?.role as "ADMIN" | "STUDENT") || null;
+
+  // Safe handler for automatic session termination
+  const handleAutoLogout = useCallback(
+    (reason: "session_expired" | "concurrent_tab" | "concurrent_browser") => {
+      const activeRole = roleRef.current || getActiveRole();
+      authStorage.clearAuth(activeRole);
+      setUser(null);
+      if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
+        router.push(`/login?reason=${reason}`);
+      }
+    },
+    [router]
+  );
+
+  // Single Tab enforcement per role via role-scoped BroadcastChannel
+  useSessionSync({
+    user,
+    role: (user?.role as any) || null,
+    onDuplicateSession: (reason) => {
+      handleAutoLogout(reason);
+    },
+  });
+
+  // Hydrate auth session on mount
   useEffect(() => {
     try {
-      if (authStorage.isSessionExpired()) {
-        authStorage.clearAuth();
-        setUser(null);
-      } else {
-        const storedUser = authStorage.getUser();
-        const token = authStorage.getAccessToken();
+      const detectedRole = getActiveRole();
+      const storedUser = authStorage.getUser(detectedRole);
+      const token = authStorage.getAccessToken(detectedRole);
 
-        if (storedUser && token) {
-          setUser(storedUser);
-          authStorage.setLastActive();
-        } else {
-          setUser(null);
-        }
+      if (storedUser && token) {
+        setUser(storedUser);
+        authStorage.setLastActive(detectedRole);
+      } else {
+        setUser(null);
       }
     } catch {
       setUser(null);
@@ -48,39 +82,97 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  // Global Inactivity Session Tracker & Auto-Logout Interval
+  // Global Media & Visibility Listeners for 15-Minute Away Timeout
   useEffect(() => {
     if (!user) return;
 
-    let lastRecorded = Date.now();
-    const handleActivity = () => {
-      const now = Date.now();
-      // Throttle updating localStorage to once every 15 seconds
-      if (now - lastRecorded > 15 * 1000) {
-        lastRecorded = now;
-        authStorage.setLastActive();
-      }
-    };
+    // Attach listeners to HTML5 video/audio elements and custom events
+    const handleMediaPlay = () => mediaActivity.setPlaying(true);
+    const handleMediaPause = () => mediaActivity.setPlaying(false);
+    const handleMediaTime = () => mediaActivity.recordActivity();
 
-    const events = ["mousedown", "keydown", "touchstart", "scroll", "mousemove"];
-    events.forEach((evt) => window.addEventListener(evt, handleActivity, { passive: true }));
+    window.addEventListener("play", handleMediaPlay, true);
+    window.addEventListener("pause", handleMediaPause, true);
+    window.addEventListener("timeupdate", handleMediaTime, true);
+    window.addEventListener("ended", handleMediaPause, true);
+    window.addEventListener("mrcgp:media-playing", handleMediaPlay);
+    window.addEventListener("mrcgp:media-paused", handleMediaPause);
 
-    // Periodic check every 10 seconds for session timeout
-    const interval = setInterval(() => {
-      if (authStorage.isSessionExpired()) {
-        authStorage.clearAuth();
-        setUser(null);
-        if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
-          router.push("/login?reason=session_expired");
+    // Track away state when page is hidden
+    let hiddenSince: number | null = null;
+    let awayTimer: NodeJS.Timeout | null = null;
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        // If media is actively playing, don't start the away countdown
+        if (mediaActivity.isPlaying()) {
+          hiddenSince = null;
+          return;
+        }
+
+        hiddenSince = Date.now();
+        awayTimer = setTimeout(() => {
+          if (!mediaActivity.isPlaying() && document.visibilityState === "hidden") {
+            handleAutoLogout("session_expired");
+          }
+        }, SESSION_INACTIVITY_TIMEOUT_MS);
+      } else if (document.visibilityState === "visible") {
+        // User returned to tab
+        if (awayTimer) {
+          clearTimeout(awayTimer);
+          awayTimer = null;
+        }
+
+        if (hiddenSince !== null) {
+          const elapsed = Date.now() - hiddenSince;
+          hiddenSince = null;
+          if (elapsed >= SESSION_INACTIVITY_TIMEOUT_MS && !mediaActivity.isPlaying()) {
+            handleAutoLogout("session_expired");
+          }
         }
       }
-    }, 10 * 1000);
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    // Periodic check (every 15s) for background away timeout & cross-browser heartbeat
+    const interval = setInterval(async () => {
+      // 1. Check away timeout if tab is hidden
+      if (document.visibilityState === "hidden") {
+        if (!mediaActivity.isPlaying()) {
+          if (hiddenSince === null) {
+            hiddenSince = Date.now();
+          } else if (Date.now() - hiddenSince >= SESSION_INACTIVITY_TIMEOUT_MS) {
+            handleAutoLogout("session_expired");
+            return;
+          }
+        } else {
+          hiddenSince = null;
+        }
+      } else {
+        hiddenSince = null;
+      }
+
+      // 2. Cross-browser single session check via heartbeat
+      const activeRole = roleRef.current || getActiveRole();
+      const sessionStatus = await checkSessionApi(activeRole);
+      if (!sessionStatus.active && sessionStatus.reason === "concurrent_session") {
+        handleAutoLogout("concurrent_browser");
+      }
+    }, 15 * 1000);
 
     return () => {
-      events.forEach((evt) => window.removeEventListener(evt, handleActivity));
+      window.removeEventListener("play", handleMediaPlay, true);
+      window.removeEventListener("pause", handleMediaPause, true);
+      window.removeEventListener("timeupdate", handleMediaTime, true);
+      window.removeEventListener("ended", handleMediaPause, true);
+      window.removeEventListener("mrcgp:media-playing", handleMediaPlay);
+      window.removeEventListener("mrcgp:media-paused", handleMediaPause);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (awayTimer) clearTimeout(awayTimer);
       clearInterval(interval);
     };
-  }, [user, router]);
+  }, [user, handleAutoLogout]);
 
   const login = useCallback(
     async (credentials: LoginPayload): Promise<UserSession> => {
@@ -128,7 +220,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = useCallback(async () => {
     setIsLoading(true);
     try {
-      await logoutUser();
+      const activeRole = roleRef.current || getActiveRole();
+      await logoutUser(activeRole);
       setUser(null);
       router.push("/login");
     } finally {
@@ -141,6 +234,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!prev) return prev;
       const updated = { ...prev, ...updatedFields };
       if (typeof window !== "undefined") {
+        const role = (updated.role || "student").toLowerCase();
+        localStorage.setItem(`mrcgp_${role}_user`, JSON.stringify(updated));
         localStorage.setItem("mrcgp_user", JSON.stringify(updated));
       }
       return updated;
@@ -150,7 +245,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const value = {
     user,
     role: (user?.role as "ADMIN" | "STUDENT") || null,
-    isAuthenticated: !!user && !!authStorage.getAccessToken() && !authStorage.isSessionExpired(),
+    isAuthenticated: !!user && !!authStorage.getAccessToken((user?.role as any) || null),
     isLoading,
     login,
     firstTimeLogin,

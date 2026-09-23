@@ -309,16 +309,29 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
           })
           .catch((err) => console.warn('Vimeo player was not ready:', err));
 
-        p.on('play', () => setIsPlaying(true));
-        p.on('pause', () => setIsPlaying(false));
-        p.on('timeupdate', (e) => vimeoHandlersRef.current.onTime(e.seconds, e.duration));
-        p.on('ended', () => vimeoHandlersRef.current.onEnded());
+        p.on('play', () => {
+          setIsPlaying(true);
+          window.dispatchEvent(new CustomEvent('mrcgp:media-playing'));
+        });
+        p.on('pause', () => {
+          setIsPlaying(false);
+          window.dispatchEvent(new CustomEvent('mrcgp:media-paused'));
+        });
+        p.on('timeupdate', (e) => {
+          window.dispatchEvent(new CustomEvent('mrcgp:media-playing'));
+          vimeoHandlersRef.current.onTime(e.seconds, e.duration);
+        });
+        p.on('ended', () => {
+          window.dispatchEvent(new CustomEvent('mrcgp:media-paused'));
+          vimeoHandlersRef.current.onEnded();
+        });
       })
       .catch((err) => console.error('Failed to load the video player:', err));
 
     return () => {
       cancelled = true;
       vimeoRef.current = null;
+      window.dispatchEvent(new CustomEvent('mrcgp:media-paused'));
       if (player) player.destroy().catch(() => { });
       iframe.remove();
     };
