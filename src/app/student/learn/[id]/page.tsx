@@ -9,7 +9,6 @@ import {
   SinglePlayerResponse,
 } from '@/lib/student-recordings-api';
 import { useAuth } from '@/context/AuthContext';
-import SearchBar from '@/components/common/SearchBar';
 import { Video, Play, Pause, Volume2, VolumeX, Maximize, Minimize, AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import type Player from '@vimeo/player';
 import { vimeoEmbedUrl } from '@/lib/vimeo';
@@ -87,9 +86,6 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
-  // Max watched timestamp to limit skipping ahead on first watch
-  const [maxWatchedSecs, setMaxWatchedSecs] = useState<number>(0);
-
   // Load recording data
   useEffect(() => {
     async function loadRecordingData() {
@@ -101,7 +97,6 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
         setData(res);
         if (res.recording.watched_secs) {
           setCurrentTime(res.recording.watched_secs);
-          setMaxWatchedSecs(res.recording.watched_secs);
         }
       } catch (err: any) {
         console.error('Failed to load recording player:', err);
@@ -150,10 +145,6 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   // Sync playback time & progress (shared by the file player and the Vimeo player)
   const applyTimeUpdate = (curr: number, mediaDuration: number) => {
     setCurrentTime(curr);
-
-    if (curr > maxWatchedSecs) {
-      setMaxWatchedSecs(curr);
-    }
 
     // Save progress every 10 seconds (once per tick, however often the player reports) or near the end
     const sec = Math.floor(curr);
@@ -206,15 +197,9 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     }
   };
 
-  // Seek Bar Logic with First Watch restriction check
+  // Seek Bar Logic — free seeking, any position in the timeline
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const targetTime = Number(e.target.value);
-
-    // Limit skipping ahead if first watch is not completed
-    if (!data?.recording?.is_completed && targetTime > maxWatchedSecs + 5) {
-      alert('Skipping ahead is limited until first watch is complete.');
-      return;
-    }
 
     if (vimeoRef.current) {
       vimeoRef.current.setCurrentTime(targetTime).catch(console.error);
@@ -265,8 +250,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   };
 
   // A Vimeo recording stores only the video ID. The embed address is built from it here, and Vimeo's player SDK
-  // lets this page control it, so the same custom controls, watermark, skip-ahead limit and progress saving apply
-  // as for a file. The SDK reports through these refs so its listeners always call the latest handlers.
+  // lets this page control it, so the same custom controls, watermark and progress saving apply as for a file.
+  // The SDK reports through these refs so its listeners always call the latest handlers.
   const vimeoVideoId = data?.recording?.vimeo_video_id ?? null;
   const resumeAt = data?.recording?.watched_secs ?? 0;
   const vimeoHandlersRef = useRef<{ onTime: (secs: number, total: number) => void; onEnded: () => void }>({
@@ -334,12 +319,12 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
   if (loading) {
     return (
-      <div className="h-screen bg-slate-950 flex items-center justify-center text-slate-100">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <span className="material-symbols-outlined animate-spin text-[36px] text-primary">
             progress_activity
           </span>
-          <span className="text-sm text-slate-400">Loading lecture video...</span>
+          <span className="font-body-sm text-body-sm text-on-surface-variant">Loading lecture video...</span>
         </div>
       </div>
     );
@@ -347,7 +332,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
   if (error || !data?.recording) {
     return (
-      <div className="h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
         <div className="w-16 h-16 rounded-full bg-error-container/20 text-error flex items-center justify-center mb-4">
           <AlertCircle className="w-8 h-8" />
         </div>
@@ -381,32 +366,33 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const initial = displayName.charAt(0).toUpperCase();
 
   return (
-    <div className="h-screen bg-surface text-on-surface flex flex-col font-body-md overflow-hidden select-none">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* TopNavBar Header */}
       <header className="bg-surface-container-lowest border-b border-outline-variant flex justify-between items-center w-full px-lg h-16 sticky top-0 z-50 shrink-0">
-        <div className="flex items-center gap-md">
+        <div className="flex items-center gap-md min-w-0">
           <Link
             href="/student/learn"
-            className="text-headline-md font-headline-md text-primary font-bold tracking-tight flex items-center gap-2"
+            className="p-xs -ml-1 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-full transition-colors shrink-0"
+            aria-label="Back to recordings"
           >
-            <ArrowLeft className="w-5 h-5 text-on-surface-variant hover:text-primary transition-colors" />
-            <span>MedLMS</span>
+            <ArrowLeft className="w-5 h-5" />
           </Link>
+          <div className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-xs min-w-0 overflow-hidden">
+            <Link className="hover:text-primary transition-colors font-medium shrink-0" href="/student/learn">
+              Learn
+            </Link>
+            {rec.module_name && (
+              <>
+                <span className="material-symbols-outlined text-[16px] shrink-0">chevron_right</span>
+                <span className="shrink-0 hidden sm:inline">{rec.module_name}</span>
+              </>
+            )}
+            <span className="material-symbols-outlined text-[16px] shrink-0">chevron_right</span>
+            <span className="text-on-surface font-label-md text-label-md font-bold truncate">{rec.title}</span>
+          </div>
         </div>
 
-        <div className="flex-1 max-w-md mx-auto hidden md:block">
-          <SearchBar
-            value=""
-            onChange={(val) => {
-              if (val) router.push(`/student/learn?search=${encodeURIComponent(val)}`);
-            }}
-            placeholder="Search lectures..."
-            showShortcutHint={true}
-            size="sm"
-          />
-        </div>
-
-        <div className="flex items-center gap-md">
+        <div className="flex items-center gap-md shrink-0">
           <div className="flex items-center gap-2">
             {user?.profileImage ? (
               <img
@@ -426,280 +412,271 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
-        {/* Main Content Area */}
-        <main className="flex-1 flex flex-col md:flex-row overflow-hidden bg-background">
-          {/* Video Player Section (Theater Mode) */}
-          <div className="flex-1 flex flex-col h-full overflow-y-auto bg-slate-950 text-slate-100 relative">
-            {/* Video Header */}
-            <div className="p-lg shrink-0 border-b border-slate-800/60 z-20 bg-slate-950/80 backdrop-blur-sm">
-              {rec.module_name && (
-                <div className="font-label-md text-label-md text-primary-fixed-dim uppercase tracking-wider mb-xs font-semibold">
-                  {rec.module_name}
-                </div>
-              )}
-              <h1 className="font-display-lg text-display-lg text-white font-bold tracking-tight">
-                {rec.title}
-              </h1>
-              {rec.description && (
-                <p className="text-xs text-slate-400 mt-1 max-w-3xl line-clamp-2">
-                  {rec.description}
-                </p>
-              )}
+      {/* Main Content Area */}
+      <main className="flex-1 p-md md:p-lg lg:p-xl flex flex-col lg:flex-row gap-lg max-w-[1280px] mx-auto w-full">
+        {/* Video Column */}
+        <div className="flex-1 min-w-0 flex flex-col gap-lg">
+          {/* Video Container */}
+          <div
+            id="secure-player-container"
+            onContextMenu={(e) => e.preventDefault()}
+            className="relative w-full aspect-video bg-black rounded-2xl border border-outline-variant shadow-sm overflow-hidden select-none group"
+          >
+            {/* Single Flash Dynamic Security Watermark */}
+            <div
+              className={`absolute pointer-events-none select-none z-20 transition-opacity duration-200 ${
+                isWatermarkVisible ? 'opacity-100' : 'opacity-0'
+              }`}
+              style={{
+                top: `${watermarkPos.top}%`,
+                left: `${watermarkPos.left}%`,
+              }}
+              aria-hidden="true"
+            >
+              <div className="flex items-center gap-1.5 text-slate-400/40 font-mono text-[11px] sm:text-xs tracking-wider whitespace-nowrap bg-black/30 px-2 py-0.5 rounded backdrop-blur-[1px]">
+                <span className="font-semibold text-slate-300/50">{studentName}</span>
+                {studentId && (
+                  <>
+                    <span>•</span>
+                    <span>ID: {studentId}</span>
+                  </>
+                )}
+                {phoneNumber && (
+                  <>
+                    <span>•</span>
+                    <span>{phoneNumber}</span>
+                  </>
+                )}
+              </div>
             </div>
 
-            {/* Video Container */}
-            <div
-              id="secure-player-container"
-              onContextMenu={(e) => e.preventDefault()}
-              className="video-container flex-1 flex flex-col justify-center items-center w-full relative bg-black select-none"
-            >
-              {/* Video Element */}
-              <div className="w-full aspect-video bg-black max-h-full flex items-center justify-center relative overflow-hidden group">
-                {/* Single Flash Dynamic Security Watermark */}
+            {vimeoVideoId ? (
+              <>
+                {/* Vimeo's iframe is added here by the effect above */}
+                <div ref={vimeoHostRef} className="absolute inset-0" />
+                {/* Covers the embed so it cannot be clicked or right-clicked directly; a click plays / pauses */}
                 <div
-                  className={`absolute pointer-events-none select-none z-20 transition-opacity duration-200 ${
-                    isWatermarkVisible ? 'opacity-100' : 'opacity-0'
-                  }`}
-                  style={{
-                    top: `${watermarkPos.top}%`,
-                    left: `${watermarkPos.left}%`,
-                  }}
+                  className="absolute inset-0 z-10 cursor-pointer"
+                  onClick={togglePlay}
+                  onContextMenu={(e) => e.preventDefault()}
                   aria-hidden="true"
-                >
-                  <div className="flex items-center gap-1.5 text-slate-400/40 font-mono text-[11px] sm:text-xs tracking-wider whitespace-nowrap bg-black/30 px-2 py-0.5 rounded backdrop-blur-[1px]">
-                    <span className="font-semibold text-slate-300/50">{studentName}</span>
-                    {studentId && (
-                      <>
-                        <span>•</span>
-                        <span>ID: {studentId}</span>
-                      </>
-                    )}
-                    {phoneNumber && (
-                      <>
-                        <span>•</span>
-                        <span>{phoneNumber}</span>
-                      </>
-                    )}
-                  </div>
+                />
+              </>
+            ) : rec.file_url ? (
+              <video
+                ref={videoRef}
+                src={rec.file_url}
+                poster={rec.thumbnail_url || ''}
+                onTimeUpdate={handleTimeUpdate}
+                onLoadedMetadata={handleLoadedMetadata}
+                onEnded={handleEnded}
+                onContextMenu={(e) => e.preventDefault()}
+                controlsList="nodownload noremoteplayback noplaybackrate"
+                disablePictureInPicture
+                className="w-full h-full object-contain pointer-events-auto"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-slate-400 p-8">
+                <Video className="w-12 h-12 text-slate-600" />
+                <p className="text-sm font-medium">Video file is currently not uploaded or is processing.</p>
+              </div>
+            )}
+
+            {/* Center Play Overlay Button */}
+            {hasVideo && (
+              <button
+                type="button"
+                onClick={togglePlay}
+                className={`absolute inset-0 m-auto w-16 h-16 bg-primary/80 text-white rounded-full flex items-center justify-center hover:bg-primary transition-transform transform hover:scale-105 duration-300 z-30 cursor-pointer shadow-xl ${
+                  isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'
+                }`}
+              >
+                {isPlaying ? (
+                  <Pause className="w-8 h-8 fill-white" />
+                ) : (
+                  <Play className="w-8 h-8 fill-white ml-1" />
+                )}
+              </button>
+            )}
+
+            {/* Custom Controls Bar */}
+            {hasVideo && (
+              <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/95 via-black/70 to-transparent p-3 px-4 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-30 no-select">
+                {/* Seek Bar */}
+                <div className="w-full relative flex items-center">
+                  <input
+                    type="range"
+                    min={0}
+                    max={duration || rec.duration_secs || 100}
+                    value={currentTime}
+                    onChange={handleSeek}
+                    className="w-full h-1.5 bg-slate-700/60 rounded-full appearance-none cursor-pointer accent-primary focus:outline-none"
+                  />
                 </div>
 
-                {vimeoVideoId ? (
-                  <>
-                    {/* Vimeo's iframe is added here by the effect above */}
-                    <div ref={vimeoHostRef} className="absolute inset-0" />
-                    {/* Covers the embed so it cannot be clicked or right-clicked directly; a click plays / pauses */}
-                    <div
-                      className="absolute inset-0 z-10 cursor-pointer"
+                <div className="flex items-center justify-between text-slate-200">
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
                       onClick={togglePlay}
-                      onContextMenu={(e) => e.preventDefault()}
-                      aria-hidden="true"
-                    />
-                  </>
-                ) : rec.file_url ? (
-                  <video
-                    ref={videoRef}
-                    src={rec.file_url}
-                    poster={rec.thumbnail_url || ''}
-                    onTimeUpdate={handleTimeUpdate}
-                    onLoadedMetadata={handleLoadedMetadata}
-                    onEnded={handleEnded}
-                    onContextMenu={(e) => e.preventDefault()}
-                    controlsList="nodownload noremoteplayback noplaybackrate"
-                    disablePictureInPicture
-                    className="w-full h-full object-contain pointer-events-auto"
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-slate-400 p-8">
-                    <Video className="w-12 h-12 text-slate-600" />
-                    <p className="text-sm font-medium">Video file is currently not uploaded or is processing.</p>
-                  </div>
-                )}
+                      className="hover:text-primary transition-colors cursor-pointer"
+                    >
+                      {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 fill-current" />}
+                    </button>
 
-                {/* Center Play Overlay Button */}
-                {hasVideo && (
-                  <button
-                    type="button"
-                    onClick={togglePlay}
-                    className={`absolute inset-0 m-auto w-16 h-16 bg-primary/80 text-white rounded-full flex items-center justify-center hover:bg-primary transition-transform transform hover:scale-105 duration-300 z-30 cursor-pointer shadow-xl ${
-                      isPlaying ? 'opacity-0 hover:opacity-100' : 'opacity-100'
-                    }`}
-                  >
-                    {isPlaying ? (
-                      <Pause className="w-8 h-8 fill-white" />
-                    ) : (
-                      <Play className="w-8 h-8 fill-white ml-1" />
-                    )}
-                  </button>
-                )}
-
-                {/* Custom Controls Bar */}
-                {hasVideo && (
-                  <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/95 via-black/70 to-transparent p-3 px-4 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-30 no-select">
-                    {/* Seek Bar */}
-                    <div className="w-full relative flex items-center">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={toggleMute}
+                        className="hover:text-primary transition-colors cursor-pointer"
+                      >
+                        {isMuted || volume === 0 ? (
+                          <VolumeX className="w-5 h-5" />
+                        ) : (
+                          <Volume2 className="w-5 h-5" />
+                        )}
+                      </button>
                       <input
                         type="range"
                         min={0}
-                        max={duration || rec.duration_secs || 100}
-                        value={currentTime}
-                        onChange={handleSeek}
-                        className="w-full h-1.5 bg-slate-700/60 rounded-full appearance-none cursor-pointer accent-primary focus:outline-none"
+                        max={1}
+                        step={0.1}
+                        value={isMuted ? 0 : volume}
+                        onChange={handleVolumeChange}
+                        className="w-16 h-1 bg-slate-700 rounded-full appearance-none cursor-pointer accent-primary"
                       />
                     </div>
 
-                    <div className="flex items-center justify-between text-slate-200">
-                      <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={togglePlay}
-                          className="hover:text-primary transition-colors cursor-pointer"
-                        >
-                          {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 fill-current" />}
-                        </button>
-
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={toggleMute}
-                            className="hover:text-primary transition-colors cursor-pointer"
-                          >
-                            {isMuted || volume === 0 ? (
-                              <VolumeX className="w-5 h-5" />
-                            ) : (
-                              <Volume2 className="w-5 h-5" />
-                            )}
-                          </button>
-                          <input
-                            type="range"
-                            min={0}
-                            max={1}
-                            step={0.1}
-                            value={isMuted ? 0 : volume}
-                            onChange={handleVolumeChange}
-                            className="w-16 h-1 bg-slate-700 rounded-full appearance-none cursor-pointer accent-primary"
-                          />
-                        </div>
-
-                        <span className="font-mono text-xs tabular-nums text-slate-300">
-                          {formatTime(currentTime)} / {formatTime(duration || rec.duration_secs || 0)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={toggleFullscreen}
-                          className="hover:text-primary transition-colors cursor-pointer"
-                        >
-                          {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
-                        </button>
-                      </div>
-                    </div>
+                    <span className="font-mono text-xs tabular-nums text-slate-300">
+                      {formatTime(currentTime)} / {formatTime(duration || rec.duration_secs || 0)}
+                    </span>
                   </div>
-                )}
-              </div>
-            </div>
 
-            {/* Info Banner */}
-            <div className="p-2.5 bg-slate-900/90 border-t border-slate-800 flex items-center justify-center gap-2 text-slate-400 text-xs shrink-0 z-20">
-              <span className="material-symbols-outlined text-sm text-primary">security</span>
-              <span>
-                Protected Content • Watermarked for Security • Skipping ahead limited until first watch is completed
-              </span>
-            </div>
-          </div>
-
-          {/* Right Sidebar: Module Contents */}
-          <aside className="w-full md:w-80 bg-surface-container-lowest border-l border-outline-variant flex flex-col shrink-0 h-[400px] md:h-full">
-            <div className="p-md border-b border-outline-variant">
-              <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold">
-                Module Recordings
-              </h2>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-md flex flex-col gap-sm">
-              {sidebar?.recordings && sidebar.recordings.length > 0 ? (
-                sidebar.recordings.map((item) => {
-                  const isActive = item.is_active || String(item.material_id) === String(recordingId);
-                  return (
-                    <div
-                      key={item.material_id}
-                      onClick={() => router.push(`/student/learn/${item.material_id}`)}
-                      className={`group flex gap-sm p-2 rounded-xl border transition-all relative overflow-hidden cursor-pointer ${
-                        isActive
-                          ? 'border-primary bg-primary/5 shadow-sm'
-                          : 'border-transparent hover:border-outline-variant hover:bg-surface-container-low'
-                      }`}
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={toggleFullscreen}
+                      className="hover:text-primary transition-colors cursor-pointer"
                     >
-                      <div className="w-24 h-16 bg-slate-900 rounded-lg flex-shrink-0 relative overflow-hidden flex items-center justify-center">
-                        {item.thumbnail_url ? (
-                          <img
-                            src={item.thumbnail_url}
-                            alt={item.title}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <Video className="w-6 h-6 text-slate-600" />
-                        )}
-                        {item.duration_label && (
-                          <div className="absolute bottom-1 right-1 bg-black/75 px-1 rounded text-white font-mono text-[10px]">
-                            {item.duration_label}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex flex-col flex-1 justify-center min-w-0">
-                        <h3
-                          className={`font-label-md text-label-md line-clamp-2 pr-2 text-xs leading-snug ${
-                            isActive ? 'text-primary font-bold' : 'text-on-surface group-hover:text-primary font-medium'
-                          }`}
-                        >
-                          {item.title}
-                        </h3>
-                        {item.is_completed && (
-                          <div className="flex items-center gap-1 mt-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Completed</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="py-8 text-center text-xs text-on-surface-variant">
-                  No other recordings in this module.
-                </div>
-              )}
-            </div>
-
-            {/* Sidebar Footer: Module Progress */}
-            {sidebar && (
-              <div className="p-md border-t border-outline-variant bg-surface mt-auto">
-                <div className="flex justify-between items-center mb-xs">
-                  <span className="font-label-md text-label-md text-on-surface font-semibold">
-                    Module Progress
-                  </span>
-                  <span className="font-label-sm text-label-sm text-on-surface-variant font-mono">
-                    {sidebar.completed_count ?? 0} / {sidebar.total_count ?? 0}
-                  </span>
-                </div>
-                {/* Progress Bar */}
-                <div className="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-primary transition-all rounded-full"
-                    style={{ width: `${sidebar.progress_pct ?? 0}%` }}
-                  ></div>
-                </div>
-                <div className="font-body-sm text-body-sm text-on-surface-variant mt-2 text-center text-xs">
-                  {sidebar.completed_count ?? 0} of {sidebar.total_count ?? 0} lectures completed
+                      {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
-          </aside>
-        </main>
-      </div>
+          </div>
+
+          {/* Lecture Info Card */}
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-lg flex flex-col gap-xs">
+            {rec.module_name && (
+              <span className="font-label-md text-label-md text-primary uppercase tracking-wider font-semibold">
+                {rec.module_name}
+              </span>
+            )}
+            <h1 className="font-headline-md text-headline-md text-on-surface font-bold tracking-tight">
+              {rec.title}
+            </h1>
+            {rec.description && (
+              <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                {rec.description}
+              </p>
+            )}
+            <div className="flex items-center gap-xs mt-sm text-on-surface-variant/70 text-xs">
+              <span className="material-symbols-outlined text-sm text-primary">security</span>
+              <span>Protected content • Watermarked for security</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Sidebar: Module Contents */}
+        <aside className="w-full lg:w-80 shrink-0 bg-surface-container-lowest border border-outline-variant rounded-2xl flex flex-col overflow-hidden h-fit lg:sticky lg:top-20">
+          <div className="p-md border-b border-outline-variant">
+            <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold">
+              Module Recordings
+            </h2>
+          </div>
+
+          <div className="max-h-[480px] overflow-y-auto p-md flex flex-col gap-sm">
+            {sidebar?.recordings && sidebar.recordings.length > 0 ? (
+              sidebar.recordings.map((item) => {
+                const isActive = item.is_active || String(item.material_id) === String(recordingId);
+                return (
+                  <div
+                    key={item.material_id}
+                    onClick={() => router.push(`/student/learn/${item.material_id}`)}
+                    className={`group flex gap-sm p-2 rounded-xl border transition-all relative overflow-hidden cursor-pointer ${
+                      isActive
+                        ? 'border-primary bg-primary/5 shadow-sm'
+                        : 'border-transparent hover:border-outline-variant hover:bg-surface-container-low'
+                    }`}
+                  >
+                    <div className="w-24 h-16 bg-slate-900 rounded-lg flex-shrink-0 relative overflow-hidden flex items-center justify-center">
+                      {item.thumbnail_url ? (
+                        <img
+                          src={item.thumbnail_url}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Video className="w-6 h-6 text-slate-600" />
+                      )}
+                      {item.duration_label && (
+                        <div className="absolute bottom-1 right-1 bg-black/75 px-1 rounded text-white font-mono text-[10px]">
+                          {item.duration_label}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col flex-1 justify-center min-w-0">
+                      <h3
+                        className={`font-label-md text-label-md line-clamp-2 pr-2 text-xs leading-snug ${
+                          isActive ? 'text-primary font-bold' : 'text-on-surface group-hover:text-primary font-medium'
+                        }`}
+                      >
+                        {item.title}
+                      </h3>
+                      {item.is_completed && (
+                        <div className="flex items-center gap-1 mt-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Completed</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="py-8 text-center text-xs text-on-surface-variant">
+                No other recordings in this module.
+              </div>
+            )}
+          </div>
+
+          {/* Sidebar Footer: Module Progress */}
+          {sidebar && (
+            <div className="p-md border-t border-outline-variant bg-surface-container-low mt-auto">
+              <div className="flex justify-between items-center mb-xs">
+                <span className="font-label-md text-label-md text-on-surface font-semibold">
+                  Module Progress
+                </span>
+                <span className="font-label-sm text-label-sm text-on-surface-variant font-mono">
+                  {sidebar.completed_count ?? 0} / {sidebar.total_count ?? 0}
+                </span>
+              </div>
+              {/* Progress Bar */}
+              <div className="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-primary transition-all rounded-full"
+                  style={{ width: `${sidebar.progress_pct ?? 0}%` }}
+                ></div>
+              </div>
+              <div className="font-body-sm text-body-sm text-on-surface-variant mt-2 text-center text-xs">
+                {sidebar.completed_count ?? 0} of {sidebar.total_count ?? 0} lectures completed
+              </div>
+            </div>
+          )}
+        </aside>
+      </main>
     </div>
   );
 }
