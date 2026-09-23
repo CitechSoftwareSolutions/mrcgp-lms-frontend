@@ -600,7 +600,6 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                         className="w-16 h-1 bg-slate-700 rounded-full appearance-none cursor-pointer accent-primary"
                       />
                     </div>
-                  )}
 
                     <span className="font-mono text-xs tabular-nums text-slate-300">
                       {formatTime(currentTime)} / {formatTime(duration || rec.duration_secs || 0)}
