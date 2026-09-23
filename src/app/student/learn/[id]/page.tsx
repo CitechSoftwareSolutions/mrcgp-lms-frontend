@@ -9,7 +9,28 @@ import {
   SinglePlayerResponse,
 } from '@/lib/student-recordings-api';
 import { useAuth } from '@/context/AuthContext';
-import { Video, Play, Pause, Volume2, VolumeX, Maximize, Minimize, AlertCircle, ArrowLeft, CheckCircle2, Lock } from 'lucide-react';
+import SearchBar from '@/components/common/SearchBar';
+import {
+  Video,
+  Play,
+  Pause,
+  Volume2,
+  VolumeX,
+  Maximize,
+  Minimize,
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Lock,
+  Clock,
+  ShieldCheck,
+  BookOpen,
+  Layers,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Sparkles,
+} from 'lucide-react';
 import type Player from '@vimeo/player';
 import { vimeoEmbedUrl } from '@/lib/vimeo';
 
@@ -403,6 +424,15 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     (user?.userId ? `STU-${user.userId}` : '');
   const phoneNumber = data.watermark?.phone_number || user?.phone || '';
   const sidebar = data.module_sidebar;
+  const recordingsList = sidebar?.recordings || [];
+  const currentIndex = recordingsList.findIndex(
+    (item) => String(item.material_id) === String(recordingId)
+  );
+  const prevRecording = currentIndex > 0 ? recordingsList[currentIndex - 1] : null;
+  const nextRecording =
+    currentIndex >= 0 && currentIndex < recordingsList.length - 1
+      ? recordingsList[currentIndex + 1]
+      : null;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -570,6 +600,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                         className="w-16 h-1 bg-slate-700 rounded-full appearance-none cursor-pointer accent-primary"
                       />
                     </div>
+                  )}
 
                     <span className="font-mono text-xs tabular-nums text-slate-300">
                       {formatTime(currentTime)} / {formatTime(duration || rec.duration_secs || 0)}

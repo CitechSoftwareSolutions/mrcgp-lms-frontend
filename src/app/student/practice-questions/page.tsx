@@ -412,8 +412,8 @@ export default function PracticeQuestionsPage() {
           {/* Progress Card */}
           <ProgressBar reviewed={progress.reviewed} total={progress.total} />
 
-          {/* Module Tabs & Questions for Selected Course */}
-          <section className="space-y-5">
+          {/* Module Cards & Questions for Selected Course */}
+          <section className="space-y-6">
             <ModuleTabs
               modules={modules}
               activeTab={activeTab}
@@ -450,7 +450,7 @@ export default function PracticeQuestionsPage() {
                   <span className="font-semibold text-on-surface">
                     {selectedCourse?.course_name || "this course"}
                   </span>
-                  . Please select another module tab.
+                  . Please select another module card.
                 </p>
               </div>
             ) : (
