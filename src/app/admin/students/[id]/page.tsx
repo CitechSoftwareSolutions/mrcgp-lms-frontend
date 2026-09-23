@@ -44,7 +44,6 @@ import {
   ChevronRight,
   Receipt,
   UserCheck,
-  Sparkles,
   RefreshCw,
   Award,
 } from "lucide-react";

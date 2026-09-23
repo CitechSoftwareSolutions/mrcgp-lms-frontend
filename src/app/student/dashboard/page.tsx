@@ -21,7 +21,6 @@ import {
   Layers,
   Award,
   UserCheck,
-  Sparkles,
   RefreshCw,
 } from "lucide-react";
 import {
@@ -207,7 +206,7 @@ export default function StudentDashboardPage() {
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {summaryMetrics.upcomingTasksCount === 0
                   ? "No pending tasks"
-                  : `${summaryMetrics.upcomingTasksCount} assessment(s) & exam(s)`}
+                  : `${summaryMetrics.upcomingTasksCount} scheduled task(s)`}
               </p>
             </div>
           </div>
@@ -260,7 +259,7 @@ export default function StudentDashboardPage() {
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="space-y-2 max-w-2xl">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-white text-[11px] font-semibold backdrop-blur-xs">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
+                  <BookOpen className="w-3.5 h-3.5 text-emerald-300" />
                   <span>Continue Learning</span>
                 </div>
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">
@@ -406,7 +405,7 @@ export default function StudentDashboardPage() {
                 <div>
                   <h2 className="text-base font-bold text-slate-900 dark:text-white">Upcoming & Deadlines</h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Keep track of nearest assignment deadlines and scheduled assessments
+                    Keep track of nearest assignment deadlines and scheduled exams
                   </p>
                 </div>
 
@@ -456,7 +455,7 @@ export default function StudentDashboardPage() {
                     <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
                     <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">You&apos;re all caught up!</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      No upcoming assignments or assessments scheduled at this time.
+                      No upcoming assignments or exams scheduled at this time.
                     </p>
                   </div>
                 )}
@@ -502,13 +501,6 @@ export default function StudentDashboardPage() {
                             Pending
                           </span>
                         )}
-                        <Link
-                          href="/student/assessments"
-                          className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-colors"
-                          title="View Details"
-                        >
-                          <ChevronRight className="w-4 h-4" />
-                        </Link>
                       </div>
                     </div>
                   ))}
@@ -679,7 +671,7 @@ export default function StudentDashboardPage() {
 
               {recentResults.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-400 dark:text-slate-500 bg-slate-50/60 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
-                  No completed assessment records yet.
+                  No completed exam records yet.
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">

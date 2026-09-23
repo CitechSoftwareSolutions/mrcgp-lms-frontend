@@ -30,36 +30,36 @@ const CATEGORY_PILL_STYLES: Record<
   { active: string; inactive: string }
 > = {
   SHORT_NOTE: {
-    active: "bg-amber-700 hover:bg-amber-800 text-white shadow-xs border border-amber-800/20",
+    active: "bg-amber-600 dark:bg-amber-600 text-white shadow-xs border border-amber-600 font-semibold",
     inactive:
-      "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-amber-50 hover:text-amber-700",
+      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-700 dark:hover:text-amber-300",
   },
   NICE_SUMMARY: {
-    active: "bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs border border-emerald-800/20",
+    active: "bg-primary text-on-primary shadow-xs border border-primary font-semibold",
     inactive:
-      "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-emerald-50 hover:text-emerald-700",
+      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-primary/10 dark:hover:bg-primary/20 hover:text-primary dark:hover:text-emerald-300",
   },
   LECTURE_MATERIAL: {
-    active: "bg-sky-700 hover:bg-sky-800 text-white shadow-xs border border-sky-800/20",
+    active: "bg-sky-600 dark:bg-sky-600 text-white shadow-xs border border-sky-600 font-semibold",
     inactive:
-      "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-sky-50 hover:text-sky-700",
+      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-sky-950/40 hover:text-sky-700 dark:hover:text-sky-300",
   },
   GUIDELINE: {
-    active: "bg-purple-700 hover:bg-purple-800 text-white shadow-xs border border-purple-800/20",
+    active: "bg-purple-600 dark:bg-purple-600 text-white shadow-xs border border-purple-600 font-semibold",
     inactive:
-      "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-purple-50 hover:text-purple-700",
+      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-purple-50 dark:hover:bg-purple-950/40 hover:text-purple-700 dark:hover:text-purple-300",
   },
   OTHER: {
-    active: "bg-slate-700 hover:bg-slate-800 text-white shadow-xs border border-slate-800/20",
+    active: "bg-slate-700 dark:bg-slate-600 text-white shadow-xs border border-slate-700 font-semibold",
     inactive:
-      "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-slate-100 hover:text-slate-900",
+      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white",
   },
 };
 
 const ALL_PILL_STYLE = {
-  active: "bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs border border-emerald-800/20",
+  active: "bg-primary text-on-primary shadow-xs border border-primary font-semibold",
   inactive:
-    "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-slate-100 hover:text-slate-900",
+    "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white",
 };
 
 export function MaterialToolbar({
@@ -101,9 +101,9 @@ export function MaterialToolbar({
   ];
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 flex flex-col gap-3.5">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 flex flex-col gap-3.5 transition-colors">
       {/* Category Filter Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-100">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-100 dark:border-slate-800">
         {categoryTabs.map((tab) => {
           const isSelected = filters.category === tab.value;
           const style = tab.value ? CATEGORY_PILL_STYLES[tab.value] : ALL_PILL_STYLE;
@@ -139,13 +139,13 @@ export function MaterialToolbar({
             onChange={(e) =>
               onFilterChange({ ...filters, search: e.target.value, page: 1 })
             }
-            leftIcon={<SearchIcon className="w-4 h-4 text-slate-400" />}
+            leftIcon={<SearchIcon className="w-4 h-4 text-slate-400 dark:text-slate-500" />}
             rightIcon={
               filters.search ? (
                 <button
                   type="button"
                   onClick={() => onFilterChange({ ...filters, search: "", page: 1 })}
-                  className="hover:text-slate-600 focus:outline-none cursor-pointer"
+                  className="hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none cursor-pointer"
                   aria-label="Clear search"
                 >
                   <XIcon className="w-3.5 h-3.5" />
@@ -236,7 +236,7 @@ export function MaterialToolbar({
             size="sm"
             onClick={onRefresh}
             disabled={isLoading}
-            className="p-2 shrink-0 cursor-pointer text-slate-500 hover:text-slate-800"
+            className="p-2 shrink-0 cursor-pointer text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
             title="Refresh list"
           >
             <RefreshCwIcon className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -246,7 +246,7 @@ export function MaterialToolbar({
 
       {/* Download-permission quick filter */}
       <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-[11px] font-semibold text-slate-500 mr-1">Downloads:</span>
+        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">Downloads:</span>
         {[
           { label: "Any", value: undefined },
           { label: "Allowed", value: true },
@@ -263,8 +263,8 @@ export function MaterialToolbar({
               aria-pressed={isSelected}
               className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer border ${
                 isSelected
-                  ? "bg-slate-800 text-white border-slate-800"
-                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                  ? "bg-slate-800 dark:bg-slate-700 text-white border-slate-800 dark:border-slate-600 shadow-2xs"
+                  : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80"
               }`}
             >
               {option.label}
@@ -275,36 +275,36 @@ export function MaterialToolbar({
 
       {/* Active Filter Indicators */}
       {hasActiveFilters && (
-        <div className="flex items-center justify-between pt-1 text-xs text-slate-500 border-t border-slate-100">
+        <div className="flex items-center justify-between pt-1 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="font-semibold text-slate-700">Filters applied:</span>
+            <span className="font-semibold text-slate-700 dark:text-slate-300">Filters applied:</span>
             {filters.search && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-medium">
                 Search: &quot;{filters.search}&quot;
               </span>
             )}
             {filters.category && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 dark:bg-primary/20 text-primary dark:text-emerald-300 border border-primary/20 dark:border-primary/40 font-medium">
                 Category: {MATERIAL_CATEGORY_LABELS[filters.category]}
               </span>
             )}
             {filters.materialType && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-900/60 font-medium">
                 Type: {MATERIAL_TYPE_LABELS[filters.materialType]}
               </span>
             )}
             {filters.status && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900/60 font-medium">
                 Status: {filters.status}
               </span>
             )}
             {filters.visibility && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-900/60 font-medium">
                 Visibility: {filters.visibility}
               </span>
             )}
             {filters.allowDownload !== undefined && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-medium">
                 Downloads: {filters.allowDownload ? "Allowed" : "Blocked"}
               </span>
             )}
@@ -312,7 +312,7 @@ export function MaterialToolbar({
           <button
             type="button"
             onClick={onResetFilters}
-            className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer shrink-0 ml-2"
+            className="text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 hover:underline cursor-pointer shrink-0 ml-2"
           >
             Clear all
           </button>

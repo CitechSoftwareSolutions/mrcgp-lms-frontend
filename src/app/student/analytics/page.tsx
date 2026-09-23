@@ -15,7 +15,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   HelpCircle,
-  Sparkles,
   Loader2,
   Calendar,
   Layers,
@@ -249,7 +248,7 @@ export default function StudentAnalyticsPage() {
 
             {trendAttempts.length === 0 ? (
               <div className="text-center py-10 text-slate-400 text-xs">
-                <Sparkles className="w-6 h-6 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
+                <Award className="w-6 h-6 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
                 No final mock attempts completed yet. Launch a Final Mock Exam to track your readiness.
               </div>
             ) : (

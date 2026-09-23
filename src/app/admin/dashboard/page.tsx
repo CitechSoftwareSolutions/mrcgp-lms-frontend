@@ -41,9 +41,17 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
+  MessageSquare,
+  Star,
 } from "lucide-react";
 import { useSystemDateFormat } from "@/lib/date-utils";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
+import {
+  fetchAdminFeedbackStats,
+  fetchAdminFeedbacks,
+  FeedbackStats,
+  StudentFeedbackItem,
+} from "@/lib/feedback-api";
 
 type TimeRangeFilter = "today" | "week" | "month" | "6months" | "year";
 
@@ -58,6 +66,8 @@ export default function AdminDashboardPage() {
   const [timeRange, setTimeRange] = useState<TimeRangeFilter>("month");
   const [hoveredChartPoint, setHoveredChartPoint] = useState<ChartSeriesPoint | null>(null);
   const [paymentsPage, setPaymentsPage] = useState(1);
+  const [feedbackStats, setFeedbackStats] = useState<FeedbackStats | null>(null);
+  const [recentFeedbacks, setRecentFeedbacks] = useState<StudentFeedbackItem[]>([]);
 
   const loadDashboardData = useCallback(
     async () => {
@@ -65,8 +75,25 @@ export default function AdminDashboardPage() {
         setLoading(true);
         setError(null);
 
-        const response = await fetchAdminDashboardApi(timeRange);
-        setData(response);
+        const [dashboardRes, fbStatsRes, fbListRes] = await Promise.allSettled([
+          fetchAdminDashboardApi(timeRange),
+          fetchAdminFeedbackStats(),
+          fetchAdminFeedbacks({ page: 1, limit: 3 }),
+        ]);
+
+        if (dashboardRes.status === "fulfilled") {
+          setData(dashboardRes.value);
+        } else {
+          setError(dashboardRes.reason?.message || "Failed to load dashboard data. Please try again.");
+        }
+
+        if (fbStatsRes.status === "fulfilled") {
+          setFeedbackStats(fbStatsRes.value);
+        }
+
+        if (fbListRes.status === "fulfilled") {
+          setRecentFeedbacks(fbListRes.value.items || []);
+        }
       } catch (err: any) {
         setError(err.message || "Failed to load dashboard data. Please try again.");
       } finally {
@@ -1088,6 +1115,125 @@ export default function AdminDashboardPage() {
                 </span>
               </div>
             </div>
+          </div>
+
+          {/* Student Feedback & Satisfaction Intelligence */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <MessageSquare className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  Student Feedback & Satisfaction
+                </h2>
+              </div>
+              <Link
+                href="/admin/feedback"
+                className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 flex items-center gap-1 cursor-pointer"
+              >
+                Feedback Hub ({feedbackStats?.totalCount ?? 0}) <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+
+            {loading ? (
+              <div className="space-y-3 py-2">
+                {[1, 2].map((n) => (
+                  <div key={n} className="h-16 bg-slate-100 dark:bg-slate-800 rounded-2xl animate-pulse" />
+                ))}
+              </div>
+            ) : (feedbackStats?.totalCount ?? 0) === 0 ? (
+              <div className="py-8 text-center space-y-2 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+                <MessageSquare className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto" />
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-400">No feedback submissions yet</p>
+                <p className="text-[11px] text-slate-400">Student evaluations and course feedback will appear here in real time.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* 3 Key Real-time Metrics Grid */}
+                <div className="grid grid-cols-3 gap-3">
+                  {/* Average Rating */}
+                  <div className="p-3.5 rounded-2xl bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/20 text-center">
+                    <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider block">
+                      Avg Rating
+                    </span>
+                    <div className="flex items-center justify-center gap-1.5 mt-1">
+                      <span className="text-xl font-black text-slate-900 dark:text-white font-sans">
+                        {feedbackStats?.averageRating ?? "5.0"}
+                      </span>
+                      <Star className="w-4 h-4 fill-amber-400 text-amber-400 shrink-0" />
+                    </div>
+                    <span className="text-[10px] text-slate-400 block mt-0.5">out of 5.0</span>
+                  </div>
+
+                  {/* Pending Action */}
+                  <div className="p-3.5 rounded-2xl bg-sky-500/10 dark:bg-sky-950/40 border border-sky-500/20 text-center">
+                    <span className="text-[10px] font-bold text-sky-700 dark:text-sky-300 uppercase tracking-wider block">
+                      Pending Action
+                    </span>
+                    <span className="text-xl font-black text-slate-900 dark:text-white mt-1 block font-sans">
+                      {feedbackStats?.pendingCount ?? 0}
+                    </span>
+                    <span className="text-[10px] text-slate-400 block mt-0.5">needs review</span>
+                  </div>
+
+                  {/* Resolved */}
+                  <div className="p-3.5 rounded-2xl bg-emerald-500/10 dark:bg-emerald-950/40 border border-emerald-500/20 text-center">
+                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider block">
+                      Resolved
+                    </span>
+                    <span className="text-xl font-black text-slate-900 dark:text-white mt-1 block font-sans">
+                      {feedbackStats?.resolvedCount ?? 0}
+                    </span>
+                    <span className="text-[10px] text-slate-400 block mt-0.5">addressed</span>
+                  </div>
+                </div>
+
+                {/* Latest Student Feedback Preview */}
+                {recentFeedbacks.length > 0 && (
+                  <div className="space-y-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <span>Recent Submissions</span>
+                      <Link href="/admin/feedback" className="text-emerald-600 dark:text-emerald-400 hover:underline font-bold">
+                        Review all
+                      </Link>
+                    </div>
+
+                    <div className="space-y-2">
+                      {recentFeedbacks.slice(0, 2).map((item) => (
+                        <Link
+                          key={item.feedbackId}
+                          href={`/admin/feedback/${item.feedbackId}`}
+                          className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100/80 dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between gap-3 transition-colors group cursor-pointer block"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
+                                {item.isAnonymous ? "Anonymous Student" : (item.student?.user?.fullName || "Student")}
+                              </p>
+                              {item.category && (
+                                <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 truncate max-w-[120px]">
+                                  {item.category}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                              {item.subject ? `${item.subject}: ` : ""}{item.comment}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/60 font-bold text-xs">
+                              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                              <span>{item.rating}.0</span>
+                            </div>
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all" />
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>

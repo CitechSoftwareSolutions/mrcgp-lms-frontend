@@ -20,8 +20,8 @@ interface RecordingDetailDrawerProps {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{label}</dt>
-      <dd className="text-xs text-slate-800 font-medium mt-0.5 break-words">{children}</dd>
+      <dt className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider">{label}</dt>
+      <dd className="text-xs text-slate-800 dark:text-slate-200 font-medium mt-0.5 break-words">{children}</dd>
     </div>
   );
 }
@@ -84,7 +84,7 @@ export function RecordingDetailDrawer({
       }
     >
       <div className="space-y-5">
-        <div className="w-full aspect-video rounded-lg overflow-hidden border border-slate-200 bg-black">
+        <div className="w-full aspect-video rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-black">
           {recording.vimeo_video_id ? (
             <VimeoPreview videoId={recording.vimeo_video_id} title={recording.title} />
           ) : recording.file_url ? (
@@ -122,8 +122,8 @@ export function RecordingDetailDrawer({
 
         {recording.description && (
           <div>
-            <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Description</div>
-            <p className="text-xs text-slate-700 bg-slate-50 border border-slate-200/80 rounded-lg p-3 leading-relaxed whitespace-pre-line">
+            <div className="text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider mb-1">Description</div>
+            <p className="text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 rounded-lg p-3 leading-relaxed whitespace-pre-line">
               {recording.description}
             </p>
           </div>

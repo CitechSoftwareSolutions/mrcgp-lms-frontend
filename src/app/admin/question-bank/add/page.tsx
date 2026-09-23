@@ -14,7 +14,6 @@ import {
   Trash2,
   HelpCircle,
   Award,
-  Sparkles,
   ChevronRight,
   AlertCircle,
   Loader2,
@@ -275,7 +274,7 @@ export default function AddQuestionPage() {
               </nav>
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-[#006c49] dark:text-emerald-400">
-                  <Sparkles className="w-6 h-6" />
+                  <FileText className="w-6 h-6" />
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">

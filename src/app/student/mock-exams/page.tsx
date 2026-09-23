@@ -13,7 +13,6 @@ import {
   BookOpen,
   Layers,
   GraduationCap,
-  Sparkles,
   Loader2,
   AlertCircle,
   CheckCircle2,
@@ -138,7 +137,7 @@ export default function MockExamsLandingPage() {
         <div>
           <div className="flex items-center gap-2.5 mb-1">
             <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-xs">
-              <Sparkles className="w-5 h-5" />
+              <Layers className="w-5 h-5" />
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               Student Mock Examinations
@@ -276,7 +275,7 @@ export default function MockExamsLandingPage() {
                 Final Mock Exam
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Comprehensive mock assessment from the final category pool. Score {finalStatus?.cutoff_marks ?? 70}% or higher to unlock the Final Exam.
+                Comprehensive mock exam from the final category pool. Score {finalStatus?.cutoff_marks ?? 70}% or higher to unlock the Final Exam.
               </p>
             </div>
 

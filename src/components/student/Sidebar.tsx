@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   BookOpen,
   HelpCircle,
-  Award,
   GraduationCap,
   Settings,
   LogOut,
@@ -15,7 +14,7 @@ import {
   Layers,
   BarChart3,
   ChevronRight,
-  Sparkles,
+  MessageSquare,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { SignOutConfirmationModal } from "@/components/ui/SignOutConfirmationModal";
@@ -45,7 +44,7 @@ const STUDENT_NAV_SECTIONS: StudentNavSection[] = [
       { href: "/student/practice-questions", label: "Practice Questions", icon: GraduationCap },
       { href: "/student/mock-exams", label: "Mock Exams", icon: Layers },
       { href: "/student/quizzes", label: "Quizzes", icon: HelpCircle },
-      { href: "/student/assessments", label: "Assessments", icon: Award },
+      { href: "/student/feedback", label: "Feedback", icon: MessageSquare },
     ],
   },
   {
@@ -207,7 +206,7 @@ export const StudentSidebar: React.FC<StudentSidebarProps> = ({
                   </div>
                 ) : (
                   <div className="w-8 h-8 rounded-lg bg-emerald-700 flex items-center justify-center text-white shrink-0">
-                    <Sparkles className="w-4 h-4" />
+                    <GraduationCap className="w-4 h-4" />
                   </div>
                 )}
                 <div className="flex flex-col">
