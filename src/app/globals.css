@@ -1,26 +1,916 @@
 @import "tailwindcss";
 
+@variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f8f9fa;
+  --foreground: #191c1d;
+  --primary: #006c49;
+  --primary-container: #10b981;
+  --on-primary: #ffffff;
+  --on-primary-container: #00422b;
+  --surface: #f8f9fa;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f3f4f5;
+  --surface-container: #edeeef;
+  --surface-container-high: #e7e8e9;
+  --surface-container-highest: #e1e3e4;
+  --surface-variant: #e1e3e4;
+  --surface-dim: #d9dadb;
+  --surface-bright: #f8f9fa;
+  --on-surface: #191c1d;
+  --on-surface-variant: #3c4a42;
+  --secondary: #555f6f;
+  --secondary-container: #d6e0f3;
+  --tertiary: #585f6c;
+  --tertiary-container: #9ca3b2;
+  --outline: #6c7a71;
+  --outline-variant: #bbcabf;
+  --error: #ba1a1a;
+  --error-container: #ffdad6;
+  --on-error: #ffffff;
+  --on-error-container: #93000a;
+}
+
+.dark, [data-theme="dark"] {
+  color-scheme: dark;
+  --background: #090d16;
+  --foreground: #f1f5f9;
+  --surface: #0f172a;
+  --surface-container-lowest: #020617;
+  --surface-container-low: #0b1120;
+  --surface-container: #0f172a;
+  --surface-container-high: #1e293b;
+  --surface-container-highest: #334155;
+  --surface-variant: #1e293b;
+  --surface-dim: #0b1120;
+  --surface-bright: #1e293b;
+  --on-surface: #f8fafc;
+  --on-surface-variant: #94a3b8;
+  --secondary: #94a3b8;
+  --secondary-container: #1e293b;
+  --tertiary: #9ca3af;
+  --tertiary-container: #1f2937;
+  --outline: #475569;
+  --outline-variant: #334155;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: var(--primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary: var(--on-primary);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-surface: var(--surface);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-surface-variant: var(--surface-variant);
+  --color-surface-dim: var(--surface-dim);
+  --color-surface-bright: var(--surface-bright);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-secondary: var(--secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-tertiary: var(--tertiary);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-error: var(--error);
+  --color-error-container: var(--error-container);
+  --color-on-error: var(--on-error);
+  --color-on-error-container: var(--on-error-container);
+  --font-sans: 'Inter', var(--font-geist-sans), sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Material Symbols Styling */
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.material-symbols-outlined.filled,
+.icon-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Custom Typography Utilities matching provided UI */
+@utility font-display-lg {
+  font-size: 36px;
+  line-height: 44px;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+@utility font-headline-md {
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+@utility font-headline-sm {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+@utility font-body-lg {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 400;
+}
+
+@utility font-body-md {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+
+@utility font-body-sm {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+}
+
+@utility font-label-md {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+@utility font-label-sm {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+}
+
+/* Custom Spacing Utilities */
+@utility p-xs { padding: 4px; }
+@utility p-sm { padding: 8px; }
+@utility p-md { padding: 16px; }
+@utility p-lg { padding: 24px; }
+@utility p-xl { padding: 32px; }
+@utility p-2xl { padding: 48px; }
+
+@utility px-xs { padding-left: 4px; padding-right: 4px; }
+@utility px-sm { padding-left: 8px; padding-right: 8px; }
+@utility px-md { padding-left: 16px; padding-right: 16px; }
+@utility px-lg { padding-left: 24px; padding-right: 24px; }
+@utility px-xl { padding-left: 32px; padding-right: 32px; }
+
+@utility py-xs { padding-top: 4px; padding-bottom: 4px; }
+@utility py-sm { padding-top: 8px; padding-bottom: 8px; }
+@utility py-md { padding-top: 16px; padding-bottom: 16px; }
+@utility py-lg { padding-top: 24px; padding-bottom: 24px; }
+@utility py-xl { padding-top: 32px; padding-bottom: 32px; }
+
+@utility gap-xs { gap: 4px; }
+@utility gap-sm { gap: 8px; }
+@utility gap-md { gap: 16px; }
+@utility gap-lg { gap: 24px; }
+@utility gap-xl { gap: 32px; }
+
+@utility mb-xs { margin-bottom: 4px; }
+@utility mb-sm { margin-bottom: 8px; }
+@utility mb-md { margin-bottom: 16px; }
+@utility mb-lg { margin-bottom: 24px; }
+@utility mb-xl { margin-bottom: 32px; }
+@utility mb-2xl { margin-bottom: 48px; }
+
+@utility mt-xs { margin-top: 4px; }
+@utility mt-sm { margin-top: 8px; }
+@utility mt-md { margin-top: 16px; }
+@utility mt-lg { margin-top: 24px; }
+@utility mt-xl { margin-top: 32px; }
+@utility mt-2xl { margin-top: 48px; }
+
+/* Custom scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.dark *, [data-theme="dark"] * {
+  scrollbar-color: #334155 transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+.dark ::-webkit-scrollbar-thumb,
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background-color: #334155;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover,
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background-color: #475569;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: 'Inter', sans-serif;
+}
+
+/* -------------------------------------------------------------
+   ACCENT PALETTES (Emerald, Sapphire, Violet, Amber, Rose, Cyan)
+   ------------------------------------------------------------- */
+:root, [data-accent="emerald"] {
+  --primary: #006c49;
+  --primary-container: #10b981;
+  --primary-hover: #005237;
+  --primary-rgb: 0, 108, 73;
+  --primary-soft-bg: #ecfdf5;
+  --primary-soft-border: #a7f3d0;
+  --primary-soft-text: #047857;
+}
+
+[data-accent="sapphire"] {
+  --primary: #0284c7;
+  --primary-container: #38bdf8;
+  --primary-hover: #0369a1;
+  --primary-rgb: 2, 132, 199;
+  --primary-soft-bg: #f0f9ff;
+  --primary-soft-border: #bae6fd;
+  --primary-soft-text: #0369a1;
+}
+
+[data-accent="violet"] {
+  --primary: #7c3aed;
+  --primary-container: #a78bfa;
+  --primary-hover: #6d28d9;
+  --primary-rgb: 124, 58, 237;
+  --primary-soft-bg: #f5f3ff;
+  --primary-soft-border: #ddd6fe;
+  --primary-soft-text: #6d28d9;
+}
+
+[data-accent="amber"] {
+  --primary: #d97706;
+  --primary-container: #fbbf24;
+  --primary-hover: #b45309;
+  --primary-rgb: 217, 119, 6;
+  --primary-soft-bg: #fffbeb;
+  --primary-soft-border: #fde68a;
+  --primary-soft-text: #b45309;
+}
+
+[data-accent="black"] {
+  --primary: #0f172a;
+  --primary-container: #334155;
+  --primary-hover: #020617;
+  --primary-rgb: 15, 23, 42;
+  --primary-soft-bg: #f1f5f9;
+  --primary-soft-border: #cbd5e1;
+  --primary-soft-text: #0f172a;
+}
+
+[data-accent="teal"] {
+  --primary: #0d9488;
+  --primary-container: #2dd4bf;
+  --primary-hover: #0f766e;
+  --primary-rgb: 13, 148, 136;
+  --primary-soft-bg: #f0fdfa;
+  --primary-soft-border: #ccfbf1;
+  --primary-soft-text: #0f766e;
+}
+
+/* Dark mode accent overrides */
+.dark[data-accent="emerald"], .dark [data-accent="emerald"] {
+  --primary-soft-bg: rgba(6, 78, 59, 0.4);
+  --primary-soft-border: rgba(6, 95, 70, 0.6);
+  --primary-soft-text: #34d399;
+}
+.dark[data-accent="sapphire"], .dark [data-accent="sapphire"] {
+  --primary-soft-bg: rgba(12, 74, 110, 0.4);
+  --primary-soft-border: rgba(3, 105, 161, 0.6);
+  --primary-soft-text: #38bdf8;
+}
+.dark[data-accent="violet"], .dark [data-accent="violet"] {
+  --primary-soft-bg: rgba(76, 29, 149, 0.4);
+  --primary-soft-border: rgba(91, 33, 182, 0.6);
+  --primary-soft-text: #a78bfa;
+}
+.dark[data-accent="amber"], .dark [data-accent="amber"] {
+  --primary-soft-bg: rgba(120, 53, 15, 0.4);
+  --primary-soft-border: rgba(146, 64, 14, 0.6);
+  --primary-soft-text: #fbbf24;
+}
+.dark[data-accent="teal"], .dark [data-accent="teal"] {
+  --primary-soft-bg: rgba(19, 78, 74, 0.4);
+  --primary-soft-border: rgba(15, 118, 110, 0.6);
+  --primary-soft-text: #2dd4bf;
+}
+.dark[data-accent="black"], .dark [data-accent="black"] {
+  --primary: #334155;
+  --primary-container: #64748b;
+  --primary-hover: #1e293b;
+  --primary-rgb: 51, 65, 85;
+  --primary-soft-bg: rgba(51, 65, 85, 0.45);
+  --primary-soft-border: rgba(100, 116, 139, 0.6);
+  --primary-soft-text: #f1f5f9;
+}
+
+/* Dynamic Accent Overrides for all primary components and custom hex classes */
+[data-accent] .bg-emerald-600,
+[data-accent].bg-emerald-600,
+[data-accent] .bg-emerald-500,
+[data-accent].bg-emerald-500,
+[data-accent] .bg-emerald-700,
+[data-accent].bg-emerald-700,
+[data-accent] .bg-emerald-800,
+[data-accent].bg-emerald-800,
+[data-accent] .bg-emerald-900,
+[data-accent].bg-emerald-900,
+[data-accent] .bg-\[\#006c49\],
+[data-accent].bg-\[\#006c49\],
+[data-accent] .bg-\[\#005a3c\],
+[data-accent].bg-\[\#005a3c\],
+[data-accent] .bg-\[\#00422b\],
+[data-accent].bg-\[\#00422b\],
+[data-accent] .bg-\[\#00674f\],
+[data-accent].bg-\[\#00674f\],
+[data-accent] .bg-\[\#047857\],
+[data-accent].bg-\[\#047857\],
+[data-accent] .bg-\[\#059669\],
+[data-accent].bg-\[\#059669\],
+[data-accent] [class*="bg-[#006c49]"],
+[data-accent] [class*="bg-[#005a3c]"],
+[data-accent] [class*="bg-[#00422b]"],
+[data-accent] [class*="bg-[#00674f]"],
+[data-accent] [class*="bg-[#047857]"],
+[data-accent] [class*="bg-[#059669]"] {
+  background-color: var(--primary) !important;
+}
+
+[data-accent] .hover\:bg-emerald-700:hover,
+[data-accent].hover\:bg-emerald-700:hover,
+[data-accent] .hover\:bg-emerald-600:hover,
+[data-accent].hover\:bg-emerald-600:hover,
+[data-accent] .hover\:bg-emerald-800:hover,
+[data-accent].hover\:bg-emerald-800:hover,
+[data-accent] .hover\:bg-emerald-900:hover,
+[data-accent].hover\:bg-emerald-900:hover,
+[data-accent] .hover\:bg-\[\#005a3c\]:hover,
+[data-accent].hover\:bg-\[\#005a3c\]:hover,
+[data-accent] .hover\:bg-\[\#00422b\]:hover,
+[data-accent].hover\:bg-\[\#00422b\]:hover,
+[data-accent] .hover\:bg-\[\#006c49\]:hover,
+[data-accent].hover\:bg-\[\#006c49\]:hover,
+[data-accent] .hover\:bg-\[\#005237\]:hover,
+[data-accent].hover\:bg-\[\#005237\]:hover,
+[data-accent] [class*="hover:bg-[#005a3c]"]:hover,
+[data-accent] [class*="hover:bg-[#00422b]"]:hover,
+[data-accent] [class*="hover:bg-[#006c49]"]:hover,
+[data-accent] [class*="hover:bg-[#005237]"]:hover,
+[data-accent] [class*="hover:bg-[#047857]"]:hover {
+  background-color: var(--primary-hover) !important;
+}
+
+[data-accent] .active\:bg-emerald-900:active,
+[data-accent] .active\:bg-emerald-800:active,
+[data-accent] .active\:bg-emerald-700:active,
+[data-accent] .active\:bg-\[\#00422b\]:active,
+[data-accent] .active\:bg-\[\#005a3c\]:active,
+[data-accent] [class*="active:bg-[#00422b]"]:active,
+[data-accent] [class*="active:bg-[#005a3c]"]:active {
+  background-color: var(--primary-hover) !important;
+}
+
+[data-accent] .hover\:bg-emerald-50:hover,
+[data-accent].hover\:bg-emerald-50:hover {
+  background-color: var(--primary-soft-bg) !important;
+}
+
+[data-accent] .hover\:text-emerald-600:hover,
+[data-accent] .hover\:text-emerald-700:hover,
+[data-accent] .hover\:text-emerald-800:hover,
+[data-accent] .hover\:text-emerald-500:hover,
+[data-accent] .group:hover .group-hover\:text-emerald-600,
+[data-accent] .group:hover .group-hover\:text-emerald-400,
+[data-accent] .group:hover .group-hover\:text-emerald-500,
+[data-accent] .group:hover .group-hover\:text-emerald-700,
+[data-accent] .hover\:text-\[\#006c49\]:hover,
+[data-accent] [class*="hover:text-[#006c49]"]:hover {
+  color: var(--primary) !important;
+}
+
+[data-accent] .text-emerald-600,
+[data-accent].text-emerald-600,
+[data-accent] .text-emerald-500,
+[data-accent].text-emerald-500,
+[data-accent] .text-\[\#006c49\],
+[data-accent].text-\[\#006c49\],
+[data-accent] .text-\[\#005a3c\],
+[data-accent].text-\[\#005a3c\],
+[data-accent] .text-\[\#00422b\],
+[data-accent].text-\[\#00422b\],
+[data-accent] .text-\[\#00674f\],
+[data-accent].text-\[\#00674f\],
+[data-accent] .text-\[\#047857\],
+[data-accent].text-\[\#047857\],
+[data-accent] .text-\[\#059669\],
+[data-accent].text-\[\#059669\],
+[data-accent] [class*="text-[#006c49]"],
+[data-accent] [class*="text-[#005a3c]"],
+[data-accent] [class*="text-[#00422b]"],
+[data-accent] [class*="text-[#00674f]"],
+[data-accent] [class*="text-[#047857]"],
+[data-accent] [class*="text-[#059669]"] {
+  color: var(--primary) !important;
+}
+
+[data-accent] .text-emerald-700,
+[data-accent].text-emerald-700,
+[data-accent] .text-emerald-800,
+[data-accent] .text-emerald-900 {
+  color: var(--primary-soft-text) !important;
+}
+
+[data-accent] .text-emerald-400,
+[data-accent].text-emerald-400,
+[data-accent] .dark\:text-emerald-400,
+[data-accent] .dark\:text-emerald-300 {
+  color: var(--primary-container) !important;
+}
+
+[data-accent] .border-emerald-600,
+[data-accent].border-emerald-600,
+[data-accent] .border-emerald-500,
+[data-accent].border-emerald-500,
+[data-accent] .border-emerald-700,
+[data-accent].border-emerald-700,
+[data-accent] .border-\[\#006c49\],
+[data-accent].border-\[\#006c49\],
+[data-accent] .border-\[\#005a3c\],
+[data-accent].border-\[\#005a3c\],
+[data-accent] .border-\[\#00422b\],
+[data-accent].border-\[\#00422b\],
+[data-accent] [class*="border-[#006c49]"],
+[data-accent] [class*="border-[#005a3c]"],
+[data-accent] [class*="border-[#00422b]"] {
+  border-color: var(--primary) !important;
+}
+
+[data-accent] .border-emerald-200,
+[data-accent].border-emerald-200,
+[data-accent] .border-emerald-100,
+[data-accent] .border-emerald-300,
+[data-accent] .border-emerald-400,
+[data-accent] .border-emerald-200\/60,
+[data-accent].border-emerald-200\/60 {
+  border-color: var(--primary-soft-border) !important;
+}
+
+[data-accent] .bg-emerald-50,
+[data-accent].bg-emerald-50,
+[data-accent] .bg-emerald-100,
+[data-accent] .bg-emerald-50\/50,
+[data-accent].bg-emerald-50\/50,
+[data-accent] .bg-emerald-50\/40,
+[data-accent] .bg-emerald-50\/80 {
+  background-color: var(--primary-soft-bg) !important;
+}
+
+[data-accent] .dark\:bg-emerald-950,
+[data-accent] .dark\:bg-emerald-950\/50,
+[data-accent] .dark\:bg-emerald-950\/60,
+[data-accent] .dark\:bg-emerald-950\/30,
+[data-accent] .dark\:bg-emerald-950\/40,
+[data-accent] .dark\:bg-emerald-900\/20,
+[data-accent] .dark\:bg-emerald-900\/30,
+[data-accent] .dark\:bg-emerald-900\/40,
+[data-accent].dark\:bg-emerald-950\/50 {
+  background-color: var(--primary-soft-bg) !important;
+}
+
+[data-accent] .dark\:border-emerald-800,
+[data-accent] .dark\:border-emerald-800\/60,
+[data-accent] .dark\:border-emerald-800\/80,
+[data-accent] .dark\:border-emerald-900\/60,
+[data-accent].dark\:border-emerald-800\/60 {
+  border-color: var(--primary-soft-border) !important;
+}
+
+[data-accent] .shadow-emerald-600\/20,
+[data-accent].shadow-emerald-600\/20,
+[data-accent] .shadow-emerald-600\/30,
+[data-accent] .shadow-emerald-500\/20,
+[data-accent] .shadow-emerald-700\/20,
+[data-accent] .shadow-emerald-800\/20,
+[data-accent] .shadow-emerald-900\/20,
+[data-accent] [class*="shadow-emerald-900"],
+[data-accent] [class*="shadow-emerald-800"],
+[data-accent] [class*="shadow-emerald-700"],
+[data-accent] [class*="shadow-emerald-600"] {
+  box-shadow: 0 4px 14px 0 rgba(var(--primary-rgb), 0.25) !important;
+}
+
+[data-accent] .ring-emerald-600\/20,
+[data-accent] .ring-emerald-600\/30,
+[data-accent] .ring-emerald-500\/20,
+[data-accent] .ring-emerald-500\/30,
+[data-accent] [class*="focus:ring-[#006c49]"]:focus,
+[data-accent] [class*="ring-[#006c49]"],
+[data-accent].ring-emerald-600\/20 {
+  --tw-ring-color: rgba(var(--primary-rgb), 0.35) !important;
+}
+
+[data-accent] .focus\:border-emerald-600:focus,
+[data-accent].focus\:border-emerald-600:focus,
+[data-accent] .focus\:border-emerald-500:focus {
+  border-color: var(--primary) !important;
+}
+
+[data-accent] .accent-emerald-600 {
+  accent-color: var(--primary) !important;
+}
+
+/* Print Protection & Security */
+@media print {
+  html, body {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
+
+.secure-protected-content {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+}
+
+/* Prevent layout shift and horizontal jank on page refresh */
+html {
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+/* Static Auth Background & Glass Tokens */
+.login-root,
+.forgot-pwd-root,
+.reset-pwd-root {
+  background: #f8fafc;
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(220, 252, 231, 0.55) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(204, 251, 241, 0.45) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(241, 245, 249, 0.8) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(220, 252, 231, 0.3) 0px, transparent 50%);
+  position: relative;
+  overflow: hidden;
+  contain: paint;
+}
+
+/* Diagonal Light Shaft - Constrained properly inside viewport without expanding body */
+.light-beam-shaft {
+  position: absolute;
+  top: -20%;
+  right: -10%;
+  width: 70vw;
+  max-width: 900px;
+  height: 120vh;
+  background: linear-gradient(
+    225deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0.55) 25%,
+    rgba(240, 253, 244, 0.25) 45%,
+    rgba(255, 255, 255, 0) 75%
+  );
+  filter: blur(40px);
+  transform: rotate(-15deg);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ambient-glow-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Glassmorphic Auth Cards */
+.glass-login-card,
+.glass-pwd-card {
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 
+    0 24px 60px -12px rgba(15, 23, 42, 0.08),
+    0 12px 28px -8px rgba(0, 108, 73, 0.06),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 1px 0 rgba(0, 0, 0, 0.02);
+}
+
+.font-fraunces {
+  font-family: "Fraunces", Georgia, serif;
+}
+
+.field-input {
+  background-color: rgba(250, 253, 251, 0.85);
+  border: 1.5px solid #e7eeea;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.field-input:focus {
+  outline: none;
+  background-color: #ffffff;
+  border-color: #0e9f6e;
+  box-shadow: 0 0 0 4px rgba(14, 159, 110, 0.12);
+}
+
+.otp-input {
+  letter-spacing: 12px;
+  font-family: monospace;
+  font-size: 24px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.entrance-anim {
+  animation: cardFadeIn 180ms ease-out both;
+}
+@keyframes cardFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* =============================================================
+   DARK THEME GLOBAL ADAPTATIONS (Tables, Cards, Inputs, Modals)
+   ============================================================= */
+.dark table {
+  color: #cbd5e1;
+}
+
+.dark thead {
+  background-color: rgba(30, 41, 59, 0.75) !important;
+  color: #94a3b8 !important;
+  border-color: #334155 !important;
+}
+
+.dark thead tr {
+  background-color: transparent !important;
+  border-color: #334155 !important;
+}
+
+.dark thead th {
+  color: #94a3b8 !important;
+  border-color: #334155 !important;
+}
+
+.dark tbody tr {
+  border-color: #1e293b !important;
+}
+
+.dark tbody tr:hover {
+  background-color: rgba(30, 41, 59, 0.45) !important;
+}
+
+.dark tbody td {
+  border-color: #1e293b !important;
+}
+
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-200\/90 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e293b !important;
+}
+
+/* Global Dark Form Elements and Selects (Excludes Auth Pages) */
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) select,
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="text"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="email"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="password"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="number"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="search"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="date"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) input[type="datetime-local"],
+.dark :not(.login-root, .forgot-pwd-root, .reset-pwd-root, .login-root *, .forgot-pwd-root *, .reset-pwd-root *) textarea {
+  color-scheme: dark;
+}
+
+/* =============================================================
+   AUTH THEME ISOLATION (Login, Forgot Password, Reset Password)
+   Light / Dark mode changes must never affect the auth pages
+   ============================================================= */
+.login-root,
+.forgot-pwd-root,
+.reset-pwd-root {
+  color-scheme: light !important;
+  --background: #f8fafc !important;
+  --foreground: #122a22 !important;
+  background-color: #f8fafc !important;
+  color: #122a22 !important;
+}
+
+.login-root *,
+.forgot-pwd-root *,
+.reset-pwd-root * {
+  color-scheme: light !important;
+}
+
+.login-root .glass-login-card,
+.forgot-pwd-root .glass-pwd-card,
+.reset-pwd-root .glass-pwd-card {
+  background: rgba(255, 255, 255, 0.75) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  color: #122a22 !important;
+  box-shadow: 
+    0 24px 60px -12px rgba(15, 23, 42, 0.08),
+    0 12px 28px -8px rgba(0, 108, 73, 0.06),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 1px 0 rgba(0, 0, 0, 0.02) !important;
+}
+
+.login-root .field-input,
+.forgot-pwd-root .field-input,
+.reset-pwd-root .field-input {
+  background-color: rgba(250, 253, 251, 0.85) !important;
+  border: 1.5px solid #e7eeea !important;
+  color: #1e293b !important;
+  color-scheme: light !important;
+}
+
+.login-root .field-input:focus,
+.forgot-pwd-root .field-input:focus,
+.reset-pwd-root .field-input:focus {
+  outline: none !important;
+  background-color: #ffffff !important;
+  border-color: #0e9f6e !important;
+  box-shadow: 0 0 0 4px rgba(14, 159, 110, 0.12) !important;
+  color: #1e293b !important;
+}
+
+.login-root .otp-input,
+.forgot-pwd-root .otp-input,
+.reset-pwd-root .otp-input {
+  background-color: #ffffff !important;
+  border: 1.5px solid #0e9f6e !important;
+  color: #122a22 !important;
+  color-scheme: light !important;
+}
+
+/* ==========================================================================
+   Medical DNA Double-Helix Loader Animations (CSS/GPU Accelerated)
+   ========================================================================== */
+
+@keyframes dna-node-a {
+  0% {
+    transform: translate3d(-18px, 0, 0) scale(0.95);
+    opacity: 0.8;
+  }
+  25% {
+    transform: translate3d(0px, 0, 0) scale(1.25);
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(18px, 0, 0) scale(0.95);
+    opacity: 0.8;
+  }
+  75% {
+    transform: translate3d(0px, 0, 0) scale(0.72);
+    opacity: 0.38;
+  }
+  100% {
+    transform: translate3d(-18px, 0, 0) scale(0.95);
+    opacity: 0.8;
+  }
+}
+
+@keyframes dna-node-b {
+  0% {
+    transform: translate3d(18px, 0, 0) scale(0.95);
+    opacity: 0.8;
+  }
+  25% {
+    transform: translate3d(0px, 0, 0) scale(0.72);
+    opacity: 0.38;
+  }
+  50% {
+    transform: translate3d(-18px, 0, 0) scale(0.95);
+    opacity: 0.8;
+  }
+  75% {
+    transform: translate3d(0px, 0, 0) scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(18px, 0, 0) scale(0.95);
+    opacity: 0.8;
+  }
+}
+
+@keyframes dna-connector {
+  0% {
+    transform: scaleX(1);
+    opacity: 0.55;
+  }
+  25% {
+    transform: scaleX(0.06);
+    opacity: 0.15;
+  }
+  50% {
+    transform: scaleX(1);
+    opacity: 0.55;
+  }
+  75% {
+    transform: scaleX(0.06);
+    opacity: 0.15;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0.55;
+  }
+}
+
+@keyframes dna-glow-pulse {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.02);
+  }
+}
+
+.dna-helix-svg {
+  will-change: transform;
+  contain: layout style paint;
+}
+
+.dna-node-strand-a {
+  animation: dna-node-a var(--dna-speed, 2.4s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-origin: center center;
+  transform-box: fill-box;
+}
+
+.dna-node-strand-b {
+  animation: dna-node-b var(--dna-speed, 2.4s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-origin: center center;
+  transform-box: fill-box;
+}
+
+.dna-rung-connector {
+  animation: dna-connector var(--dna-speed, 2.4s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-origin: 30px center;
+  transform-box: fill-box;
+}
+
+.dna-ambient-glow {
+  animation: dna-glow-pulse 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dna-node-strand-a,
+  .dna-node-strand-b,
+  .dna-rung-connector,
+  .dna-ambient-glow {
+    animation: none !important;
+  }
 }

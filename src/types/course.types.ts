@@ -1,0 +1,212 @@
+export type CourseStatus = "ACTIVE" | "INACTIVE" | "DRAFT";
+
+export type DeliveryMode = "INDIVIDUAL" | "GROUP";
+
+export type CoursePaymentType = "FULL_PAYMENT" | "TWO_INSTALLMENTS" | "MONTHLY";
+
+export type CourseSessionStatus = "SCHEDULED" | "RESCHEDULED" | "CANCELLED" | "COMPLETED";
+
+export type ExamType = "MIDTERM" | "FINAL" | "QUIZ" | "MOCK";
+
+export interface CourseDeliveryOption {
+  deliveryOptionId?: number;
+  courseId?: number;
+  mode: DeliveryMode;
+  price: number | string;
+  isActive?: boolean;
+}
+
+export interface CoursePaymentOption {
+  paymentOptionId?: number;
+  courseId?: number;
+  paymentType: CoursePaymentType;
+  isEnabled?: boolean;
+}
+
+export interface CourseSession {
+  sessionId: number;
+  batchId: number;
+  sessionNumber: number;
+  title: string | null;
+  scheduledStartAt: string;
+  scheduledEndAt: string;
+  timezone: string;
+  liveUrl: string | null;
+  status: CourseSessionStatus;
+  originalStartAt: string | null;
+  originalEndAt: string | null;
+  rescheduleReason: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ExamItem {
+  examId: number;
+  batchId: number;
+  title: string;
+  examType: ExamType;
+  startAt: string;
+  endAt: string;
+  durationMins?: number;
+  totalMarks?: number;
+  passMarks?: number;
+  status?: string;
+}
+
+export interface BatchItem {
+  batchId: number;
+  batchName: string;
+  batchType: "CORE_THEORY" | "RAPID_REVISION" | null;
+  capacity: number;
+  accessStatus?: "OPEN" | "CLOSED";
+  status: "ACTIVE" | "INACTIVE" | "COMPLETED";
+  startDate: string | null;
+  endDate: string | null;
+  courseSessions?: CourseSession[];
+  exams?: ExamItem[];
+}
+
+export interface CourseModule {
+  moduleId: number;
+  courseId: number;
+  moduleName: string;
+  moduleOrder: number;
+  description?: string | null;
+  status: "ACTIVE" | "INACTIVE";
+  bannerImageUrl?: string | null;
+  curriculumText?: string | null;
+  curriculumPdfUrl?: string | null;
+}
+
+export interface CreateModuleInput {
+  moduleName: string;
+  description?: string | null;
+  status?: "ACTIVE" | "INACTIVE";
+  curriculumText?: string | null;
+}
+
+export interface UpdateModuleInput {
+  moduleName?: string;
+  description?: string | null;
+  status?: "ACTIVE" | "INACTIVE";
+  curriculumText?: string | null;
+}
+
+export interface Course {
+  courseId: number;
+  courseName: string;
+  description: string | null;
+  price: number | string;
+  durationWeeks: number;
+  status: CourseStatus;
+  currencyCode?: string | null;
+  createdAt: string;
+  deliveryOptions?: CourseDeliveryOption[];
+  paymentOptions?: CoursePaymentOption[];
+  batches?: BatchItem[];
+  modules?: CourseModule[];
+  // Compatibility aliases
+  course_id?: number;
+  course_name?: string;
+}
+
+export interface CourseFilters {
+  search?: string;
+  status?: CourseStatus | "";
+  minPrice?: number | string;
+  maxPrice?: number | string;
+  minDurationWeeks?: number | string;
+  maxDurationWeeks?: number | string;
+  sortBy?: "createdAt" | "courseName" | "price" | "durationWeeks";
+  sortOrder?: "asc" | "desc";
+}
+
+export interface CreateCourseInput {
+  courseName: string;
+  description?: string | null;
+  price?: number;
+  durationWeeks: number;
+  status?: CourseStatus;
+  currencyCode?: string | null;
+  deliveryOptions?: Array<{ mode: DeliveryMode; price: number; isActive?: boolean }>;
+  paymentOptions?: Array<{ paymentType: CoursePaymentType; isEnabled?: boolean } | CoursePaymentType>;
+  initialBatch?: {
+    batchName: string;
+    batchType: "CORE_THEORY" | "RAPID_REVISION";
+    capacity?: number;
+    accessStatus?: "OPEN" | "CLOSED";
+    status?: "ACTIVE" | "INACTIVE";
+    startDate?: string;
+    endDate?: string;
+    sessions?: Array<{
+      sessionNumber: number;
+      title: string;
+      scheduledStartAt: string;
+      scheduledEndAt: string;
+      timezone?: string;
+      liveUrl?: string | null;
+    }>;
+    exams?: Array<{
+      title: string;
+      examType: ExamType;
+      startAt: string;
+      endAt: string;
+      totalMarks?: number;
+      passMarks?: number;
+    }>;
+  };
+  modules?: Array<{
+    moduleName: string;
+    description?: string | null;
+    curriculumText?: string | null;
+    status?: "ACTIVE" | "INACTIVE";
+  }>;
+}
+
+export interface UpdateCourseInput {
+  courseName?: string;
+  description?: string | null;
+  price?: number;
+  durationWeeks?: number;
+  status?: CourseStatus;
+  currencyCode?: string | null;
+  deliveryOptions?: Array<{ mode: DeliveryMode; price: number; isActive?: boolean }>;
+  paymentOptions?: Array<{ paymentType: CoursePaymentType; isEnabled?: boolean } | CoursePaymentType>;
+}
+
+export interface GenerateScheduleInput {
+  startDate: string;
+  academicWeeks: number;
+  recurringDays: number[];
+  startTime: string;
+  endTime: string;
+  timezone?: string;
+  liveUrl?: string;
+}
+
+export interface RescheduleSessionInput {
+  scheduledStartAt: string;
+  scheduledEndAt: string;
+  rescheduleReason?: string;
+}
+
+export interface UpdateSessionInput {
+  title?: string;
+  liveUrl?: string | null;
+}
+
+export interface CreateExamInput {
+  title: string;
+  examType: ExamType;
+  startAt: string;
+  endAt: string;
+  totalMarks: number;
+  passMarks: number;
+  durationMins?: number;
+}
+
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
+}

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="100%" height="100%">
+  <!-- Green Heart Outline -->
+  <path
+    d="M200,65 C165,5 75,10 60,90 C45,170 160,235 200,265 C240,235 355,170 340,90 C325,10 235,5 200,65 Z"
+    fill="none"
+    stroke="#4EA72E"
+    stroke-width="17"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Central Figures in Medical Blue -->
+  <g fill="#005A9E">
+    <!-- Center Main Figure -->
+    <circle cx="200" cy="98" r="25" />
+    <path d="M164,155 C164,130 178,124 200,124 C222,124 236,130 236,155 L236,236 L200,260 L164,236 Z" />
+
+    <!-- Left Figure -->
+    <circle cx="146" cy="136" r="16" />
+    <path d="M125,174 C125,160 133,154 146,154 C159,154 161,160 161,174 L161,214 L138,222 L125,208 Z" />
+
+    <!-- Right Figure -->
+    <circle cx="254" cy="136" r="16" />
+    <path d="M239,174 C239,160 241,154 254,154 C267,154 275,160 275,174 L275,208 L262,222 L239,214 Z" />
+  </g>
+
+  <!-- Typography: FAMILY MEDICINE FORUM -->
+  <text x="200" y="305" font-family="system-ui, -apple-system, 'Inter', sans-serif" font-size="34" font-weight="900" fill="#000000" text-anchor="middle" letter-spacing="1">FAMILY</text>
+  <text x="200" y="342" font-family="system-ui, -apple-system, 'Inter', sans-serif" font-size="34" font-weight="900" fill="#000000" text-anchor="middle" letter-spacing="1">MEDICINE</text>
+  <text x="200" y="380" font-family="system-ui, -apple-system, 'Inter', sans-serif" font-size="34" font-weight="900" fill="#000000" text-anchor="middle" letter-spacing="1">FORUM</text>
+</svg>
