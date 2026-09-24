@@ -60,6 +60,7 @@ export async function getMaterials(
   if (filters.page) params.append("page", filters.page.toString());
   if (filters.limit) params.append("limit", filters.limit.toString());
   if (filters.search) params.append("search", filters.search);
+  if (filters.courseId) params.append("courseId", filters.courseId.toString());
   if (filters.moduleId) params.append("moduleId", filters.moduleId.toString());
   if (filters.batchId) params.append("batchId", filters.batchId.toString());
   if (filters.category) params.append("category", filters.category);

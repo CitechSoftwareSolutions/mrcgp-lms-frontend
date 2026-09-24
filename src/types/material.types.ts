@@ -151,6 +151,8 @@ export interface MaterialFilters {
   page?: number;
   limit?: number;
   search?: string;
+  /** Resolved server-side through the material's batch relation. */
+  courseId?: number;
   moduleId?: number;
   batchId?: number;
   category?: MaterialCategory;
