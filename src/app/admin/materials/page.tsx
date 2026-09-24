@@ -301,6 +301,10 @@ export default function AdminMaterialsPage() {
       <CreateMaterialModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
+        onSubmitSuccess={() => {
+          loadMaterials();
+          loadCounts();
+        }}
         onSubmit={handleCreateMaterial}
         onBulkSubmit={handleCreateMaterialsBulk}
       />

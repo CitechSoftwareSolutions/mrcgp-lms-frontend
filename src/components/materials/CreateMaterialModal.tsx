@@ -12,11 +12,6 @@ import {
   MATERIAL_CATEGORIES,
   MATERIAL_CATEGORY_LABELS,
   MATERIAL_CATEGORY_DESCRIPTIONS,
-  MATERIAL_TYPE_LABELS,
-  MATERIAL_TYPE_DESCRIPTIONS,
-  MATERIAL_TYPE_ACCEPT,
-  CATEGORY_ALLOWED_TYPES,
-  isFileBackedType,
 } from "../../types/material.types";
 import {
   AlertCircleIcon,
@@ -29,10 +24,10 @@ import {
   Trash2Icon,
   PlusIcon,
 } from "../ui/Icons";
-import { getMaterialTypeIcon, getMaterialCategoryIcon } from "./materialDisplay";
+import { getMaterialCategoryIcon } from "./materialDisplay";
 import { getCourses } from "../../services/course.service";
 import { getBatches } from "../../services/batch.service";
-import { createMaterialsBulk } from "../../services/material.service";
+import { createMaterial } from "../../services/material.service";
 import { apiRequest } from "../../services/api";
 import { Course } from "../../types/course.types";
 import { Batch } from "../../types/batch.types";
@@ -40,45 +35,50 @@ import { Batch } from "../../types/batch.types";
 interface CreateMaterialModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: CreateMaterialInput) => Promise<void>;
+  onSubmitSuccess?: () => void;
+  onSubmit?: (data: CreateMaterialInput) => Promise<void>;
   onBulkSubmit?: (data: CreateMaterialBulkInput) => Promise<void>;
 }
 
 const MAX_FILE_SIZE_MB = 50;
 
+/** Allowed delivery formats for Bulk Material Upload */
+const BULK_ALLOWED_TYPES: { type: MaterialType; label: string; accept?: string }[] = [
+  { type: "PDF", label: "PDF File", accept: ".pdf" },
+  { type: "DOCUMENT", label: "Office Document", accept: ".doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.zip" },
+  { type: "LINK", label: "External Link" },
+];
+
+const FILE_ACCEPT_TYPES = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.zip";
+
 export function CreateMaterialModal({
   isOpen,
   onClose,
-  onSubmit,
-  onBulkSubmit,
+  onSubmitSuccess,
 }: CreateMaterialModalProps) {
-  // Step 1: Material Category & Delivery Type
+  // Shared / Common Fields
   const [category, setCategory] = useState<MaterialCategory | null>(null);
-  const [materialType, setMaterialType] = useState<MaterialType | null>(null);
-
-  // Common metadata fields
-  const [description, setDescription] = useState("");
+  const [selectedCourseId, setSelectedCourseId] = useState<number | "">("");
   const [moduleId, setModuleId] = useState<number | "">("");
   const [batchId, setBatchId] = useState<number | "">("");
-  const [selectedCourseId, setSelectedCourseId] = useState<number | "">("");
+  const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<MaterialVisibility>("VISIBLE");
   const [allowDownload, setAllowDownload] = useState(true);
   const [deadlineAt, setDeadlineAt] = useState("");
 
-  // Multi-material bulk queue state
-  const [queuedItems, setQueuedItems] = useState<BulkMaterialQueueItem[]>([]);
+  // Material Items Queue
+  const [items, setItems] = useState<BulkMaterialQueueItem[]>([]);
 
-  // Single-item fallback inputs (when queue is empty or for Link/Text types)
-  const [singleTitle, setSingleTitle] = useState("");
-  const [singleFileUrl, setSingleFileUrl] = useState("");
-  const [singleTextContent, setSingleTextContent] = useState("");
-
-  // Domain data options
+  // Domain Options State
   const [courses, setCourses] = useState<Course[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [modules, setModules] = useState<{ moduleId: number; moduleName: string }[]>([]);
+
+  // Execution & Progress State
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<{ current: number; total: number } | null>(null);
+  const [globalError, setGlobalError] = useState<string | null>(null);
+  const [partialFailureMessage, setPartialFailureMessage] = useState<string | null>(null);
 
   // Load available Courses and Batches when modal opens
   useEffect(() => {
@@ -151,8 +151,7 @@ export function CreateMaterialModal({
     }
   };
 
-  // Fetch modules when course changes
-  // REQUIREMENT 1: If course has only 1 module (single unified course), auto-assign moduleId!
+  // Fetch modules when course changes. Single Unified Course auto-binds module ID!
   const isSingleModule = modules.length === 1;
 
   useEffect(() => {
@@ -170,7 +169,6 @@ export function CreateMaterialModal({
         if (isMounted && res.data && res.data.length > 0) {
           setModules(res.data);
           if (res.data.length === 1) {
-            // SINGLE UNIFIED COURSE: Auto-select single module ID
             setModuleId(res.data[0].moduleId);
           } else {
             setModuleId("");
@@ -192,267 +190,307 @@ export function CreateMaterialModal({
     };
   }, [selectedCourseId]);
 
-  // Reset form when modal closes
+  // Reset modal state when modal closes
   useEffect(() => {
     if (!isOpen) {
       setCategory(null);
-      setMaterialType(null);
-      setDescription("");
       setSelectedCourseId("");
       setBatchId("");
       setModuleId("");
-      setQueuedItems([]);
-      setSingleTitle("");
-      setSingleFileUrl("");
-      setSingleTextContent("");
-      setDeadlineAt("");
+      setDescription("");
       setVisibility("VISIBLE");
       setAllowDownload(true);
-      setErrorMessage(null);
+      setDeadlineAt("");
+      setItems([]);
+      setGlobalError(null);
+      setPartialFailureMessage(null);
+      setUploadProgress(null);
       setIsSubmitting(false);
     }
   }, [isOpen]);
 
-  // Picking a category resets the format choice
-  const handleCategorySelect = (nextCategory: MaterialCategory) => {
-    setCategory(nextCategory);
-    setErrorMessage(null);
-
-    const allowed = CATEGORY_ALLOWED_TYPES[nextCategory];
-    if (materialType && !allowed.includes(materialType)) {
-      setMaterialType(null);
-      setQueuedItems([]);
-      setSingleFileUrl("");
-      setSingleTextContent("");
-    }
-  };
-
-  const handleTypeSelect = (nextType: MaterialType) => {
-    setMaterialType(nextType);
-    setQueuedItems([]);
-    setErrorMessage(null);
-  };
-
-  const allowedTypes = category ? CATEGORY_ALLOWED_TYPES[category] : [];
-  const accept = materialType ? MATERIAL_TYPE_ACCEPT[materialType] : undefined;
-
-  // Handle multi-file selection from input
-  const handleFilesSelected = (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    setErrorMessage(null);
+  // Handle selecting multiple files from file picker or drag-and-drop
+  const handleFilesSelected = (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setGlobalError(null);
+    setPartialFailureMessage(null);
 
     const newItems: BulkMaterialQueueItem[] = [];
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
+
+    for (let i = 0; i < fileList.length; i++) {
+      const file = fileList[i];
 
       if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-        setErrorMessage(
+        setGlobalError(
           `"${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)}MB. Maximum allowed file size is ${MAX_FILE_SIZE_MB}MB.`
         );
         return;
       }
 
-      const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
-      const autoTitle = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+      // Extract clean title from filename
+      const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ").trim();
+      const autoTitle = cleanName ? cleanName.charAt(0).toUpperCase() + cleanName.slice(1) : "Material Document";
+
+      // Detect PDF vs DOCUMENT
+      const isPdf = file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
+      const materialType: MaterialType = isPdf ? "PDF" : "DOCUMENT";
 
       newItems.push({
-        id: `${Date.now()}-${Math.random()}-${i}`,
-        file,
+        id: `${Date.now()}-${Math.random().toString(36).substring(2, 9)}-${i}`,
         title: autoTitle,
+        materialType,
+        file,
+        status: "PENDING",
       });
     }
 
-    setQueuedItems((prev) => [...prev, ...newItems]);
+    setItems((prev) => [...prev, ...newItems]);
   };
 
-  // Remove item from queue
-  const handleRemoveQueuedItem = (id: string) => {
-    setQueuedItems((prev) => prev.filter((item) => item.id !== id));
+  // Add a new LINK item card manually
+  const handleAddLinkItem = () => {
+    setGlobalError(null);
+    setPartialFailureMessage(null);
+    setItems((prev) => [
+      ...prev,
+      {
+        id: `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+        title: "",
+        materialType: "LINK",
+        fileUrl: "",
+        status: "PENDING",
+      },
+    ]);
   };
 
-  // Update item title in queue
-  const handleUpdateQueuedTitle = (id: string, newTitle: string) => {
-    setQueuedItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, title: newTitle } : item))
+  // Remove individual item card from queue
+  const handleRemoveItem = (id: string) => {
+    setItems((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  // Update specific item properties
+  const handleUpdateItem = (id: string, updates: Partial<BulkMaterialQueueItem>) => {
+    setItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...updates, error: undefined } : item))
     );
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Process Batch Upload sequentially using POST /api/materials (1 request per material)
+  const handleStartUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage(null);
+    setGlobalError(null);
+    setPartialFailureMessage(null);
 
+    // Common Field Validations
     if (!category) {
-      setErrorMessage("Please choose a material category first.");
-      return;
-    }
-    if (!materialType) {
-      setErrorMessage("Please choose how this material will be delivered.");
+      setGlobalError("Please choose a material category.");
       return;
     }
     if (!selectedCourseId) {
-      setErrorMessage("Please select a Course.");
+      setGlobalError("Please select a Course.");
       return;
     }
     if (!moduleId || Number(moduleId) <= 0) {
-      setErrorMessage("A valid Module is required.");
+      setGlobalError("A valid Module is required.");
       return;
     }
     if (!batchId || Number(batchId) <= 0) {
-      setErrorMessage("A valid Batch is required.");
+      setGlobalError("A valid Batch is required.");
       return;
     }
 
-    // Determine payload items
-    let finalItems: BulkMaterialQueueItem[] = [];
+    // Filter target items (pending or failed)
+    const targetItems = items.filter((item) => item.status === "PENDING" || item.status === "FAILED");
 
-    if (materialType === "LINK") {
-      const trimmed = singleFileUrl.trim();
-      if (!trimmed) {
-        setErrorMessage("Please provide a valid external resource URL.");
-        return;
-      }
-      if (!/^https?:\/\/.+/i.test(trimmed)) {
-        setErrorMessage("Please enter a valid HTTP or HTTPS URL (e.g. https://bnf.nice.org.uk).");
-        return;
-      }
-      if (!singleTitle.trim()) {
-        setErrorMessage("Material title is required.");
-        return;
-      }
-      finalItems = [{ id: "link-1", title: singleTitle.trim(), fileUrl: trimmed }];
-    } else if (materialType === "TEXT") {
-      if (!singleTextContent.trim()) {
-        setErrorMessage("Please type the summary points. They are converted into a PDF for students.");
-        return;
-      }
-      if (!singleTitle.trim()) {
-        setErrorMessage("Material title is required.");
-        return;
-      }
-      finalItems = [{ id: "text-1", title: singleTitle.trim(), textContent: singleTextContent }];
-    } else {
-      // File-backed types (PDF, DOCUMENT, IMAGE)
-      if (queuedItems.length === 0) {
-        setErrorMessage(`Please select at least one ${MATERIAL_TYPE_LABELS[materialType].toLowerCase()} to upload.`);
-        return;
-      }
+    if (items.length === 0) {
+      setGlobalError("Please add at least one material to upload.");
+      return;
+    }
 
-      // Validate all items in queue
-      for (const item of queuedItems) {
-        if (!item.title.trim()) {
-          setErrorMessage(`Title is required for file "${item.file?.name || 'uploaded file'}".`);
-          return;
-        }
-      }
-      finalItems = queuedItems;
+    if (targetItems.length === 0) {
+      // All items are already successful
+      onClose();
+      if (onSubmitSuccess) onSubmitSuccess();
+      return;
     }
 
     setIsSubmitting(true);
-    try {
-      if (finalItems.length === 1 && !isFileBackedType(materialType)) {
-        // Single non-file submit (or backwards compatible single upload)
-        await onSubmit({
+    let successCount = 0;
+    let failureCount = 0;
+
+    const totalToUpload = targetItems.length;
+    setUploadProgress({ current: 0, total: totalToUpload });
+
+    for (let index = 0; index < targetItems.length; index++) {
+      const target = targetItems[index];
+      setUploadProgress({ current: index + 1, total: totalToUpload });
+
+      // Validate individual item before submitting
+      if (!target.title.trim()) {
+        setItems((prev) =>
+          prev.map((i) => (i.id === target.id ? { ...i, status: "FAILED", error: "Title is required." } : i))
+        );
+        failureCount++;
+        continue;
+      }
+
+      if (target.materialType === "LINK") {
+        const trimmedUrl = (target.fileUrl || "").trim();
+        if (!trimmedUrl) {
+          setItems((prev) =>
+            prev.map((i) => (i.id === target.id ? { ...i, status: "FAILED", error: "External URL is required for LINK type." } : i))
+          );
+          failureCount++;
+          continue;
+        }
+        if (!/^https?:\/\/.+/i.test(trimmedUrl)) {
+          setItems((prev) =>
+            prev.map((i) =>
+              i.id === target.id
+                ? { ...i, status: "FAILED", error: "Enter a valid HTTP or HTTPS URL (e.g. https://bnf.nice.org.uk)." }
+                : i
+            )
+          );
+          failureCount++;
+          continue;
+        }
+      } else {
+        // PDF or DOCUMENT
+        if (!target.file) {
+          setItems((prev) =>
+            prev.map((i) =>
+              i.id === target.id ? { ...i, status: "FAILED", error: `A valid ${target.materialType} file is required.` } : i
+            )
+          );
+          failureCount++;
+          continue;
+        }
+      }
+
+      // Set status to UPLOADING
+      setItems((prev) =>
+        prev.map((i) => (i.id === target.id ? { ...i, status: "UPLOADING", error: undefined } : i))
+      );
+
+      try {
+        await createMaterial({
           moduleId: Number(moduleId),
           batchId: Number(batchId),
           category,
-          materialType,
-          title: finalItems[0].title,
+          materialType: target.materialType,
+          title: target.title.trim(),
           description: description.trim() || undefined,
-          file: finalItems[0].file,
-          fileUrl: finalItems[0].fileUrl,
-          textContent: finalItems[0].textContent,
+          file: target.file,
+          fileUrl: target.fileUrl?.trim(),
           allowDownload,
           visibility,
           status: visibility === "VISIBLE" ? "ACTIVE" : "INACTIVE",
           deadlineAt: deadlineAt ? new Date(deadlineAt).toISOString() : undefined,
         });
-      } else {
-        // Bulk or multi-file creation
-        const bulkPayload: CreateMaterialBulkInput = {
-          moduleId: Number(moduleId),
-          batchId: Number(batchId),
-          category,
-          materialType,
-          description: description.trim() || undefined,
-          allowDownload,
-          visibility,
-          status: visibility === "VISIBLE" ? "ACTIVE" : "INACTIVE",
-          deadlineAt: deadlineAt ? new Date(deadlineAt).toISOString() : undefined,
-          items: finalItems,
-        };
 
-        if (onBulkSubmit) {
-          await onBulkSubmit(bulkPayload);
-        } else {
-          await createMaterialsBulk(bulkPayload);
-        }
+        // Mark SUCCESS
+        setItems((prev) =>
+          prev.map((i) => (i.id === target.id ? { ...i, status: "SUCCESS", error: undefined } : i))
+        );
+        successCount++;
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : "Failed to upload material.";
+        setItems((prev) =>
+          prev.map((i) => (i.id === target.id ? { ...i, status: "FAILED", error: message } : i))
+        );
+        failureCount++;
       }
+    }
 
+    setIsSubmitting(false);
+    setUploadProgress(null);
+
+    // Calculate final counts across full queue
+    const currentQueue = items; // updated state in next render, but check counts
+    if (failureCount === 0) {
+      // 100% success! Refresh list once and close modal.
+      if (onSubmitSuccess) onSubmitSuccess();
       onClose();
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage("Failed to save material(s). Please try again.");
-      }
-    } finally {
-      setIsSubmitting(false);
+    } else {
+      // Partial failure — keep modal open, show clear summary, allow "Retry Failed"
+      setPartialFailureMessage(
+        `${successCount} material(s) uploaded successfully. ${failureCount} failed. Please review errors and click "Retry Failed".`
+      );
     }
   };
 
   const CategoryIcon = getMaterialCategoryIcon();
 
+  const failedItems = items.filter((i) => i.status === "FAILED");
+  const pendingItems = items.filter((i) => i.status === "PENDING");
+  const successItems = items.filter((i) => i.status === "SUCCESS");
+
+  const hasFailedOnly = failedItems.length > 0 && pendingItems.length === 0;
+  const targetItemCount = hasFailedOnly ? failedItems.length : pendingItems.length + failedItems.length;
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Upload Lecture Material"
-      subtitle="Select category & target cohort, then upload one or multiple materials at once."
-      maxWidth="lg"
+      title="Upload Lecture Materials"
+      subtitle="Select category & target cohort, then add one or multiple materials at once."
+      maxWidth="xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {errorMessage && (
-          <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg flex items-start gap-2 text-xs text-rose-800">
+      <form onSubmit={handleStartUpload} className="space-y-4">
+        {/* Global Error Alert */}
+        {globalError && (
+          <div className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 rounded-lg flex items-start gap-2 text-xs text-rose-800 dark:text-rose-300">
             <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-            <span>{errorMessage}</span>
+            <span>{globalError}</span>
           </div>
         )}
 
-        {/* STEP 1 — Category */}
+        {/* Partial Failure Summary Alert */}
+        {partialFailureMessage && (
+          <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-lg flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
+            <AlertCircleIcon className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <span>{partialFailureMessage}</span>
+          </div>
+        )}
+
+        {/* STEP 1 — Material Category */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] font-bold mr-1.5">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-on-primary text-[10px] font-bold mr-1.5">
               1
             </span>
             Material Category *
           </label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {MATERIAL_CATEGORIES.map((cat) => {
               const isSelected = category === cat;
               return (
                 <button
                   key={cat}
                   type="button"
-                  onClick={() => handleCategorySelect(cat)}
+                  onClick={() => setCategory(cat)}
+                  disabled={isSubmitting}
                   aria-pressed={isSelected}
-                  className={`flex flex-col items-start p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  className={`flex flex-col items-start p-2 rounded-xl border text-left transition-all cursor-pointer ${
                     isSelected
-                      ? "border-emerald-600 bg-emerald-50 text-emerald-900 shadow-2xs ring-1 ring-emerald-600"
-                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:border-slate-300"
+                      ? "border-primary bg-primary/10 text-primary dark:text-emerald-300 shadow-2xs ring-1 ring-primary dark:bg-primary/20"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50"
                   }`}
                 >
                   <span className="flex items-center gap-1.5 w-full">
                     <CategoryIcon
-                      className={`w-4 h-4 shrink-0 ${isSelected ? "text-emerald-700" : "text-slate-400"}`}
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        isSelected ? "text-primary dark:text-emerald-400" : "text-slate-400"
+                      }`}
                     />
                     <span className="text-[11px] font-semibold leading-tight">
                       {MATERIAL_CATEGORY_LABELS[cat]}
                     </span>
                     {isSelected && (
-                      <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-600 ml-auto shrink-0" />
+                      <CheckCircleIcon className="w-3.5 h-3.5 text-primary dark:text-emerald-400 ml-auto shrink-0" />
                     )}
                   </span>
-                  <span className="text-[10px] text-slate-500 mt-0.5 leading-tight">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-tight truncate w-full">
                     {MATERIAL_CATEGORY_DESCRIPTIONS[cat]}
                   </span>
                 </button>
@@ -461,63 +499,7 @@ export function CreateMaterialModal({
           </div>
         </div>
 
-        {/* STEP 2 — Delivery Format */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-            <span
-              className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-bold mr-1.5 ${
-                category ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-500"
-              }`}
-            >
-              2
-            </span>
-            Content Type *
-          </label>
-
-          {!category ? (
-            <div className="p-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 text-center">
-              <span className="text-[11px] text-slate-500">
-                Pick a category above to see the available content types.
-              </span>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              {allowedTypes.map((type) => {
-                const Icon = getMaterialTypeIcon(type);
-                const isSelected = materialType === type;
-                return (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => handleTypeSelect(type)}
-                    aria-pressed={isSelected}
-                    className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
-                      isSelected
-                        ? "border-emerald-600 bg-emerald-50 text-emerald-900 font-semibold shadow-2xs ring-1 ring-emerald-600"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:border-slate-300"
-                    }`}
-                    title={MATERIAL_TYPE_DESCRIPTIONS[type]}
-                  >
-                    <Icon
-                      className={`w-4 h-4 mb-1 ${isSelected ? "text-emerald-700" : "text-slate-400"}`}
-                    />
-                    <span className="text-[11px] font-medium leading-tight">
-                      {MATERIAL_TYPE_LABELS[type]}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {materialType && (
-            <span className="text-[11px] text-slate-500 mt-1.5 block">
-              {MATERIAL_TYPE_DESCRIPTIONS[materialType]}
-            </span>
-          )}
-        </div>
-
-        {/* STEP 3 — Course, Module & Batch Selectors (Dynamic Module Hiding & 2-Way Filter) */}
+        {/* STEP 2 — Course, Module & Batch Selectors */}
         <div
           className={`grid grid-cols-1 ${
             !isSingleModule && modules.length > 1 ? "sm:grid-cols-3" : "sm:grid-cols-2"
@@ -525,13 +507,14 @@ export function CreateMaterialModal({
         >
           {/* Select Course */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Select Course *
             </label>
             <select
               value={selectedCourseId}
               onChange={(e) => handleCourseChange(e.target.value ? Number(e.target.value) : "")}
-              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              disabled={isSubmitting}
+              className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-primary"
               required
             >
               <option value="">-- Choose a course --</option>
@@ -543,17 +526,18 @@ export function CreateMaterialModal({
             </select>
           </div>
 
-          {/* Module Box: DYNAMICALLY HIDDEN when course has only 1 module (Single Unified Course)! */}
+          {/* Module Box: DYNAMICALLY HIDDEN when course has only 1 module (Single Unified Course) */}
           {!isSingleModule && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Module *
               </label>
               {modules.length > 0 ? (
                 <select
                   value={moduleId}
                   onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  disabled={isSubmitting}
+                  className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-primary"
                   required
                 >
                   <option value="">-- Choose a module --</option>
@@ -569,22 +553,24 @@ export function CreateMaterialModal({
                   type="number"
                   value={moduleId}
                   onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
+                  disabled={isSubmitting}
                   required
                 />
               )}
             </div>
           )}
 
-          {/* Target Cohort / Batch with 2-Way Filter & Auto-selection */}
+          {/* Target Cohort / Batch */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Target Cohort / Batch *
             </label>
             {availableBatches.length > 0 ? (
               <select
                 value={batchId}
                 onChange={(e) => handleBatchChange(e.target.value ? Number(e.target.value) : "")}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                disabled={isSubmitting}
+                className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-primary"
                 required
               >
                 <option value="">-- Select a batch --</option>
@@ -600,85 +586,29 @@ export function CreateMaterialModal({
                 type="number"
                 value={batchId}
                 onChange={(e) => handleBatchChange(e.target.value ? Number(e.target.value) : "")}
+                disabled={isSubmitting}
                 required
               />
             )}
           </div>
         </div>
 
-        {/* STEP 4 — Material Content & File-backed Multi-Upload Queue */}
-        {materialType === "LINK" && (
-          <>
-            <Input
-              label="Material Title *"
-              placeholder="e.g. Clinical Guidelines for Cardiovascular Medicine"
-              value={singleTitle}
-              onChange={(e) => setSingleTitle(e.target.value)}
-              required
-            />
-            <Input
-              label="External Resource URL *"
-              placeholder="https://example.com/reference-guidelines"
-              value={singleFileUrl}
-              onChange={(e) => setSingleFileUrl(e.target.value)}
-              leftIcon={<LinkIcon className="w-4 h-4 text-slate-400" />}
-              required
-            />
-          </>
-        )}
-
-        {materialType === "TEXT" && (
-          <>
-            <Input
-              label="Material Title *"
-              placeholder="e.g. Summary of Hypertension NICE Guidelines"
-              value={singleTitle}
-              onChange={(e) => setSingleTitle(e.target.value)}
-              required
-            />
-            <div>
-              <label
-                htmlFor="material-text-content"
-                className="block text-xs font-semibold text-slate-700 mb-1"
-              >
-                Point-wise Summary *
-              </label>
-              <textarea
-                id="material-text-content"
-                value={singleTextContent}
-                onChange={(e) => setSingleTextContent(e.target.value)}
-                rows={7}
-                placeholder={
-                  "Key points:\n- First point\n- Second point\n\nMonitoring:\n1. Recheck at 4 weeks\n2. Annual bloods"
-                }
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white font-mono leading-relaxed focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-y"
-                required
-              />
-              <span className="text-[11px] text-slate-500 mt-1 block">
-                Lines starting with <code className="font-mono">-</code>, <code className="font-mono">*</code> or{" "}
-                <code className="font-mono">1.</code> become bullets. Students download this as a PDF.
+        {/* STEP 3 — Multi-Material Uploader & Cards Queue */}
+        <div className="space-y-3 pt-1">
+          <div className="flex items-center justify-between">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-on-primary text-[10px] font-bold mr-1.5">
+                3
               </span>
-            </div>
-          </>
-        )}
-
-        {/* MULTI-FILE / BULK UPLOADER for PDF, DOCUMENT, IMAGE */}
-        {materialType && isFileBackedType(materialType) && (
-          <div className="space-y-3">
-            <label className="block text-xs font-semibold text-slate-700">
-              Select {MATERIAL_TYPE_LABELS[materialType]} File(s) *{" "}
-              <span className="text-slate-400 font-normal">
-                (You can select several files at once)
-              </span>
+              Materials to Upload ({items.length})
             </label>
-
-            {/* Dropzone with multiple attribute */}
-            <div className="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center hover:border-emerald-500 hover:bg-emerald-50/20 transition-all">
+            <div className="flex items-center gap-2">
               <input
                 type="file"
-                id="material-multi-file-input"
-                accept={accept}
+                id="material-bulk-file-input"
+                accept={FILE_ACCEPT_TYPES}
                 multiple
+                disabled={isSubmitting}
                 onChange={(e) => {
                   handleFilesSelected(e.target.files);
                   e.target.value = "";
@@ -686,223 +616,293 @@ export function CreateMaterialModal({
                 className="hidden"
               />
               <label
-                htmlFor="material-multi-file-input"
-                className="cursor-pointer flex flex-col items-center"
+                htmlFor="material-bulk-file-input"
+                className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer ${
+                  isSubmitting ? "opacity-50 pointer-events-none" : ""
+                }`}
               >
-                <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center mb-2">
-                  <PlusIcon className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-xs font-semibold text-emerald-700 hover:underline">
-                    Click to select file(s)
-                  </span>{" "}
-                  <span className="text-xs text-slate-500">
-                    or drop files here to upload several materials at once
-                  </span>
-                  <span className="text-[11px] text-slate-400 block mt-1">
-                    Supports multiple selection • Max per file: {MAX_FILE_SIZE_MB}MB ({accept})
-                  </span>
-                </div>
+                <PlusIcon className="w-3.5 h-3.5 text-primary" />
+                Add Files
               </label>
+              <button
+                type="button"
+                onClick={handleAddLinkItem}
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <LinkIcon className="w-3.5 h-3.5 text-primary" />
+                Add Link
+              </button>
             </div>
+          </div>
 
-            {/* Queue List / File Cards */}
-            {queuedItems.length > 0 && (
-              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-800 border-b border-slate-100 pb-1">
-                  <span>Queued Materials ({queuedItems.length})</span>
-                  <button
-                    type="button"
-                    onClick={() => setQueuedItems([])}
-                    className="text-[11px] text-rose-600 hover:underline font-normal cursor-pointer"
+          {/* Multi-File Dropzone */}
+          <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-4 text-center hover:border-primary hover:bg-primary/5 transition-all">
+            <input
+              type="file"
+              id="material-bulk-dropzone-input"
+              accept={FILE_ACCEPT_TYPES}
+              multiple
+              disabled={isSubmitting}
+              onChange={(e) => {
+                handleFilesSelected(e.target.files);
+                e.target.value = "";
+              }}
+              className="hidden"
+            />
+            <label
+              htmlFor="material-bulk-dropzone-input"
+              className="cursor-pointer flex flex-col items-center"
+            >
+              <div className="w-8 h-8 rounded-full bg-primary/10 dark:bg-primary/20 text-primary dark:text-emerald-400 flex items-center justify-center mb-1.5">
+                <PlusIcon className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="text-xs font-semibold text-primary dark:text-emerald-400 hover:underline">
+                  Click to select multiple files
+                </span>{" "}
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  or drop PDFs and documents here
+                </span>
+                <span className="text-[10px] text-slate-400 dark:text-slate-500 block mt-0.5">
+                  Supports .pdf, .docx, .xlsx, .pptx, .txt • Max per file: {MAX_FILE_SIZE_MB}MB
+                </span>
+              </div>
+            </label>
+          </div>
+
+          {/* Queued Cards List */}
+          {items.length > 0 && (
+            <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+              {items.map((item, index) => {
+                const isUploading = item.status === "UPLOADING";
+                const isSuccess = item.status === "SUCCESS";
+                const isFailed = item.status === "FAILED";
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`p-3 rounded-xl border transition-all space-y-2 ${
+                      isSuccess
+                        ? "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/50"
+                        : isFailed
+                        ? "bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/50"
+                        : isUploading
+                        ? "bg-sky-50/50 dark:bg-sky-950/20 border-sky-200 dark:border-sky-900/50 ring-1 ring-sky-300"
+                        : "bg-slate-50/60 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700"
+                    }`}
                   >
-                    Clear All
-                  </button>
-                </div>
+                    {/* Item Card Header */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-mono font-bold text-slate-400 dark:text-slate-500 w-4 text-center">
+                          {index + 1}
+                        </span>
 
-                {queuedItems.map((item, index) => {
-                  const TypeIcon = getMaterialTypeIcon(materialType);
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50/60"
-                    >
-                      <span className="text-xs font-mono font-bold text-slate-400 w-4 text-center">
-                        {index + 1}
-                      </span>
-                      <div className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 shrink-0">
-                        <TypeIcon className="w-4 h-4" />
+                        {/* Delivery Format Select (PDF / DOCUMENT / LINK) */}
+                        <select
+                          value={item.materialType}
+                          onChange={(e) =>
+                            handleUpdateItem(item.id, { materialType: e.target.value as MaterialType })
+                          }
+                          disabled={isSubmitting || isSuccess}
+                          className="border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-800 focus:outline-none"
+                        >
+                          {BULK_ALLOWED_TYPES.map((t) => (
+                            <option key={t.type} value={t.type}>
+                              {t.label}
+                            </option>
+                          ))}
+                        </select>
                       </div>
-                      <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+
+                      {/* Per-Item Status Badges */}
+                      <div className="flex items-center gap-2">
+                        {item.status === "PENDING" && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                            Pending
+                          </span>
+                        )}
+                        {item.status === "UPLOADING" && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-300 flex items-center gap-1 animate-pulse">
+                            Uploading...
+                          </span>
+                        )}
+                        {item.status === "SUCCESS" && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
+                            <CheckCircleIcon className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                            Uploaded
+                          </span>
+                        )}
+                        {item.status === "FAILED" && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-300 flex items-center gap-1">
+                            <AlertCircleIcon className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+                            Failed
+                          </span>
+                        )}
+
+                        {/* Remove Control (disabled when uploading or success) */}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveItem(item.id)}
+                          disabled={isSubmitting || isSuccess}
+                          className="p-1 rounded-md text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                          title="Remove item"
+                        >
+                          <Trash2Icon className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Card Content Controls */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <Input
+                        placeholder="Material Title *"
+                        value={item.title}
+                        onChange={(e) => handleUpdateItem(item.id, { title: e.target.value })}
+                        disabled={isSubmitting || isSuccess}
+                        required
+                        className="py-1 text-xs"
+                      />
+
+                      {item.materialType === "LINK" ? (
                         <Input
-                          placeholder="Material Title"
-                          value={item.title}
-                          onChange={(e) => handleUpdateQueuedTitle(item.id, e.target.value)}
+                          placeholder="External URL (https://...) *"
+                          value={item.fileUrl || ""}
+                          onChange={(e) => handleUpdateItem(item.id, { fileUrl: e.target.value })}
+                          disabled={isSubmitting || isSuccess}
+                          leftIcon={<LinkIcon className="w-3.5 h-3.5 text-slate-400" />}
                           required
                           className="py-1 text-xs"
                         />
-                        <span className="text-[11px] text-slate-500 truncate" title={item.file?.name}>
-                          {item.file?.name} ({( (item.file?.size || 0) / (1024 * 1024) ).toFixed(2)} MB)
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveQueuedItem(item.id)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
-                        title="Remove file from queue"
-                      >
-                        <Trash2Icon className="w-4 h-4" />
-                      </button>
+                      ) : (
+                        <div className="flex items-center justify-between px-3 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-xs">
+                          <span className="truncate text-slate-600 dark:text-slate-300 max-w-[200px]" title={item.file?.name}>
+                            {item.file ? item.file.name : "No file attached"}
+                          </span>
+                          {item.file && (
+                            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono ml-2 shrink-0">
+                              ({(item.file.size / (1024 * 1024)).toFixed(2)} MB)
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  );
-                })}
+
+                    {/* Card-Level Error Display */}
+                    {item.error && (
+                      <div className="text-[11px] text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1 pt-0.5">
+                        <AlertCircleIcon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{item.error}</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* STEP 4 — Common Description & Access Settings */}
+        <div className="space-y-3 pt-1">
+          {/* Optional Description */}
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Description / Syllabus Notes <span className="text-slate-400 font-normal">(Optional)</span>
+            </label>
+            <textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              disabled={isSubmitting}
+              placeholder="Additional details for enrolled candidates..."
+              className="w-full text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Visibility Toggle */}
+            <button
+              type="button"
+              onClick={() => setVisibility((prev) => (prev === "VISIBLE" ? "HIDDEN" : "VISIBLE"))}
+              disabled={isSubmitting}
+              aria-pressed={visibility === "VISIBLE"}
+              className={`flex items-center justify-between p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                visibility === "VISIBLE"
+                  ? "bg-primary/10 border-primary/30 dark:bg-primary/20"
+                  : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <div
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                    visibility === "VISIBLE" ? "bg-primary text-on-primary" : "bg-slate-200 dark:bg-slate-700 text-slate-500"
+                  }`}
+                >
+                  {visibility === "VISIBLE" ? <EyeIcon className="w-3.5 h-3.5" /> : <EyeOffIcon className="w-3.5 h-3.5" />}
+                </div>
+                <div>
+                  <span className="text-xs font-bold text-slate-900 dark:text-white block leading-snug">
+                    {visibility === "VISIBLE" ? "Visible to Students" : "Hidden from Students"}
+                  </span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
+                    {visibility === "VISIBLE" ? "Enrolled candidates can access" : "Only administrators can view"}
+                  </span>
+                </div>
               </div>
-            )}
+            </button>
+
+            {/* Download Access Toggle */}
+            <button
+              type="button"
+              onClick={() => setAllowDownload((prev) => !prev)}
+              disabled={isSubmitting}
+              aria-pressed={allowDownload}
+              className={`flex items-center justify-between p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                allowDownload
+                  ? "bg-primary/10 border-primary/30 dark:bg-primary/20"
+                  : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <div
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                    allowDownload ? "bg-primary text-on-primary" : "bg-slate-200 dark:bg-slate-700 text-slate-500"
+                  }`}
+                >
+                  {allowDownload ? <DownloadIcon className="w-3.5 h-3.5" /> : <LockIcon className="w-3.5 h-3.5" />}
+                </div>
+                <div>
+                  <span className="text-xs font-bold text-slate-900 dark:text-white block leading-snug">
+                    {allowDownload ? "Downloads Allowed" : "Downloads Blocked"}
+                  </span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
+                    {allowDownload ? "Candidates can save local copy" : "Viewable in browser only"}
+                  </span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        {/* Real-time Upload Progress Bar */}
+        {uploadProgress && (
+          <div className="space-y-1.5 pt-2">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span>Uploading {uploadProgress.current} of {uploadProgress.total}...</span>
+              <span>{Math.round((uploadProgress.current / uploadProgress.total) * 100)}%</span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div
+                className="h-full bg-primary transition-all duration-300 ease-out"
+                style={{ width: `${(uploadProgress.current / uploadProgress.total) * 100}%` }}
+              />
+            </div>
           </div>
         )}
 
-        {/* Optional Description */}
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-700">
-            Description / Syllabus Notes <span className="text-slate-400 font-normal">(Optional)</span>
-          </label>
-          <textarea
-            rows={2}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Additional details for enrolled candidates..."
-            className="w-full text-xs rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-          />
-        </div>
-
-        {/* Visibility */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-            Material Visibility
-          </label>
-          <button
-            type="button"
-            onClick={() => setVisibility((prev) => (prev === "VISIBLE" ? "HIDDEN" : "VISIBLE"))}
-            aria-pressed={visibility === "VISIBLE"}
-            className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
-              visibility === "VISIBLE"
-                ? "bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-500/20"
-                : "bg-slate-50 border-slate-200"
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <div
-                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
-                  visibility === "VISIBLE"
-                    ? "bg-emerald-600 text-white shadow-2xs"
-                    : "bg-slate-200 text-slate-500"
-                }`}
-              >
-                {visibility === "VISIBLE" ? (
-                  <EyeIcon className="w-4 h-4" />
-                ) : (
-                  <EyeOffIcon className="w-4 h-4" />
-                )}
-              </div>
-              <div>
-                <span className="text-xs font-bold text-slate-900 block leading-snug">
-                  {visibility === "VISIBLE" ? "Visible to Students" : "Hidden from Students"}
-                </span>
-                <span className="text-[11px] text-slate-500 block">
-                  {visibility === "VISIBLE"
-                    ? "Enrolled candidates can view and access this material"
-                    : "Only administrators can view this material"}
-                </span>
-              </div>
-            </div>
-
-            <div
-              className={`w-10 h-5.5 rounded-full p-0.5 transition-colors duration-200 ease-in-out shrink-0 ${
-                visibility === "VISIBLE" ? "bg-emerald-600" : "bg-slate-300"
-              }`}
-            >
-              <div
-                className={`w-4.5 h-4.5 rounded-full bg-white shadow-xs transform transition-transform duration-200 ease-in-out ${
-                  visibility === "VISIBLE" ? "translate-x-4.5" : "translate-x-0"
-                }`}
-              />
-            </div>
-          </button>
-        </div>
-
-        {/* Student Download Access */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-            Student Download Access
-          </label>
-          <button
-            type="button"
-            onClick={() => setAllowDownload((prev) => !prev)}
-            aria-pressed={allowDownload}
-            className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
-              allowDownload
-                ? "bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-500/20"
-                : "bg-slate-50 border-slate-200"
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <div
-                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
-                  allowDownload
-                    ? "bg-emerald-600 text-white shadow-2xs"
-                    : "bg-slate-200 text-slate-500"
-                }`}
-              >
-                {allowDownload ? (
-                  <DownloadIcon className="w-4 h-4" />
-                ) : (
-                  <LockIcon className="w-4 h-4" />
-                )}
-              </div>
-              <div>
-                <span className="text-xs font-bold text-slate-900 block leading-snug">
-                  {allowDownload ? "Downloads Allowed" : "Downloads Blocked"}
-                </span>
-                <span className="text-[11px] text-slate-500 block">
-                  {allowDownload
-                    ? "Candidates can save their own copy of this material"
-                    : "Candidates can see the material listed but cannot download it"}
-                </span>
-              </div>
-            </div>
-
-            <div
-              className={`w-10 h-5.5 rounded-full p-0.5 transition-colors duration-200 ease-in-out shrink-0 ${
-                allowDownload ? "bg-emerald-600" : "bg-slate-300"
-              }`}
-            >
-              <div
-                className={`w-4.5 h-4.5 rounded-full bg-white shadow-xs transform transition-transform duration-200 ease-in-out ${
-                  allowDownload ? "translate-x-4.5" : "translate-x-0"
-                }`}
-              />
-            </div>
-          </button>
-        </div>
-
-        {/* Optional Completion / Study Deadline */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Optional Completion / Study Deadline
-          </label>
-          <input
-            type="datetime-local"
-            value={deadlineAt}
-            onChange={(e) => setDeadlineAt(e.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-          />
-          <span className="text-[11px] text-slate-500 mt-1 block">
-            If a deadline is set, the material will automatically become invisible once expired.
-          </span>
-        </div>
-
         {/* Sticky Action Footer */}
-        <div className="sticky bottom-0 bg-white pt-3 pb-0.5 border-t border-slate-100 flex items-center justify-end gap-2.5 z-10 shadow-xs">
+        <div className="sticky bottom-0 bg-white dark:bg-slate-900 pt-3 pb-0.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5 z-10">
           <Button
             type="button"
             variant="outline"
@@ -918,18 +918,23 @@ export function CreateMaterialModal({
             disabled={
               isSubmitting ||
               !category ||
-              !materialType ||
               !selectedCourseId ||
               (!isSingleModule && !moduleId) ||
-              !batchId
+              !batchId ||
+              items.length === 0 ||
+              (targetItemCount === 0 && successItems.length > 0)
             }
             className="cursor-pointer"
           >
             {isSubmitting
-              ? "Saving..."
-              : queuedItems.length > 1
-              ? `Upload ${queuedItems.length} Materials`
-              : "Save Material"}
+              ? uploadProgress
+                ? `Uploading (${uploadProgress.current}/${uploadProgress.total})...`
+                : "Uploading..."
+              : hasFailedOnly
+              ? `Retry ${failedItems.length} Failed Material${failedItems.length > 1 ? "s" : ""}`
+              : items.length === 1
+              ? "Upload Material"
+              : `Upload ${items.length} Materials`}
           </Button>
         </div>
       </form>

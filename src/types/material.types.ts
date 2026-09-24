@@ -217,12 +217,17 @@ export interface UpdateMaterialInput {
   status?: MaterialStatus;
 }
 
+export type BulkMaterialQueueItemStatus = "PENDING" | "UPLOADING" | "SUCCESS" | "FAILED";
+
 export interface BulkMaterialQueueItem {
   id: string;
-  file?: File;
   title: string;
+  materialType: MaterialType;
+  file?: File;
   fileUrl?: string;
   textContent?: string;
+  status: BulkMaterialQueueItemStatus;
+  error?: string;
 }
 
 export interface CreateMaterialBulkInput {
