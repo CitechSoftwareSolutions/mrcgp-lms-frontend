@@ -128,7 +128,7 @@ export default function MockExamsLandingPage() {
     !finalStatus.is_eligible;
 
   return (
-    <main className="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans space-y-6">
+    <div className="w-full text-slate-900 dark:text-slate-100 font-sans space-y-6">
       {/* Universal Payment Overdue Banner */}
       <PaymentOverdueBanner />
 
@@ -456,6 +456,6 @@ export default function MockExamsLandingPage() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

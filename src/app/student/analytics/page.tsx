@@ -99,7 +99,7 @@ export default function StudentAnalyticsPage() {
   };
 
   return (
-    <main className="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans">
+    <div className="w-full text-slate-900 dark:text-slate-100 font-sans">
       {/* Header */}
       <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -319,6 +319,6 @@ export default function StudentAnalyticsPage() {
           </section>
         </div>
       )}
-    </main>
+    </div>
   );
 }

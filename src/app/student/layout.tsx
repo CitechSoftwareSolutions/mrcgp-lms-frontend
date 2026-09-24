@@ -12,6 +12,13 @@ export default function StudentLayout({
   children: React.ReactNode;
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  /**
+   * Desktop sidebar collapse. Held in the layout, which Next.js keeps mounted
+   * while navigating between /student routes, so the choice survives page
+   * changes. Intentionally not persisted to storage — a full reload restores
+   * the expanded default.
+   */
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   return (
     <ProtectedRoute allowedRoles={["STUDENT"]}>
@@ -28,6 +35,8 @@ export default function StudentLayout({
           <StudentSidebar
             mobileMenuOpen={mobileMenuOpen}
             onCloseMobileMenu={() => setMobileMenuOpen(false)}
+            isCollapsed={isSidebarCollapsed}
+            onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
           />
 
           {/* Main Content Region */}

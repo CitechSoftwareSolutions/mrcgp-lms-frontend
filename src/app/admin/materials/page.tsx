@@ -225,7 +225,7 @@ export default function AdminMaterialsPage() {
   );
 
   return (
-    <div className="space-y-5 p-6 max-w-7xl mx-auto font-sans text-slate-800 dark:text-slate-200">
+    <div className="w-full space-y-5 font-sans text-slate-800 dark:text-slate-200">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       {/* Header */}
