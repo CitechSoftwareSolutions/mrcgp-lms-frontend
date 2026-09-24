@@ -12,6 +12,13 @@ export default function AdminAppLayout({
   children: React.ReactNode;
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  /**
+   * Desktop sidebar collapse. Held in the layout, which Next.js keeps mounted
+   * while navigating between /admin routes, so the choice survives page
+   * changes. Intentionally not persisted to storage — a full reload restores
+   * the expanded default.
+   */
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   return (
     <ProtectedRoute allowedRoles={["ADMIN"]}>
@@ -28,6 +35,8 @@ export default function AdminAppLayout({
           <AdminSidebar
             mobileMenuOpen={mobileMenuOpen}
             onCloseMobileMenu={() => setMobileMenuOpen(false)}
+            isCollapsed={isSidebarCollapsed}
+            onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
           />
 
           {/* Main Content Region */}

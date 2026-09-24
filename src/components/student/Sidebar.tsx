@@ -15,6 +15,8 @@ import {
   BarChart3,
   ChevronRight,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { SignOutConfirmationModal } from "@/components/ui/SignOutConfirmationModal";
@@ -65,11 +67,16 @@ const STUDENT_NAV_SECTIONS: StudentNavSection[] = [
 interface StudentSidebarProps {
   mobileMenuOpen?: boolean;
   onCloseMobileMenu?: () => void;
+  /** Desktop-only icon rail. The mobile drawer ignores this entirely. */
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 export const StudentSidebar: React.FC<StudentSidebarProps> = ({
   mobileMenuOpen = false,
   onCloseMobileMenu,
+  isCollapsed = false,
+  onToggleCollapse,
 }) => {
   const pathname = usePathname();
   const [showSignOutModal, setShowSignOutModal] = useState(false);
@@ -118,6 +125,8 @@ export const StudentSidebar: React.FC<StudentSidebarProps> = ({
   ) {
     const isActive = isItemActive(item.href);
     const Icon = item.icon;
+    // The icon rail is desktop-only; the mobile drawer always shows full labels.
+    const collapsed = !isMobile && isCollapsed;
 
     return (
       <Link
@@ -126,9 +135,10 @@ export const StudentSidebar: React.FC<StudentSidebarProps> = ({
         onClick={() => {
           if (isMobile && onCloseMobileMenu) onCloseMobileMenu();
         }}
-        className={`flex items-center justify-between px-3 py-2.5 rounded-lg font-medium transition-all ${
-          isMobile ? "text-sm" : "text-xs"
-        } ${
+        title={collapsed ? item.label : undefined}
+        className={`flex items-center rounded-lg font-medium transition-all ${
+          collapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2.5"
+        } ${isMobile ? "text-sm" : "text-xs"} ${
           isActive
             ? `bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 font-semibold shadow-2xs border-l-3 border-emerald-700 dark:border-emerald-500 ${
                 isMobile ? "" : "rounded-l-none"
@@ -136,15 +146,15 @@ export const StudentSidebar: React.FC<StudentSidebarProps> = ({
             : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200"
         }`}
       >
-        <div className="flex items-center gap-2.5">
+        <div className={`flex items-center ${collapsed ? "" : "gap-2.5"}`}>
           <Icon
             className={`w-4 h-4 ${isMobile ? "w-4.5 h-4.5" : ""} ${
               isActive ? "text-emerald-700 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"
             }`}
           />
-          <span>{item.label}</span>
+          {!collapsed && <span>{item.label}</span>}
         </div>
-        {item.badge && (
+        {item.badge && !collapsed && (
           <span
             className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
               isActive
@@ -162,14 +172,44 @@ export const StudentSidebar: React.FC<StudentSidebarProps> = ({
   return (
     <>
       {/* Desktop Sidebar - Left-docked, sticky, full height below header matching AdminSidebar */}
-      <aside className="hidden lg:flex flex-col w-60 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200/90 dark:border-slate-800 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto transition-colors">
+      <aside
+        className={`hidden lg:flex flex-col shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200/90 dark:border-slate-800 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto overflow-x-hidden transition-[width,background-color,border-color] duration-300 ease-in-out ${
+          isCollapsed ? "w-20" : "w-60"
+        }`}
+      >
+        {/* Collapse toggle — top of the sidebar, above all nav content */}
+        <div
+          className={`flex items-center px-3 pt-3 pb-1 shrink-0 ${
+            isCollapsed ? "justify-center" : "justify-end"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => onToggleCollapse?.()}
+            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!isCollapsed}
+            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen className="w-4.5 h-4.5" />
+            ) : (
+              <PanelLeftClose className="w-4.5 h-4.5" />
+            )}
+          </button>
+        </div>
+
         {/* Navigation Sections */}
-        <nav className="p-4 space-y-4 flex-1">
+        <nav className={`space-y-4 flex-1 pb-4 ${isCollapsed ? "px-2 pt-1" : "px-4 pt-1"}`}>
           {STUDENT_NAV_SECTIONS.map((section) => (
             <div key={section.title} className="space-y-1">
-              <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                {section.title}
-              </div>
+              {isCollapsed ? (
+                <div className="mx-auto w-6 border-t border-slate-200/80 dark:border-slate-700/70 my-2" />
+              ) : (
+                <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  {section.title}
+                </div>
+              )}
               <div className="space-y-0.5">
                 {section.items.map((item) => renderNavItem(item, false))}
               </div>
@@ -182,10 +222,14 @@ export const StudentSidebar: React.FC<StudentSidebarProps> = ({
           <button
             type="button"
             onClick={() => setShowSignOutModal(true)}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors text-left cursor-pointer"
+            title={isCollapsed ? "Sign Out" : undefined}
+            aria-label="Sign Out"
+            className={`w-full flex items-center py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer ${
+              isCollapsed ? "justify-center px-0" : "gap-2.5 px-3 text-left"
+            }`}
           >
-            <LogOut className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-            <span>Sign Out</span>
+            <LogOut className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
+            {!isCollapsed && <span>Sign Out</span>}
           </button>
         </div>
       </aside>

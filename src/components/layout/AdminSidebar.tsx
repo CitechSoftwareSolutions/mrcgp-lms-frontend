@@ -5,15 +5,24 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ADMIN_NAV_SECTIONS, NavItem } from "../../config/adminNavigation";
 import { GraduationCapIcon, ChevronRightIcon, LogOutIcon } from "../ui/Icons";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { SignOutConfirmationModal } from "../ui/SignOutConfirmationModal";
 
 interface AdminSidebarProps {
   mobileMenuOpen: boolean;
   onCloseMobileMenu: () => void;
+  /** Desktop-only icon rail. The mobile drawer ignores this entirely. */
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebarProps) {
+export function AdminSidebar({
+  mobileMenuOpen,
+  onCloseMobileMenu,
+  isCollapsed = false,
+  onToggleCollapse,
+}: AdminSidebarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const [showSignOutModal, setShowSignOutModal] = useState(false);
@@ -38,6 +47,8 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
   function renderNavItem(item: NavItem, isMobile = false) {
     const isActive = isItemActive(item.href);
     const Icon = item.icon;
+    // The icon rail is desktop-only; the mobile drawer always shows full labels.
+    const collapsed = !isMobile && isCollapsed;
 
     if (!item.isImplemented) {
       return (
@@ -46,17 +57,19 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
           role="link"
           aria-disabled="true"
           title={`${item.label} module is upcoming`}
-          className={`flex items-center justify-between px-3 py-2.5 rounded-lg font-medium text-slate-400 dark:text-slate-600 cursor-not-allowed select-none transition-colors ${
-            isMobile ? "text-sm" : "text-xs"
-          }`}
+          className={`flex items-center rounded-lg font-medium text-slate-400 dark:text-slate-600 cursor-not-allowed select-none transition-colors ${
+            collapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2.5"
+          } ${isMobile ? "text-sm" : "text-xs"}`}
         >
-          <div className="flex items-center gap-2.5">
+          <div className={`flex items-center ${collapsed ? "" : "gap-2.5"}`}>
             <Icon className={`w-4 h-4 text-slate-300 dark:text-slate-600 ${isMobile ? "w-4.5 h-4.5" : ""}`} />
-            <span>{item.label}</span>
+            {!collapsed && <span>{item.label}</span>}
           </div>
-          <span className="text-[10px] px-1.5 py-0.5 rounded font-medium bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
-            {item.badge || "Upcoming"}
-          </span>
+          {!collapsed && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded font-medium bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
+              {item.badge || "Upcoming"}
+            </span>
+          )}
         </div>
       );
     }
@@ -68,9 +81,10 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
         onClick={() => {
           if (isMobile) onCloseMobileMenu();
         }}
-        className={`flex items-center justify-between px-3 py-2.5 rounded-lg font-medium transition-all ${
-          isMobile ? "text-sm" : "text-xs"
-        } ${
+        title={collapsed ? item.label : undefined}
+        className={`flex items-center rounded-lg font-medium transition-all ${
+          collapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2.5"
+        } ${isMobile ? "text-sm" : "text-xs"} ${
           isActive
             ? `bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 font-semibold shadow-2xs border-l-3 border-emerald-700 dark:border-emerald-500 ${
                 isMobile ? "" : "rounded-l-none"
@@ -78,15 +92,15 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
             : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200"
         }`}
       >
-        <div className="flex items-center gap-2.5">
+        <div className={`flex items-center ${collapsed ? "" : "gap-2.5"}`}>
           <Icon
             className={`w-4 h-4 ${isMobile ? "w-4.5 h-4.5" : ""} ${
               isActive ? "text-emerald-700 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"
             }`}
           />
-          <span>{item.label}</span>
+          {!collapsed && <span>{item.label}</span>}
         </div>
-        {item.badge && (
+        {item.badge && !collapsed && (
           <span
             className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
               isActive ? "bg-emerald-200/70 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
@@ -102,13 +116,43 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
   return (
     <>
       {/* Desktop Sidebar - Left-docked, sticky, full height below header */}
-      <aside className="hidden lg:flex flex-col w-60 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200/90 dark:border-slate-800 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto transition-colors">
-        <nav className="p-4 space-y-4 flex-1">
+      <aside
+        className={`hidden lg:flex flex-col shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200/90 dark:border-slate-800 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto overflow-x-hidden transition-[width,background-color,border-color] duration-300 ease-in-out ${
+          isCollapsed ? "w-20" : "w-60"
+        }`}
+      >
+        {/* Collapse toggle — top of the sidebar, above all nav content */}
+        <div
+          className={`flex items-center px-3 pt-3 pb-1 shrink-0 ${
+            isCollapsed ? "justify-center" : "justify-end"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => onToggleCollapse?.()}
+            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!isCollapsed}
+            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen className="w-4.5 h-4.5" />
+            ) : (
+              <PanelLeftClose className="w-4.5 h-4.5" />
+            )}
+          </button>
+        </div>
+
+        <nav className={`space-y-4 flex-1 pb-4 ${isCollapsed ? "px-2 pt-1" : "px-4 pt-1"}`}>
           {ADMIN_NAV_SECTIONS.map((section) => (
             <div key={section.title} className="space-y-1">
-              <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                {section.title}
-              </div>
+              {isCollapsed ? (
+                <div className="mx-auto w-6 border-t border-slate-200/80 dark:border-slate-700/70 my-2" />
+              ) : (
+                <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  {section.title}
+                </div>
+              )}
               <div className="space-y-0.5">
                 {section.items.map((item) => renderNavItem(item, false))}
               </div>
@@ -117,10 +161,13 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
         </nav>
 
         {/* Desktop Sidebar Footer with Admin Profile & Sign Out */}
-        <div className="p-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+        <div className="p-3 border-t border-slate-100 dark:border-slate-800 space-y-2 shrink-0">
           <Link
             href="/admin/settings"
-            className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
+            title={isCollapsed ? user?.fullName || "Administrator" : undefined}
+            className={`flex items-center p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group ${
+              isCollapsed ? "justify-center" : "gap-2.5"
+            }`}
           >
             {user?.profileImage ? (
               <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 shadow-xs shrink-0">
@@ -135,21 +182,27 @@ export function AdminSidebar({ mobileMenuOpen, onCloseMobileMenu }: AdminSidebar
                 {user?.fullName ? user.fullName.charAt(0).toUpperCase() : "A"}
               </div>
             )}
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-emerald-800 dark:group-hover:text-emerald-400 truncate">
-                {user?.fullName || "Administrator"}
-              </p>
-              <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate">{user?.email || "admin@mrcgplms.com"}</p>
-            </div>
+            {!isCollapsed && (
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-emerald-800 dark:group-hover:text-emerald-400 truncate">
+                  {user?.fullName || "Administrator"}
+                </p>
+                <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate">{user?.email || "admin@mrcgplms.com"}</p>
+              </div>
+            )}
           </Link>
 
           <button
             type="button"
             onClick={() => setShowSignOutModal(true)}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors text-left cursor-pointer"
+            title={isCollapsed ? "Sign Out" : undefined}
+            aria-label="Sign Out"
+            className={`w-full flex items-center py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer ${
+              isCollapsed ? "justify-center px-0" : "gap-2.5 px-3 text-left"
+            }`}
           >
-            <LogOutIcon className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-            <span>Sign Out</span>
+            <LogOutIcon className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
+            {!isCollapsed && <span>Sign Out</span>}
           </button>
         </div>
       </aside>

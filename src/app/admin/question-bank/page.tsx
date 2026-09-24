@@ -70,13 +70,13 @@ export default function QuestionBankDashboardPage() {
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+      <div className="w-full space-y-6">
         {/* Statistics Widgets */}
         <QuestionStats questions={questions} />
 
         {/* Question Management Table */}
         <QuestionTable questions={questions} onDeleteQuestion={handleDelete} />
-      </main>
+      </div>
     </div>
   );
 }

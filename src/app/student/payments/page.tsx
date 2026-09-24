@@ -155,7 +155,7 @@ export default function StudentPaymentsPage() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="w-full space-y-6">
         {studentId === null ? (
           <div role="alert" className="bg-white dark:bg-slate-900 max-w-md mx-auto p-8 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm text-center">
             <div className="w-12 h-12 rounded-full bg-red-50 dark:bg-rose-950/50 text-red-600 dark:text-rose-400 mx-auto flex items-center justify-center mb-4">
@@ -235,7 +235,7 @@ export default function StudentPaymentsPage() {
             </div>
           </>
         )}
-      </main>
+      </div>
 
       {payTarget && studentId !== null && (
         <PayInstallmentDialog

@@ -263,7 +263,7 @@ export default function PracticeQuestionsPage() {
   const currentQuestion = questions[currentQuestionIndex] || null;
 
   return (
-    <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 sm:py-8 space-y-6">
+    <div className="w-full max-w-5xl mx-auto space-y-6">
       {/* Universal Payment Overdue Banner */}
       <PaymentOverdueBanner />
 
@@ -474,6 +474,6 @@ export default function PracticeQuestionsPage() {
           </section>
         </>
       )}
-    </main>
+    </div>
   );
 }
