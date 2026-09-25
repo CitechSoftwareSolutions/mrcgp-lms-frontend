@@ -13,13 +13,12 @@ import {
   describeDue,
   getInstallmentUrgency,
   slipForFeeBalance,
-  slipForInstallment,
   slipsByPaymentId,
   summarizeCourse,
 } from "../../utils/studentPayments";
 import { formatMoney } from "../../utils/paymentAnalytics";
 import { useSystemDateFormat } from "../../lib/date-utils";
-import { InstallmentRow } from "./InstallmentRow";
+import { InstallmentTimeline } from "./InstallmentTimeline";
 import { UrgencyBadge } from "./UrgencyBadge";
 import { AwaitingApprovalPill, RejectedSlipNote, ViewSlipLink } from "./SlipStatus";
 
@@ -212,25 +211,16 @@ export function CoursePaymentCard({
         <div className="space-y-3">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">Installment schedule</h3>
           {hasSchedule ? (
-            <ul className="space-y-2.5">
-              {course.installments.map((installment) => (
-                <InstallmentRow
-                  key={installment.installmentId}
-                  installment={installment}
-                  courseName={course.courseName}
-                  paidOn={
-                    installment.status === "PAID" && installment.paymentId
-                      ? paidOnByPaymentId.get(installment.paymentId) ?? null
-                      : null
-                  }
-                  slip={slipForInstallment(slips, installment.installmentId)}
-                  now={now}
-                  symbol={symbol}
-                  onPay={(inst) => onPay(course, inst)}
-                  onViewSlip={onViewSlip}
-                />
-              ))}
-            </ul>
+            <InstallmentTimeline
+              installments={course.installments}
+              courseName={course.courseName}
+              paidOnByPaymentId={paidOnByPaymentId}
+              slips={slips}
+              now={now}
+              symbol={symbol}
+              onPay={(inst) => onPay(course, inst)}
+              onViewSlip={onViewSlip}
+            />
           ) : summary.feeBalance > 0 ? (
             <div className="relative flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/80 p-3.5 pl-5 transition-colors">
               <span aria-hidden="true" className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-full bg-slate-300 dark:bg-slate-600" />
