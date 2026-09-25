@@ -29,7 +29,6 @@ import {
 } from "@/lib/student-dashboard-api";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDateFormat } from "@/lib/date-utils";
-import { PaymentOverdueBanner } from "@/components/common/PaymentOverdueBanner";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function StudentDashboardPage() {
@@ -137,9 +136,6 @@ export default function StudentDashboardPage() {
           </p>
         </div>
       </div>
-
-      {/* Universal Payment Overdue Banner */}
-      <PaymentOverdueBanner />
 
       {/* Top Summary Cards */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

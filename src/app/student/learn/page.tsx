@@ -10,7 +10,6 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import SearchBar from '@/components/common/SearchBar';
 import { Video, Play, Lock, AlertCircle, CreditCard, X, ArrowRight } from 'lucide-react';
-import { PaymentOverdueBanner } from '@/components/common/PaymentOverdueBanner';
 import { MedicalDNALoader } from '@/components/common/MedicalDNALoader';
 
 export default function StudentLearnDashboardPage() {
@@ -115,9 +114,6 @@ export default function StudentLearnDashboardPage() {
 
       {/* Main Content Area */}
       <main className="flex-1 overflow-y-auto p-md md:p-lg lg:p-xl flex flex-col gap-lg max-w-[1280px] mx-auto w-full">
-        {/* Universal Payment Overdue Banner */}
-        <PaymentOverdueBanner />
-
         <div className="flex flex-col gap-xs">
           <h1 className="font-display-lg text-display-lg text-on-surface m-0 tracking-tight font-bold">
             Lecture Recordings
