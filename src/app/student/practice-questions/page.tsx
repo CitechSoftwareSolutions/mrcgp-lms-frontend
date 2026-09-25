@@ -22,7 +22,6 @@ import {
   GraduationCap,
   Check,
 } from "lucide-react";
-import { PaymentOverdueBanner } from "@/components/common/PaymentOverdueBanner";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function PracticeQuestionsPage() {
@@ -264,9 +263,6 @@ export default function PracticeQuestionsPage() {
 
   return (
     <div className="w-full max-w-5xl mx-auto space-y-6">
-      {/* Universal Payment Overdue Banner */}
-      <PaymentOverdueBanner />
-
       {/* Page Header & Enrolled Course Selector */}
       <header className="space-y-4 border-b border-outline-variant/60 pb-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

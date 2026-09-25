@@ -21,7 +21,6 @@ import {
   HelpCircle,
   Sliders,
 } from "lucide-react";
-import { PaymentOverdueBanner } from "@/components/common/PaymentOverdueBanner";
 
 export default function MockExamsLandingPage() {
   const router = useRouter();
@@ -129,9 +128,6 @@ export default function MockExamsLandingPage() {
 
   return (
     <div className="w-full text-slate-900 dark:text-slate-100 font-sans space-y-6">
-      {/* Universal Payment Overdue Banner */}
-      <PaymentOverdueBanner />
-
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
