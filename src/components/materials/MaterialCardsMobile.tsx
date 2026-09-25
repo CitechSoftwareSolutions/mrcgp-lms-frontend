@@ -1,5 +1,5 @@
 import React from "react";
-import { Material } from "../../types/material.types";
+import { Material, formatWeekLabel } from "../../types/material.types";
 import { Badge } from "../ui/Badge";
 import { getMaterialDownloadUrl } from "../../services/material.service";
 import {
@@ -16,6 +16,7 @@ import {
   Trash2Icon,
   BookOpenIcon,
   LayersIcon,
+  CalendarIcon,
 } from "../ui/Icons";
 
 interface MaterialCardsMobileProps {
@@ -108,6 +109,10 @@ export function MaterialCardsMobile({
               <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                 <LayersIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                 <span>{mat.batch?.batchName || `Batch #${mat.batchId}`}</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                <CalendarIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                <span>{formatWeekLabel(mat.weekNumber)}</span>
               </div>
             </div>
 

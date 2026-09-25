@@ -144,7 +144,12 @@ export default function AdminMaterialsPage() {
       if (!isMounted) return;
 
       setCourseOptions(
-        courseList.map((c) => ({ courseId: c.courseId, courseName: c.courseName }))
+        courseList.map((c) => ({
+          courseId: c.courseId,
+          courseName: c.courseName,
+          // Bounds the week filter to the weeks each course actually has.
+          durationWeeks: c.durationWeeks,
+        }))
       );
       setBatchOptions(
         batchList.map((b) => ({
