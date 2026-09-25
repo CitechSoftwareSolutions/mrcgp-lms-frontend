@@ -221,6 +221,29 @@ export const authStorage = {
       localStorage.removeItem("mrcgp_last_active");
     } catch {}
   },
+  clearTabSession: (roleOverride?: string | null) => {
+    if (typeof window === "undefined") return;
+    const role = (roleOverride || getActiveRole())?.toLowerCase();
+    if (role) {
+      sessionStorage.removeItem(`mrcgp_${role}_access_token`);
+      sessionStorage.removeItem(`mrcgp_${role}_refresh_token`);
+      sessionStorage.removeItem(`mrcgp_${role}_user`);
+      sessionStorage.removeItem(`mrcgp_${role}_last_active`);
+    } else {
+      ["admin", "student", "instructor"].forEach((r) => {
+        sessionStorage.removeItem(`mrcgp_${r}_access_token`);
+        sessionStorage.removeItem(`mrcgp_${r}_refresh_token`);
+        sessionStorage.removeItem(`mrcgp_${r}_user`);
+        sessionStorage.removeItem(`mrcgp_${r}_last_active`);
+      });
+    }
+
+    sessionStorage.removeItem("mrcgp_tab_role");
+    sessionStorage.removeItem("mrcgp_access_token");
+    sessionStorage.removeItem("mrcgp_refresh_token");
+    sessionStorage.removeItem("mrcgp_user");
+    sessionStorage.removeItem("mrcgp_last_active");
+  },
 };
 
 export async function loginUser(payload: LoginPayload): Promise<LoginResponseData> {

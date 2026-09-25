@@ -22,7 +22,14 @@ export function useSessionSync({ user, role, onDuplicateSession }: SessionSyncOp
     if (typeof window === "undefined" || !user || !role) return;
 
     if (!tabIdRef.current) {
-      tabIdRef.current = Math.random().toString(36).substring(2, 9) + "_" + Date.now().toString(36);
+      let existingTabId = typeof window !== "undefined" ? sessionStorage.getItem("mrcgp_tab_instance_id") : null;
+      if (!existingTabId) {
+        existingTabId = Math.random().toString(36).substring(2, 9) + "_" + Date.now().toString(36);
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem("mrcgp_tab_instance_id", existingTabId);
+        }
+      }
+      tabIdRef.current = existingTabId;
     }
     const currentTabId = tabIdRef.current;
 
@@ -60,5 +67,5 @@ export function useSessionSync({ user, role, onDuplicateSession }: SessionSyncOp
         channel.close();
       }
     };
-  }, [user, role, onDuplicateSession]);
+  }, [user?.userId, role, onDuplicateSession]);
 }

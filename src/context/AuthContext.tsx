@@ -44,7 +44,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const handleAutoLogout = useCallback(
     (reason: "session_expired" | "concurrent_tab" | "concurrent_browser") => {
       const activeRole = roleRef.current || getActiveRole();
-      authStorage.clearAuth(activeRole);
+      if (reason === "concurrent_tab") {
+        // Another tab has claimed the session. Only clear THIS tab's local sessionStorage!
+        // Do NOT wipe localStorage, because the other active tab needs those tokens!
+        authStorage.clearTabSession(activeRole);
+      } else {
+        authStorage.clearAuth(activeRole);
+      }
       setUser(null);
       if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
         router.push(`/login?reason=${reason}`);
@@ -53,13 +59,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [router]
   );
 
+  const handleDuplicateSession = useCallback(
+    (reason: "concurrent_tab") => {
+      handleAutoLogout(reason);
+    },
+    [handleAutoLogout]
+  );
+
   // Single Tab enforcement per role via role-scoped BroadcastChannel
   useSessionSync({
     user,
     role: (user?.role as any) || null,
-    onDuplicateSession: (reason) => {
-      handleAutoLogout(reason);
-    },
+    onDuplicateSession: handleDuplicateSession,
   });
 
   // Hydrate auth session on mount
@@ -70,6 +81,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const token = authStorage.getAccessToken(detectedRole);
 
       if (storedUser && token) {
+        // Sync into tab's own sessionStorage so this tab is resilient even if localStorage changes
+        const role = (storedUser.role || detectedRole || "STUDENT").toLowerCase();
+        sessionStorage.setItem("mrcgp_tab_role", storedUser.role || detectedRole || "STUDENT");
+        sessionStorage.setItem(`mrcgp_${role}_access_token`, token);
+        sessionStorage.setItem(`mrcgp_${role}_user`, JSON.stringify(storedUser));
+        sessionStorage.setItem("mrcgp_access_token", token);
+        sessionStorage.setItem("mrcgp_user", JSON.stringify(storedUser));
+        const refreshTok = authStorage.getRefreshToken(detectedRole);
+        if (refreshTok) {
+          sessionStorage.setItem(`mrcgp_${role}_refresh_token`, refreshTok);
+          sessionStorage.setItem("mrcgp_refresh_token", refreshTok);
+        }
+
         setUser(storedUser);
         authStorage.setLastActive(detectedRole);
       } else {

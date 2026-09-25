@@ -62,8 +62,8 @@ function LoginForm() {
         return;
       }
 
-      // If user came via onboarding link (initial query param), transition to First-Time Password Change step
-      const hasInitialParam = Boolean(searchParams.get("initial"));
+      // If user came via onboarding link (initial or password query param), transition to First-Time Password Change step
+      const hasInitialParam = Boolean(searchParams.get("initial") || searchParams.get("password"));
       if (hasInitialParam) {
         setIsFirstTimeMode(true);
         return;
