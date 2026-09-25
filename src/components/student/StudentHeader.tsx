@@ -211,6 +211,15 @@ export function StudentHeader({ onToggleMobileMenu, isMobileMenuOpen }: StudentH
                     ))
                   )}
                 </div>
+
+                {/* Full announcement history, with attachments */}
+                <Link
+                  href="/student/announcements"
+                  onClick={() => setNotifOpen(false)}
+                  className="block p-3 text-center text-[11px] font-semibold text-[#006c49] dark:text-emerald-400 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  View all announcements
+                </Link>
               </div>
             )}
           </div>
