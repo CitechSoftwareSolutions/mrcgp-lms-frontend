@@ -10,6 +10,8 @@ import { PaymentTrendChart, TrendTable } from "@/components/payments/PaymentTren
 import { DonutChart, DonutSegment } from "@/components/payments/DonutChart";
 import { BreakdownBars } from "@/components/payments/BreakdownBars";
 import { BatchOverviewTable } from "@/components/payments/BatchOverviewTable";
+import { OverdueToolbar, OverdueSortKey } from "@/components/payments/OverdueToolbar";
+import { OverdueInstallmentsTable, OverdueCardsMobile } from "@/components/payments/OverdueInstallmentsTable";
 import { PaymentRecordsToolbar } from "@/components/payments/PaymentRecordsToolbar";
 import { PaymentTable, PaymentCardsMobile } from "@/components/payments/PaymentTable";
 import { PaymentPaginationBar } from "@/components/payments/PaymentPaginationBar";
@@ -21,6 +23,7 @@ import { AlertCircleIcon, RefreshCwIcon } from "@/components/ui/Icons";
 import {
   getAllPayments,
   getBatchSummary,
+  getOverdueInstallments,
   getPaymentMethods,
   getPaymentSummary,
 } from "@/services/payment.service";
@@ -37,7 +40,10 @@ import {
   DateRange,
   FilterOption,
   OutstandingSnapshot,
+  OverdueInstallmentRow,
+  OverdueSummary,
   PaymentMethodOption,
+  PaymentPagination,
   PaymentRecord,
   PaymentStatus,
   PaymentStatusFilter,
@@ -104,6 +110,14 @@ interface BatchLoadState {
   error: string | null;
 }
 
+interface OverdueLoadState {
+  key: string;
+  installments: OverdueInstallmentRow[] | null;
+  summary: OverdueSummary | null;
+  pagination: PaymentPagination | null;
+  error: string | null;
+}
+
 interface OptionsLoadState {
   courses: Course[];
   batches: Batch[];
@@ -141,6 +155,7 @@ export default function AdminPaymentsPage() {
   const [loadState, setLoadState] = useState<PaymentsLoadState | null>(null);
   const [summaryLoad, setSummaryLoad] = useState<SummaryLoadState | null>(null);
   const [batchLoad, setBatchLoad] = useState<BatchLoadState | null>(null);
+  const [overdueLoad, setOverdueLoad] = useState<OverdueLoadState | null>(null);
   const [optionsLoad, setOptionsLoad] = useState<OptionsLoadState | null>(null);
   const [pendingSlips, setPendingSlips] = useState<number | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
@@ -168,6 +183,22 @@ export default function AdminPaymentsPage() {
   const [sort, setSort] = useState<PaymentSortKey>("date-desc");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
+
+  // ── Overdue installments (server-side search/sort/pagination) ───────
+  const [overdueSearchInput, setOverdueSearchInput] = useState("");
+  const [overdueSearch, setOverdueSearch] = useState("");
+  const [overdueSort, setOverdueSort] = useState<OverdueSortKey>("dueDate-asc");
+  const [overduePage, setOverduePage] = useState(1);
+  const [overdueLimit, setOverdueLimit] = useState(20);
+
+  // Debounce the overdue search box before it becomes a server request
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setOverdueSearch(overdueSearchInput.trim());
+      setOverduePage(1);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [overdueSearchInput]);
 
   // ── Overlays & toasts ───────────────────────────────────────────────
   const [detailPayment, setDetailPayment] = useState<PaymentRecord | null>(null);
@@ -302,6 +333,46 @@ export default function AdminPaymentsPage() {
     };
   }, [batchKey, rangeError, range.from, range.to, courseIdNum]);
 
+  // Overdue installments: one row per installment, scoped by the same course/batch filters
+  const [overdueSortBy, overdueSortOrder] = overdueSort.split("-") as ["dueDate" | "amountDue", "asc" | "desc"];
+  const overdueKey = `${courseId}|${batchId}|${overdueSearch}|${overdueSort}|${overduePage}|${overdueLimit}|${reloadToken}`;
+  useEffect(() => {
+    let cancelled = false;
+    getOverdueInstallments({
+      courseId: courseIdNum,
+      batchId: batchIdNum,
+      search: overdueSearch || undefined,
+      sortBy: overdueSortBy,
+      sortOrder: overdueSortOrder,
+      page: overduePage,
+      limit: overdueLimit,
+    }).then(
+      (result) => {
+        if (cancelled) return;
+        setOverdueLoad({
+          key: overdueKey,
+          installments: result.installments,
+          summary: result.summary,
+          pagination: result.pagination,
+          error: null,
+        });
+      },
+      (err: unknown) => {
+        if (cancelled) return;
+        setOverdueLoad((prev) => ({
+          key: overdueKey,
+          installments: prev?.installments ?? null,
+          summary: prev?.summary ?? null,
+          pagination: prev?.pagination ?? null,
+          error: describeLoadError(err, "Unable to load overdue installments."),
+        }));
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [overdueKey, courseIdNum, batchIdNum, overdueSearch, overdueSortBy, overdueSortOrder, overduePage, overdueLimit]);
+
   // How many bank slips are waiting for approval (a shortcut badge; ignored if unavailable)
   useEffect(() => {
     let cancelled = false;
@@ -355,6 +426,13 @@ export default function AdminPaymentsPage() {
   const batchRows = batchLoad?.rows ?? null;
   const batchError = batchLoad?.key === batchKey ? batchLoad.error : null;
   const batchesLoading = !rangeError && batchLoad?.key !== batchKey;
+
+  const overdueRows = overdueLoad?.installments ?? null;
+  const overdueHasLoaded = overdueRows !== null;
+  const overdueIsFetching = overdueLoad?.key !== overdueKey;
+  const overdueInitialLoad = !overdueHasLoaded && overdueIsFetching;
+  const overdueIsRefreshing = overdueHasLoaded && overdueIsFetching;
+  const overdueError = overdueLoad?.key === overdueKey ? overdueLoad.error : null;
 
   // Filter dropdown options, all from the backend
   const optionsStatus: FilterOptionsStatus =
@@ -497,6 +575,7 @@ export default function AdminPaymentsPage() {
   const handleCourseChange = (value: string) => {
     setCourseId(value);
     setPage(1);
+    setOverduePage(1);
     // A batch from another course no longer applies
     if (value && batchId) {
       const batch = (optionsLoad?.batches ?? []).find((b) => String(b.batchId) === batchId);
@@ -507,6 +586,7 @@ export default function AdminPaymentsPage() {
   const handleBatchChange = (value: string) => {
     setBatchId(value);
     setPage(1);
+    setOverduePage(1);
     // Choosing a batch also selects its course so the two filters never disagree
     if (value) {
       const batch = (optionsLoad?.batches ?? []).find((b) => String(b.batchId) === value);
@@ -521,6 +601,9 @@ export default function AdminPaymentsPage() {
     setBatchId("");
     setMethod("");
     setPage(1);
+    setOverdueSearchInput("");
+    setOverdueSort("dueDate-asc");
+    setOverduePage(1);
   };
 
   const handleExportRows = () => {
@@ -802,6 +885,67 @@ export default function AdminPaymentsPage() {
         onSelectBatch={handleBatchChange}
         onRetry={handleRefresh}
       />
+
+      {/* Overdue installments: who owes what, most overdue first */}
+      <section aria-label="Overdue installments" className="space-y-4">
+        <div>
+          <h2 className="text-base font-bold text-slate-900 tracking-tight">Overdue installments</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {periodSubtitle("Students with an installment past its due date")}. Not affected by the date range.
+          </p>
+        </div>
+
+        <OverdueToolbar
+          summary={overdueLoad?.summary ?? null}
+          isLoading={overdueInitialLoad}
+          symbol={symbol}
+          search={overdueSearchInput}
+          onSearchChange={setOverdueSearchInput}
+          sort={overdueSort}
+          onSortChange={(value) => {
+            setOverdueSort(value);
+            setOverduePage(1);
+          }}
+        />
+
+        {overdueError && overdueHasLoaded && (
+          <div className="bg-rose-50 border border-rose-200/80 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-rose-800">
+            <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <span>{overdueError} Showing the last data that loaded.</span>
+          </div>
+        )}
+
+        <div className={`space-y-4 transition-opacity duration-200 ${overdueIsRefreshing ? "opacity-50" : ""}`}>
+          <OverdueInstallmentsTable
+            rows={overdueRows ?? []}
+            isLoading={overdueInitialLoad}
+            isFiltering={Boolean(overdueSearch)}
+            error={!overdueHasLoaded ? overdueError : null}
+            symbol={symbol}
+          />
+          <OverdueCardsMobile
+            rows={overdueRows ?? []}
+            isLoading={overdueInitialLoad}
+            isFiltering={Boolean(overdueSearch)}
+            error={!overdueHasLoaded ? overdueError : null}
+            symbol={symbol}
+          />
+        </div>
+
+        {(overdueLoad?.pagination?.total ?? 0) > 0 && (
+          <PaymentPaginationBar
+            page={overduePage}
+            limit={overdueLimit}
+            total={overdueLoad?.pagination?.total ?? 0}
+            onPageChange={setOverduePage}
+            onLimitChange={(value) => {
+              setOverdueLimit(value);
+              setOverduePage(1);
+            }}
+            noun="overdue installments"
+          />
+        )}
+      </section>
 
       {/* Records */}
       <section aria-label="Payment records" className="space-y-4">

@@ -16,12 +16,30 @@ import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
 import { SearchIcon, XIcon, RefreshCwIcon } from "../ui/Icons";
 
+/** Minimal shapes: the toolbar only needs identity and a display name. */
+export interface MaterialFilterCourseOption {
+  courseId: number;
+  courseName: string;
+}
+
+export interface MaterialFilterBatchOption {
+  batchId: number;
+  batchName: string;
+  courseId: number;
+}
+
 interface MaterialToolbarProps {
   filters: MaterialFilters;
   onFilterChange: (newFilters: MaterialFilters) => void;
   onResetFilters: () => void;
   onRefresh: () => void;
   isLoading?: boolean;
+  /**
+   * Course/batch filter options. Optional: when omitted the two selects are
+   * not rendered and the toolbar behaves exactly as it did before.
+   */
+  courses?: MaterialFilterCourseOption[];
+  batches?: MaterialFilterBatchOption[];
 }
 
 /** Accent colours per category pill, keyed to the badge palette. */
@@ -68,6 +86,8 @@ export function MaterialToolbar({
   onResetFilters,
   onRefresh,
   isLoading,
+  courses,
+  batches,
 }: MaterialToolbarProps) {
   const hasActiveFilters = Boolean(
     (filters.search && filters.search.trim().length > 0) ||
@@ -75,10 +95,52 @@ export function MaterialToolbar({
       filters.materialType ||
       filters.status ||
       filters.visibility ||
+      filters.courseId ||
+      filters.batchId ||
       filters.allowDownload !== undefined ||
       (filters.sortBy && filters.sortBy !== "uploadedAt") ||
       (filters.sortOrder && filters.sortOrder !== "desc")
   );
+
+  const showScopeFilters = Boolean(courses?.length || batches?.length);
+
+  // Batches narrow to the chosen course; with no course chosen, all are offered.
+  const availableBatches = filters.courseId
+    ? (batches || []).filter((b) => Number(b.courseId) === Number(filters.courseId))
+    : batches || [];
+
+  // Changing course clears a batch that no longer belongs to it, so the two
+  // selects can never describe an impossible combination.
+  const handleCourseChange = (value: string) => {
+    const nextCourseId = value ? Number(value) : undefined;
+    const batchStillValid =
+      filters.batchId !== undefined &&
+      (batches || []).some(
+        (b) =>
+          Number(b.batchId) === Number(filters.batchId) &&
+          (nextCourseId === undefined || Number(b.courseId) === nextCourseId)
+      );
+
+    onFilterChange({
+      ...filters,
+      courseId: nextCourseId,
+      batchId: batchStillValid ? filters.batchId : undefined,
+      page: 1,
+    });
+  };
+
+  // Picking a batch pins its course too, so the pair always stays coherent.
+  const handleBatchChange = (value: string) => {
+    const nextBatchId = value ? Number(value) : undefined;
+    const selected = (batches || []).find((b) => Number(b.batchId) === nextBatchId);
+
+    onFilterChange({
+      ...filters,
+      batchId: nextBatchId,
+      courseId: selected ? Number(selected.courseId) : filters.courseId,
+      page: 1,
+    });
+  };
 
   const sortValue = `${filters.sortBy || "uploadedAt"}:${filters.sortOrder || "desc"}`;
 
@@ -128,6 +190,45 @@ export function MaterialToolbar({
           );
         })}
       </div>
+
+      {/* Course & Batch scope filters. Rendered only when options are supplied,
+          in their own row so the existing 12-column filter grid is untouched. */}
+      {showScopeFilters && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+          <div className="lg:col-span-3">
+            <Select
+              value={filters.courseId !== undefined ? String(filters.courseId) : ""}
+              onChange={(e) => handleCourseChange(e.target.value)}
+              aria-label="Filter by course"
+              options={[
+                { value: "", label: "All Courses" },
+                ...(courses || []).map((c) => ({
+                  value: String(c.courseId),
+                  label: c.courseName,
+                })),
+              ]}
+            />
+          </div>
+
+          <div className="lg:col-span-3">
+            <Select
+              value={filters.batchId !== undefined ? String(filters.batchId) : ""}
+              onChange={(e) => handleBatchChange(e.target.value)}
+              aria-label="Filter by batch"
+              options={[
+                {
+                  value: "",
+                  label: availableBatches.length === 0 ? "No batches" : "All Batches",
+                },
+                ...availableBatches.map((b) => ({
+                  value: String(b.batchId),
+                  label: b.batchName,
+                })),
+              ]}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Main Filter Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">

@@ -19,6 +19,8 @@ import {
   updateMaterial,
   deleteMaterial,
 } from "@/services/material.service";
+import { getCourses } from "@/services/course.service";
+import { getBatches } from "@/services/batch.service";
 import { ApiError } from "@/services/api";
 import {
   Material,
@@ -27,6 +29,10 @@ import {
   CreateMaterialInput,
   CreateMaterialBulkInput,
 } from "@/types/material.types";
+import type {
+  MaterialFilterCourseOption,
+  MaterialFilterBatchOption,
+} from "@/components/materials/MaterialToolbar";
 
 export default function AdminMaterialsPage() {
   const [materials, setMaterials] = useState<Material[]>([]);
@@ -48,6 +54,11 @@ export default function AdminMaterialsPage() {
     sortBy: "uploadedAt",
     sortOrder: "desc",
   });
+
+  // Course/batch options for the scope filters. Loaded once; a failure here
+  // must never block the materials list, so the selects simply stay hidden.
+  const [courseOptions, setCourseOptions] = useState<MaterialFilterCourseOption[]>([]);
+  const [batchOptions, setBatchOptions] = useState<MaterialFilterBatchOption[]>([]);
 
   // Modal / Drawer States
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -120,6 +131,35 @@ export default function AdminMaterialsPage() {
   useEffect(() => {
     loadCounts();
   }, [loadCounts]);
+
+  // Load the course/batch filter options once on mount.
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadScopeOptions() {
+      const [courseList, batchList] = await Promise.all([
+        getCourses().catch(() => []),
+        getBatches().catch(() => []),
+      ]);
+      if (!isMounted) return;
+
+      setCourseOptions(
+        courseList.map((c) => ({ courseId: c.courseId, courseName: c.courseName }))
+      );
+      setBatchOptions(
+        batchList.map((b) => ({
+          batchId: b.batchId,
+          batchName: b.batchName,
+          courseId: b.courseId,
+        }))
+      );
+    }
+
+    loadScopeOptions();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Handlers
   const handleFilterChange = (newFilters: MaterialFilters) => {
@@ -244,6 +284,8 @@ export default function AdminMaterialsPage() {
           loadCounts();
         }}
         isLoading={isLoading}
+        courses={courseOptions}
+        batches={batchOptions}
       />
 
       {/* Error state */}
