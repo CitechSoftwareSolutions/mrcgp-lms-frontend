@@ -10,16 +10,21 @@ import {
   MATERIAL_CATEGORIES,
   MATERIAL_CATEGORY_LABELS,
   MATERIAL_TYPE_LABELS,
+  formatWeekLabel,
+  MAX_WEEK_NUMBER,
 } from "../../types/material.types";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
 import { SearchIcon, XIcon, RefreshCwIcon } from "../ui/Icons";
+import { CATEGORY_PILL_STYLES, ALL_PILL_STYLE } from "./materialDisplay";
 
 /** Minimal shapes: the toolbar only needs identity and a display name. */
 export interface MaterialFilterCourseOption {
   courseId: number;
   courseName: string;
+  /** Bounds the week filter; omitted courses fall back to a fixed range. */
+  durationWeeks?: number;
 }
 
 export interface MaterialFilterBatchOption {
@@ -42,43 +47,6 @@ interface MaterialToolbarProps {
   batches?: MaterialFilterBatchOption[];
 }
 
-/** Accent colours per category pill, keyed to the badge palette. */
-const CATEGORY_PILL_STYLES: Record<
-  MaterialCategory,
-  { active: string; inactive: string }
-> = {
-  SHORT_NOTE: {
-    active: "bg-amber-600 dark:bg-amber-600 text-white shadow-xs border border-amber-600 font-semibold",
-    inactive:
-      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-700 dark:hover:text-amber-300",
-  },
-  NICE_SUMMARY: {
-    active: "bg-primary text-on-primary shadow-xs border border-primary font-semibold",
-    inactive:
-      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-primary/10 dark:hover:bg-primary/20 hover:text-primary dark:hover:text-emerald-300",
-  },
-  LECTURE_MATERIAL: {
-    active: "bg-sky-600 dark:bg-sky-600 text-white shadow-xs border border-sky-600 font-semibold",
-    inactive:
-      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-sky-950/40 hover:text-sky-700 dark:hover:text-sky-300",
-  },
-  GUIDELINE: {
-    active: "bg-purple-600 dark:bg-purple-600 text-white shadow-xs border border-purple-600 font-semibold",
-    inactive:
-      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-purple-50 dark:hover:bg-purple-950/40 hover:text-purple-700 dark:hover:text-purple-300",
-  },
-  OTHER: {
-    active: "bg-slate-700 dark:bg-slate-600 text-white shadow-xs border border-slate-700 font-semibold",
-    inactive:
-      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white",
-  },
-};
-
-const ALL_PILL_STYLE = {
-  active: "bg-primary text-on-primary shadow-xs border border-primary font-semibold",
-  inactive:
-    "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white",
-};
 
 export function MaterialToolbar({
   filters,
@@ -125,6 +93,8 @@ export function MaterialToolbar({
       ...filters,
       courseId: nextCourseId,
       batchId: batchStillValid ? filters.batchId : undefined,
+      // Week 9 of one course is not week 9 of another, so it does not carry over.
+      weekNumber: undefined,
       page: 1,
     });
   };
@@ -141,6 +111,30 @@ export function MaterialToolbar({
       page: 1,
     });
   };
+
+  // "none" is a real choice, not an empty one: it selects the materials filed
+  // under no week at all.
+  const handleWeekChange = (value: string) => {
+    let nextWeek: MaterialFilters["weekNumber"];
+    if (value === "none") {
+      nextWeek = "none";
+    } else if (value !== "") {
+      nextWeek = Number(value);
+    }
+    onFilterChange({ ...filters, weekNumber: nextWeek, page: 1 });
+  };
+
+  // Offer the weeks of the chosen course; with no course chosen, offer the
+  // longest course's range so nothing a student can see is unreachable here.
+  const weekCount = (() => {
+    const scoped = filters.courseId
+      ? (courses || []).filter((c) => Number(c.courseId) === Number(filters.courseId))
+      : courses || [];
+    const longest = scoped.reduce((max, c) => Math.max(max, Number(c.durationWeeks) || 0), 0);
+    return longest > 0 ? Math.min(longest, MAX_WEEK_NUMBER) : 0;
+  })();
+
+  const weekOptions = Array.from({ length: weekCount }, (_, i) => i + 1);
 
   const sortValue = `${filters.sortBy || "uploadedAt"}:${filters.sortOrder || "desc"}`;
 
@@ -224,6 +218,24 @@ export function MaterialToolbar({
                   value: String(b.batchId),
                   label: b.batchName,
                 })),
+              ]}
+            />
+          </div>
+
+          <div className="lg:col-span-3">
+            <Select
+              value={filters.weekNumber !== undefined ? String(filters.weekNumber) : ""}
+              onChange={(e) => handleWeekChange(e.target.value)}
+              aria-label="Filter by course week"
+              options={[
+                { value: "", label: "All Weeks" },
+                ...weekOptions.map((week) => ({
+                  value: String(week),
+                  label: formatWeekLabel(week),
+                })),
+                // Finding the materials that were never filed to a week is the
+                // point of this entry: they are invisible in a week-by-week view.
+                { value: "none", label: formatWeekLabel(null) },
               ]}
             />
           </div>
@@ -328,6 +340,8 @@ export function MaterialToolbar({
                 { value: "title:desc", label: "Title: Z to A" },
                 { value: "category:asc", label: "Category (A to Z)" },
                 { value: "materialType:asc", label: "Type (A to Z)" },
+                { value: "weekNumber:asc", label: "Week (first to last)" },
+                { value: "weekNumber:desc", label: "Week (last to first)" },
               ]}
             />
           </div>

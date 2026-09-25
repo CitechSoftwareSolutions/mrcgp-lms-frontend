@@ -26,7 +26,8 @@ export type MaterialSortField =
   | "deadlineAt"
   | "version"
   | "materialType"
-  | "category";
+  | "category"
+  | "weekNumber";
 
 export type MaterialSortOrder = "asc" | "desc";
 
@@ -119,6 +120,8 @@ export interface Material {
   batchId: number;
   category: MaterialCategory;
   materialType: MaterialType;
+  /** Week of the course this material belongs to; null when not filed to one. */
+  weekNumber?: number | null;
   title: string;
   description?: string | null;
   fileUrl: string;
@@ -155,6 +158,8 @@ export interface MaterialFilters {
   courseId?: number;
   moduleId?: number;
   batchId?: number;
+  /** A week number, or "none" for the materials filed under no week. */
+  weekNumber?: number | "none";
   category?: MaterialCategory;
   materialType?: MaterialType;
   visibility?: MaterialVisibility;
@@ -186,6 +191,8 @@ export interface CreateMaterialInput {
   batchId: number;
   category: MaterialCategory;
   materialType: MaterialType;
+  /** Omit to leave the material unfiled from any particular week. */
+  weekNumber?: number | null;
   title: string;
   description?: string;
   file?: File;
@@ -208,6 +215,8 @@ export interface UpdateMaterialInput {
   batchId?: number;
   category?: MaterialCategory;
   materialType?: MaterialType;
+  /** null clears the week; omit to leave it unchanged. */
+  weekNumber?: number | null;
   file?: File;
   fileUrl?: string;
   textContent?: string;
@@ -232,6 +241,8 @@ export interface CreateMaterialBulkInput {
   batchId: number;
   category: MaterialCategory;
   materialType: MaterialType;
+  /** Applied to every item in the batch. */
+  weekNumber?: number | null;
   description?: string;
   allowDownload?: boolean;
   visibility?: MaterialVisibility;
@@ -239,3 +250,13 @@ export interface CreateMaterialBulkInput {
   status?: MaterialStatus;
   items: BulkMaterialQueueItem[];
 }
+
+/** How a week reads in the UI. null is a material filed under no week. */
+export function formatWeekLabel(weekNumber: number | null | undefined): string {
+  return weekNumber === null || weekNumber === undefined
+    ? "No specific week"
+    : `Week ${weekNumber}`;
+}
+
+/** Upper bound accepted by the backend, used to bound the week picker. */
+export const MAX_WEEK_NUMBER = 104;

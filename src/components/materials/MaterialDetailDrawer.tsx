@@ -1,5 +1,5 @@
 import React from "react";
-import { Material, MATERIAL_TYPE_LABELS } from "../../types/material.types";
+import { Material, MATERIAL_TYPE_LABELS, formatWeekLabel } from "../../types/material.types";
 import { Drawer } from "../ui/Drawer";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -218,6 +218,21 @@ export function MaterialDetailDrawer({
                   Course ID: {material.batch.courseId}
                 </span>
               )}
+            </div>
+
+            <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <CalendarIcon className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <span>Course Week</span>
+              </div>
+              <p className="text-xs text-slate-900 dark:text-white font-medium">
+                {formatWeekLabel(material.weekNumber)}
+              </p>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                {material.weekNumber
+                  ? "Students find this under that week."
+                  : "Shown outside the week-by-week list."}
+              </span>
             </div>
           </div>
         </div>

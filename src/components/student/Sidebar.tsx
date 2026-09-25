@@ -16,6 +16,7 @@ import {
   ChevronRight,
   MessageSquare,
   Megaphone,
+  FileText,
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
@@ -44,6 +45,7 @@ const STUDENT_NAV_SECTIONS: StudentNavSection[] = [
     title: "Academic & Learning",
     items: [
       { href: "/student/learn", label: "Lectures & Recordings", icon: BookOpen },
+      { href: "/student/materials", label: "Course Materials", icon: FileText },
       { href: "/student/practice-questions", label: "Practice Questions", icon: GraduationCap },
       { href: "/student/mock-exams", label: "Mock Exams", icon: Layers },
       { href: "/student/quizzes", label: "Quizzes", icon: HelpCircle },
