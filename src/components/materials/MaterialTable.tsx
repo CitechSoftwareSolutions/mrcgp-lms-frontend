@@ -1,5 +1,5 @@
 import React from "react";
-import { Material } from "../../types/material.types";
+import { Material, formatWeekLabel } from "../../types/material.types";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { getMaterialDownloadUrl } from "../../services/material.service";
@@ -101,6 +101,7 @@ export function MaterialTable({
             <tr className="border-b border-slate-200/90 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/60 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               <th className="py-3 px-4">Material Details</th>
               <th className="py-3 px-4">Module &amp; Batch</th>
+              <th className="py-3 px-4">Week</th>
               <th className="py-3 px-4">Category / Type</th>
               <th className="py-3 px-4">Access</th>
               <th className="py-3 px-4">Uploaded</th>
@@ -169,6 +170,19 @@ export function MaterialTable({
                         {mat.batch?.batchName || `Batch #${mat.batchId}`}
                       </span>
                     </div>
+                  </td>
+
+                  {/* Course week */}
+                  <td className="py-3.5 px-4 whitespace-nowrap">
+                    {mat.weekNumber ? (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                        {formatWeekLabel(mat.weekNumber)}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                        {formatWeekLabel(null)}
+                      </span>
+                    )}
                   </td>
 
                   {/* Category / Type */}

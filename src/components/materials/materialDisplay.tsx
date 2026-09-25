@@ -53,6 +53,49 @@ export function getMaterialCategoryIcon(): React.ComponentType<{ className?: str
   return BookOpenIcon;
 }
 
+/**
+ * Accent colours per category pill, keyed to the badge palette.
+ *
+ * Shared by the administrator's filter bar and the student's, so a student
+ * recognises a category by the same colour an administrator filed it under.
+ */
+export const CATEGORY_PILL_STYLES: Record<
+  MaterialCategory,
+  { active: string; inactive: string }
+> = {
+  SHORT_NOTE: {
+    active: "bg-amber-600 dark:bg-amber-600 text-white shadow-xs border border-amber-600 font-semibold",
+    inactive:
+      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-700 dark:hover:text-amber-300",
+  },
+  NICE_SUMMARY: {
+    active: "bg-primary text-on-primary shadow-xs border border-primary font-semibold",
+    inactive:
+      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-primary/10 dark:hover:bg-primary/20 hover:text-primary dark:hover:text-emerald-300",
+  },
+  LECTURE_MATERIAL: {
+    active: "bg-sky-600 dark:bg-sky-600 text-white shadow-xs border border-sky-600 font-semibold",
+    inactive:
+      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-sky-950/40 hover:text-sky-700 dark:hover:text-sky-300",
+  },
+  GUIDELINE: {
+    active: "bg-purple-600 dark:bg-purple-600 text-white shadow-xs border border-purple-600 font-semibold",
+    inactive:
+      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-purple-50 dark:hover:bg-purple-950/40 hover:text-purple-700 dark:hover:text-purple-300",
+  },
+  OTHER: {
+    active: "bg-slate-700 dark:bg-slate-600 text-white shadow-xs border border-slate-700 font-semibold",
+    inactive:
+      "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white",
+  },
+};
+
+export const ALL_PILL_STYLE = {
+  active: "bg-primary text-on-primary shadow-xs border border-primary font-semibold",
+  inactive:
+    "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white",
+};
+
 export function CategoryBadge({
   category,
   size = "sm",
