@@ -15,6 +15,7 @@ import {
   BarChart3,
   ChevronRight,
   MessageSquare,
+  Megaphone,
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
@@ -47,6 +48,7 @@ const STUDENT_NAV_SECTIONS: StudentNavSection[] = [
       { href: "/student/mock-exams", label: "Mock Exams", icon: Layers },
       { href: "/student/quizzes", label: "Quizzes", icon: HelpCircle },
       { href: "/student/feedback", label: "Feedback", icon: MessageSquare },
+      { href: "/student/announcements", label: "Announcements", icon: Megaphone },
     ],
   },
   {
