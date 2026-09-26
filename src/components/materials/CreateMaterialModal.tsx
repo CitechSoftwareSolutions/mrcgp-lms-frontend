@@ -17,6 +17,8 @@ import {
   MATERIAL_TYPE_ACCEPT,
   CATEGORY_ALLOWED_TYPES,
   isFileBackedType,
+  formatWeekLabel,
+  MAX_WEEK_NUMBER,
 } from "../../types/material.types";
 import {
   AlertCircleIcon,
@@ -64,6 +66,9 @@ export function CreateMaterialModal({
   const [visibility, setVisibility] = useState<MaterialVisibility>("VISIBLE");
   const [allowDownload, setAllowDownload] = useState(true);
   const [deadlineAt, setDeadlineAt] = useState("");
+  // Which week of the course these materials belong to. "" means no particular
+  // week, which is a legitimate choice, not an unfinished form.
+  const [weekNumber, setWeekNumber] = useState<number | "">("");
 
   // Multi-material bulk queue state
   const [queuedItems, setQueuedItems] = useState<BulkMaterialQueueItem[]>([]);
@@ -128,6 +133,8 @@ export function CreateMaterialModal({
   const handleCourseChange = (newCourseId: number | "") => {
     setSelectedCourseId(newCourseId);
     setModuleId("");
+    // A week only means something within its course, so it does not carry over.
+    setWeekNumber("");
 
     if (newCourseId && batchId) {
       const isBatchValid = batches.some(
@@ -150,6 +157,15 @@ export function CreateMaterialModal({
       }
     }
   };
+
+  // Week options come from the course's own length, so an administrator cannot
+  // file a material into a week the course does not have. A course with no
+  // usable duration falls back to a free-typed number, bounded by the backend.
+  const selectedCourse = courses.find((c) => Number(c.courseId) === Number(selectedCourseId));
+  const courseWeekCount =
+    selectedCourse && Number(selectedCourse.durationWeeks) > 0
+      ? Math.min(Number(selectedCourse.durationWeeks), MAX_WEEK_NUMBER)
+      : 0;
 
   // Fetch modules when course changes
   // REQUIREMENT 1: If course has only 1 module (single unified course), auto-assign moduleId!
@@ -206,6 +222,7 @@ export function CreateMaterialModal({
       setSingleFileUrl("");
       setSingleTextContent("");
       setDeadlineAt("");
+      setWeekNumber("");
       setVisibility("VISIBLE");
       setAllowDownload(true);
       setErrorMessage(null);
@@ -357,6 +374,7 @@ export function CreateMaterialModal({
           category,
           materialType,
           title: finalItems[0].title,
+          weekNumber: weekNumber === "" ? undefined : Number(weekNumber),
           description: description.trim() || undefined,
           file: finalItems[0].file,
           fileUrl: finalItems[0].fileUrl,
@@ -373,6 +391,7 @@ export function CreateMaterialModal({
           batchId: Number(batchId),
           category,
           materialType,
+          weekNumber: weekNumber === "" ? undefined : Number(weekNumber),
           description: description.trim() || undefined,
           allowDownload,
           visibility,
@@ -412,7 +431,7 @@ export function CreateMaterialModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {errorMessage && (
-          <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg flex items-start gap-2 text-xs text-rose-800">
+          <div className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 rounded-lg flex items-start gap-2 text-xs text-rose-800 dark:text-rose-300">
             <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
             <span>{errorMessage}</span>
           </div>
@@ -420,8 +439,8 @@ export function CreateMaterialModal({
 
         {/* STEP 1 — Category */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] font-bold mr-1.5">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-on-primary text-[10px] font-bold mr-1.5">
               1
             </span>
             Material Category *
@@ -437,22 +456,22 @@ export function CreateMaterialModal({
                   aria-pressed={isSelected}
                   className={`flex flex-col items-start p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                     isSelected
-                      ? "border-emerald-600 bg-emerald-50 text-emerald-900 shadow-2xs ring-1 ring-emerald-600"
-                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:border-slate-300"
+                      ? "border-primary bg-primary/10 text-primary dark:text-emerald-300 shadow-2xs ring-1 ring-primary dark:bg-primary/20"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:border-slate-300 dark:hover:border-slate-600"
                   }`}
                 >
                   <span className="flex items-center gap-1.5 w-full">
                     <CategoryIcon
-                      className={`w-4 h-4 shrink-0 ${isSelected ? "text-emerald-700" : "text-slate-400"}`}
+                      className={`w-4 h-4 shrink-0 ${isSelected ? "text-primary dark:text-emerald-400" : "text-slate-400"}`}
                     />
                     <span className="text-[11px] font-semibold leading-tight">
                       {MATERIAL_CATEGORY_LABELS[cat]}
                     </span>
                     {isSelected && (
-                      <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-600 ml-auto shrink-0" />
+                      <CheckCircleIcon className="w-3.5 h-3.5 text-primary dark:text-emerald-400 ml-auto shrink-0" />
                     )}
                   </span>
-                  <span className="text-[10px] text-slate-500 mt-0.5 leading-tight">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-tight">
                     {MATERIAL_CATEGORY_DESCRIPTIONS[cat]}
                   </span>
                 </button>
@@ -463,10 +482,10 @@ export function CreateMaterialModal({
 
         {/* STEP 2 — Delivery Format */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
             <span
               className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-bold mr-1.5 ${
-                category ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-500"
+                category ? "bg-primary text-on-primary" : "bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400"
               }`}
             >
               2
@@ -475,8 +494,8 @@ export function CreateMaterialModal({
           </label>
 
           {!category ? (
-            <div className="p-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 text-center">
-              <span className="text-[11px] text-slate-500">
+            <div className="p-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 text-center">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Pick a category above to see the available content types.
               </span>
             </div>
@@ -493,13 +512,13 @@ export function CreateMaterialModal({
                     aria-pressed={isSelected}
                     className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
                       isSelected
-                        ? "border-emerald-600 bg-emerald-50 text-emerald-900 font-semibold shadow-2xs ring-1 ring-emerald-600"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:border-slate-300"
+                        ? "border-primary bg-primary/10 text-primary dark:text-emerald-300 font-semibold shadow-2xs ring-1 ring-primary dark:bg-primary/20"
+                        : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:border-slate-300 dark:hover:border-slate-600"
                     }`}
                     title={MATERIAL_TYPE_DESCRIPTIONS[type]}
                   >
                     <Icon
-                      className={`w-4 h-4 mb-1 ${isSelected ? "text-emerald-700" : "text-slate-400"}`}
+                      className={`w-4 h-4 mb-1 ${isSelected ? "text-primary dark:text-emerald-400" : "text-slate-400"}`}
                     />
                     <span className="text-[11px] font-medium leading-tight">
                       {MATERIAL_TYPE_LABELS[type]}
@@ -511,7 +530,7 @@ export function CreateMaterialModal({
           )}
 
           {materialType && (
-            <span className="text-[11px] text-slate-500 mt-1.5 block">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 block">
               {MATERIAL_TYPE_DESCRIPTIONS[materialType]}
             </span>
           )}
@@ -525,13 +544,13 @@ export function CreateMaterialModal({
         >
           {/* Select Course */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Select Course *
             </label>
             <select
               value={selectedCourseId}
               onChange={(e) => handleCourseChange(e.target.value ? Number(e.target.value) : "")}
-              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-primary"
               required
             >
               <option value="">-- Choose a course --</option>
@@ -546,14 +565,14 @@ export function CreateMaterialModal({
           {/* Module Box: DYNAMICALLY HIDDEN when course has only 1 module (Single Unified Course)! */}
           {!isSingleModule && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Module *
               </label>
               {modules.length > 0 ? (
                 <select
                   value={moduleId}
                   onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-primary"
                   required
                 >
                   <option value="">-- Choose a module --</option>
@@ -577,14 +596,14 @@ export function CreateMaterialModal({
 
           {/* Target Cohort / Batch with 2-Way Filter & Auto-selection */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Target Cohort / Batch *
             </label>
             {availableBatches.length > 0 ? (
               <select
                 value={batchId}
                 onChange={(e) => handleBatchChange(e.target.value ? Number(e.target.value) : "")}
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-primary"
                 required
               >
                 <option value="">-- Select a batch --</option>
@@ -604,6 +623,45 @@ export function CreateMaterialModal({
               />
             )}
           </div>
+        </div>
+
+        {/* STEP 3b — Course Week. Optional: a standing reference that belongs to
+            no particular week is filed without one and grouped separately for
+            the student. */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            Course Week
+          </label>
+          {courseWeekCount > 0 ? (
+            <select
+              value={weekNumber}
+              onChange={(e) => setWeekNumber(e.target.value ? Number(e.target.value) : "")}
+              disabled={!selectedCourseId}
+              className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"
+            >
+              <option value="">{formatWeekLabel(null)}</option>
+              {Array.from({ length: courseWeekCount }, (_, i) => i + 1).map((week) => (
+                <option key={`week-${week}`} value={week}>
+                  {formatWeekLabel(week)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <Input
+              type="number"
+              min={1}
+              max={MAX_WEEK_NUMBER}
+              placeholder="Leave blank for no specific week"
+              value={weekNumber}
+              onChange={(e) => setWeekNumber(e.target.value ? Number(e.target.value) : "")}
+              disabled={!selectedCourseId}
+            />
+          )}
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 m-0">
+            {selectedCourseId
+              ? "Students browse a course week by week. Leave this blank to file the material outside any week."
+              : "Choose a course first."}
+          </p>
         </div>
 
         {/* STEP 4 — Material Content & File-backed Multi-Upload Queue */}
@@ -639,7 +697,7 @@ export function CreateMaterialModal({
             <div>
               <label
                 htmlFor="material-text-content"
-                className="block text-xs font-semibold text-slate-700 mb-1"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
               >
                 Point-wise Summary *
               </label>
@@ -651,10 +709,10 @@ export function CreateMaterialModal({
                 placeholder={
                   "Key points:\n- First point\n- Second point\n\nMonitoring:\n1. Recheck at 4 weeks\n2. Annual bloods"
                 }
-                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white font-mono leading-relaxed focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-y"
+                className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 font-mono leading-relaxed focus:outline-none focus:ring-1 focus:ring-primary resize-y"
                 required
               />
-              <span className="text-[11px] text-slate-500 mt-1 block">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
                 Lines starting with <code className="font-mono">-</code>, <code className="font-mono">*</code> or{" "}
                 <code className="font-mono">1.</code> become bullets. Students download this as a PDF.
               </span>
@@ -665,15 +723,15 @@ export function CreateMaterialModal({
         {/* MULTI-FILE / BULK UPLOADER for PDF, DOCUMENT, IMAGE */}
         {materialType && isFileBackedType(materialType) && (
           <div className="space-y-3">
-            <label className="block text-xs font-semibold text-slate-700">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
               Select {MATERIAL_TYPE_LABELS[materialType]} File(s) *{" "}
-              <span className="text-slate-400 font-normal">
+              <span className="text-slate-400 dark:text-slate-500 font-normal">
                 (You can select several files at once)
               </span>
             </label>
 
             {/* Dropzone with multiple attribute */}
-            <div className="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center hover:border-emerald-500 hover:bg-emerald-50/20 transition-all">
+            <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-4 text-center hover:border-primary hover:bg-primary/5 transition-all">
               <input
                 type="file"
                 id="material-multi-file-input"
@@ -689,17 +747,17 @@ export function CreateMaterialModal({
                 htmlFor="material-multi-file-input"
                 className="cursor-pointer flex flex-col items-center"
               >
-                <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center mb-2">
+                <div className="w-10 h-10 rounded-full bg-primary/10 dark:bg-primary/20 text-primary dark:text-emerald-400 flex items-center justify-center mb-2">
                   <PlusIcon className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-xs font-semibold text-emerald-700 hover:underline">
+                  <span className="text-xs font-semibold text-primary dark:text-emerald-400 hover:underline">
                     Click to select file(s)
                   </span>{" "}
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     or drop files here to upload several materials at once
                   </span>
-                  <span className="text-[11px] text-slate-400 block mt-1">
+                  <span className="text-[11px] text-slate-400 dark:text-slate-500 block mt-1">
                     Supports multiple selection • Max per file: {MAX_FILE_SIZE_MB}MB ({accept})
                   </span>
                 </div>
@@ -709,12 +767,12 @@ export function CreateMaterialModal({
             {/* Queue List / File Cards */}
             {queuedItems.length > 0 && (
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-800 border-b border-slate-100 pb-1">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200 border-b border-slate-100 dark:border-slate-800 pb-1">
                   <span>Queued Materials ({queuedItems.length})</span>
                   <button
                     type="button"
                     onClick={() => setQueuedItems([])}
-                    className="text-[11px] text-rose-600 hover:underline font-normal cursor-pointer"
+                    className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline font-normal cursor-pointer"
                   >
                     Clear All
                   </button>
@@ -725,12 +783,12 @@ export function CreateMaterialModal({
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50/60"
+                      className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/50"
                     >
-                      <span className="text-xs font-mono font-bold text-slate-400 w-4 text-center">
+                      <span className="text-xs font-mono font-bold text-slate-400 dark:text-slate-500 w-4 text-center">
                         {index + 1}
                       </span>
-                      <div className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 shrink-0">
+                      <div className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shrink-0">
                         <TypeIcon className="w-4 h-4" />
                       </div>
                       <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
@@ -741,14 +799,14 @@ export function CreateMaterialModal({
                           required
                           className="py-1 text-xs"
                         />
-                        <span className="text-[11px] text-slate-500 truncate" title={item.file?.name}>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate" title={item.file?.name}>
                           {item.file?.name} ({( (item.file?.size || 0) / (1024 * 1024) ).toFixed(2)} MB)
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleRemoveQueuedItem(item.id)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
+                        className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer shrink-0"
                         title="Remove file from queue"
                       >
                         <Trash2Icon className="w-4 h-4" />
@@ -763,21 +821,21 @@ export function CreateMaterialModal({
 
         {/* Optional Description */}
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-700">
-            Description / Syllabus Notes <span className="text-slate-400 font-normal">(Optional)</span>
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Description / Syllabus Notes <span className="text-slate-400 dark:text-slate-500 font-normal">(Optional)</span>
           </label>
           <textarea
             rows={2}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Additional details for enrolled candidates..."
-            className="w-full text-xs rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="w-full text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
         {/* Visibility */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
             Material Visibility
           </label>
           <button
@@ -786,16 +844,16 @@ export function CreateMaterialModal({
             aria-pressed={visibility === "VISIBLE"}
             className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
               visibility === "VISIBLE"
-                ? "bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-500/20"
-                : "bg-slate-50 border-slate-200"
+                ? "bg-primary/10 border-primary/30 ring-1 ring-primary/20 dark:bg-primary/20 dark:border-primary/40"
+                : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700"
             }`}
           >
             <div className="flex items-center gap-3">
               <div
                 className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
                   visibility === "VISIBLE"
-                    ? "bg-emerald-600 text-white shadow-2xs"
-                    : "bg-slate-200 text-slate-500"
+                    ? "bg-primary text-on-primary shadow-2xs"
+                    : "bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400"
                 }`}
               >
                 {visibility === "VISIBLE" ? (
@@ -805,10 +863,10 @@ export function CreateMaterialModal({
                 )}
               </div>
               <div>
-                <span className="text-xs font-bold text-slate-900 block leading-snug">
+                <span className="text-xs font-bold text-slate-900 dark:text-white block leading-snug">
                   {visibility === "VISIBLE" ? "Visible to Students" : "Hidden from Students"}
                 </span>
-                <span className="text-[11px] text-slate-500 block">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                   {visibility === "VISIBLE"
                     ? "Enrolled candidates can view and access this material"
                     : "Only administrators can view this material"}
@@ -818,7 +876,7 @@ export function CreateMaterialModal({
 
             <div
               className={`w-10 h-5.5 rounded-full p-0.5 transition-colors duration-200 ease-in-out shrink-0 ${
-                visibility === "VISIBLE" ? "bg-emerald-600" : "bg-slate-300"
+                visibility === "VISIBLE" ? "bg-primary" : "bg-slate-300 dark:bg-slate-700"
               }`}
             >
               <div
@@ -832,7 +890,7 @@ export function CreateMaterialModal({
 
         {/* Student Download Access */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
             Student Download Access
           </label>
           <button
@@ -841,16 +899,16 @@ export function CreateMaterialModal({
             aria-pressed={allowDownload}
             className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
               allowDownload
-                ? "bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-500/20"
-                : "bg-slate-50 border-slate-200"
+                ? "bg-primary/10 border-primary/30 ring-1 ring-primary/20 dark:bg-primary/20 dark:border-primary/40"
+                : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700"
             }`}
           >
             <div className="flex items-center gap-3">
               <div
                 className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
                   allowDownload
-                    ? "bg-emerald-600 text-white shadow-2xs"
-                    : "bg-slate-200 text-slate-500"
+                    ? "bg-primary text-on-primary shadow-2xs"
+                    : "bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400"
                 }`}
               >
                 {allowDownload ? (
@@ -860,10 +918,10 @@ export function CreateMaterialModal({
                 )}
               </div>
               <div>
-                <span className="text-xs font-bold text-slate-900 block leading-snug">
+                <span className="text-xs font-bold text-slate-900 dark:text-white block leading-snug">
                   {allowDownload ? "Downloads Allowed" : "Downloads Blocked"}
                 </span>
-                <span className="text-[11px] text-slate-500 block">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                   {allowDownload
                     ? "Candidates can save their own copy of this material"
                     : "Candidates can see the material listed but cannot download it"}
@@ -873,7 +931,7 @@ export function CreateMaterialModal({
 
             <div
               className={`w-10 h-5.5 rounded-full p-0.5 transition-colors duration-200 ease-in-out shrink-0 ${
-                allowDownload ? "bg-emerald-600" : "bg-slate-300"
+                allowDownload ? "bg-primary" : "bg-slate-300 dark:bg-slate-700"
               }`}
             >
               <div
@@ -887,22 +945,22 @@ export function CreateMaterialModal({
 
         {/* Optional Completion / Study Deadline */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
             Optional Completion / Study Deadline
           </label>
           <input
             type="datetime-local"
             value={deadlineAt}
             onChange={(e) => setDeadlineAt(e.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-primary"
           />
-          <span className="text-[11px] text-slate-500 mt-1 block">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
             If a deadline is set, the material will automatically become invisible once expired.
           </span>
         </div>
 
         {/* Sticky Action Footer */}
-        <div className="sticky bottom-0 bg-white pt-3 pb-0.5 border-t border-slate-100 flex items-center justify-end gap-2.5 z-10 shadow-xs">
+        <div className="sticky bottom-0 bg-white dark:bg-slate-900 pt-3 pb-0.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5 z-10 shadow-xs">
           <Button
             type="button"
             variant="outline"

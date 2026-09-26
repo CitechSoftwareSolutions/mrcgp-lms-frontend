@@ -30,7 +30,7 @@ export function RecordingStateBadge({ recording }: { recording: RecordingItem })
 /** The recording's thumbnail, or a plain placeholder when it has none (nothing is invented) */
 export function RecordingThumb({ recording, className = 'w-16 h-10' }: { recording: RecordingItem; className?: string }) {
   return (
-    <div className={`${className} shrink-0 rounded-md overflow-hidden bg-slate-100 border border-slate-200/90 flex items-center justify-center text-slate-400`}>
+    <div className={`${className} shrink-0 rounded-md overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 flex items-center justify-center text-slate-400 dark:text-slate-500`}>
       {recording.thumbnail_url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={recording.thumbnail_url} alt="" className="w-full h-full object-cover" />

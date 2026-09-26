@@ -19,6 +19,8 @@ import {
   updateMaterial,
   deleteMaterial,
 } from "@/services/material.service";
+import { getCourses } from "@/services/course.service";
+import { getBatches } from "@/services/batch.service";
 import { ApiError } from "@/services/api";
 import {
   Material,
@@ -27,6 +29,10 @@ import {
   CreateMaterialInput,
   CreateMaterialBulkInput,
 } from "@/types/material.types";
+import type {
+  MaterialFilterCourseOption,
+  MaterialFilterBatchOption,
+} from "@/components/materials/MaterialToolbar";
 
 export default function AdminMaterialsPage() {
   const [materials, setMaterials] = useState<Material[]>([]);
@@ -48,6 +54,11 @@ export default function AdminMaterialsPage() {
     sortBy: "uploadedAt",
     sortOrder: "desc",
   });
+
+  // Course/batch options for the scope filters. Loaded once; a failure here
+  // must never block the materials list, so the selects simply stay hidden.
+  const [courseOptions, setCourseOptions] = useState<MaterialFilterCourseOption[]>([]);
+  const [batchOptions, setBatchOptions] = useState<MaterialFilterBatchOption[]>([]);
 
   // Modal / Drawer States
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -120,6 +131,40 @@ export default function AdminMaterialsPage() {
   useEffect(() => {
     loadCounts();
   }, [loadCounts]);
+
+  // Load the course/batch filter options once on mount.
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadScopeOptions() {
+      const [courseList, batchList] = await Promise.all([
+        getCourses().catch(() => []),
+        getBatches().catch(() => []),
+      ]);
+      if (!isMounted) return;
+
+      setCourseOptions(
+        courseList.map((c) => ({
+          courseId: c.courseId,
+          courseName: c.courseName,
+          // Bounds the week filter to the weeks each course actually has.
+          durationWeeks: c.durationWeeks,
+        }))
+      );
+      setBatchOptions(
+        batchList.map((b) => ({
+          batchId: b.batchId,
+          batchName: b.batchName,
+          courseId: b.courseId,
+        }))
+      );
+    }
+
+    loadScopeOptions();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Handlers
   const handleFilterChange = (newFilters: MaterialFilters) => {
@@ -225,7 +270,7 @@ export default function AdminMaterialsPage() {
   );
 
   return (
-    <div className="space-y-5 p-6 max-w-7xl mx-auto">
+    <div className="w-full space-y-5 font-sans text-slate-800 dark:text-slate-200">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       {/* Header */}
@@ -244,22 +289,24 @@ export default function AdminMaterialsPage() {
           loadCounts();
         }}
         isLoading={isLoading}
+        courses={courseOptions}
+        batches={batchOptions}
       />
 
       {/* Error state */}
       {fetchError && (
-        <div className="bg-rose-50 border border-rose-200/80 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800">
+        <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800 dark:text-rose-300">
           <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
           <div className="flex-1">
             <span className="font-semibold block">Failed to load materials</span>
-            <span className="text-rose-700">{fetchError}</span>
+            <span className="text-rose-700 dark:text-rose-400">{fetchError}</span>
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={() => loadMaterials()}
             leftIcon={<RefreshCwIcon className="w-3.5 h-3.5" />}
-            className="text-rose-800 border-rose-300 hover:bg-rose-100"
+            className="text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-950/50 cursor-pointer"
           >
             Retry
           </Button>

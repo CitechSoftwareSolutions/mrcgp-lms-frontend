@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { GraduationCap, Sparkles, Bell } from "lucide-react";
+import { GraduationCap, Bell } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDateFormat } from "@/lib/date-utils";
 import {
@@ -119,7 +119,7 @@ export function StudentHeader({ onToggleMobileMenu, isMobileMenuOpen }: StudentH
               </div>
             ) : (
               <div className="w-9 h-9 rounded-lg bg-emerald-700 flex items-center justify-center text-white shadow-xs group-hover:bg-emerald-800 transition-colors shrink-0">
-                <Sparkles className="w-5 h-5" />
+                <GraduationCap className="w-5 h-5" />
               </div>
             )}
             <div className="flex flex-col">
@@ -211,6 +211,15 @@ export function StudentHeader({ onToggleMobileMenu, isMobileMenuOpen }: StudentH
                     ))
                   )}
                 </div>
+
+                {/* Full announcement history, with attachments */}
+                <Link
+                  href="/student/announcements"
+                  onClick={() => setNotifOpen(false)}
+                  className="block p-3 text-center text-[11px] font-semibold text-[#006c49] dark:text-emerald-400 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  View all announcements
+                </Link>
               </div>
             )}
           </div>

@@ -14,7 +14,8 @@ import {
   Clock,
   ListOrdered,
   Loader2,
-  Sparkles,
+  Play,
+  HelpCircle,
   ArrowRight,
   Info,
   Lock,
@@ -83,20 +84,20 @@ export default function StudentQuizzesPage() {
   });
 
   return (
-    <main className="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="w-full text-slate-900 dark:text-slate-100">
       {/* Page Header */}
       <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-xs">
-              <Sparkles className="w-5 h-5" />
+              <HelpCircle className="w-5 h-5" />
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               Quizzes
             </h1>
           </div>
           <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
-            Manage your upcoming clinical assessments and review your past exam performance.
+            Manage your upcoming quizzes and review your past exam performance.
           </p>
         </div>
       </div>
@@ -240,7 +241,7 @@ export default function StudentQuizzesPage() {
                       {startingQuizId === quiz.quiz_id ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
-                        <Sparkles className="w-4 h-4" />
+                        <Play className="w-4 h-4 fill-current" />
                       )}
                       {quiz.attempt?.status === "IN_PROGRESS" ? "Resume Quiz" : "Start Quiz"}
                     </button>
@@ -292,6 +293,6 @@ export default function StudentQuizzesPage() {
           })
         )}
       </div>
-    </main>
+    </div>
   );
 }

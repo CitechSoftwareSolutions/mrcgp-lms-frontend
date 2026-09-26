@@ -10,11 +10,28 @@ import {
   MATERIAL_CATEGORIES,
   MATERIAL_CATEGORY_LABELS,
   MATERIAL_TYPE_LABELS,
+  formatWeekLabel,
+  MAX_WEEK_NUMBER,
 } from "../../types/material.types";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
 import { SearchIcon, XIcon, RefreshCwIcon } from "../ui/Icons";
+import { CATEGORY_PILL_STYLES, ALL_PILL_STYLE } from "./materialDisplay";
+
+/** Minimal shapes: the toolbar only needs identity and a display name. */
+export interface MaterialFilterCourseOption {
+  courseId: number;
+  courseName: string;
+  /** Bounds the week filter; omitted courses fall back to a fixed range. */
+  durationWeeks?: number;
+}
+
+export interface MaterialFilterBatchOption {
+  batchId: number;
+  batchName: string;
+  courseId: number;
+}
 
 interface MaterialToolbarProps {
   filters: MaterialFilters;
@@ -22,45 +39,14 @@ interface MaterialToolbarProps {
   onResetFilters: () => void;
   onRefresh: () => void;
   isLoading?: boolean;
+  /**
+   * Course/batch filter options. Optional: when omitted the two selects are
+   * not rendered and the toolbar behaves exactly as it did before.
+   */
+  courses?: MaterialFilterCourseOption[];
+  batches?: MaterialFilterBatchOption[];
 }
 
-/** Accent colours per category pill, keyed to the badge palette. */
-const CATEGORY_PILL_STYLES: Record<
-  MaterialCategory,
-  { active: string; inactive: string }
-> = {
-  SHORT_NOTE: {
-    active: "bg-amber-700 hover:bg-amber-800 text-white shadow-xs border border-amber-800/20",
-    inactive:
-      "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-amber-50 hover:text-amber-700",
-  },
-  NICE_SUMMARY: {
-    active: "bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs border border-emerald-800/20",
-    inactive:
-      "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-emerald-50 hover:text-emerald-700",
-  },
-  LECTURE_MATERIAL: {
-    active: "bg-sky-700 hover:bg-sky-800 text-white shadow-xs border border-sky-800/20",
-    inactive:
-      "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-sky-50 hover:text-sky-700",
-  },
-  GUIDELINE: {
-    active: "bg-purple-700 hover:bg-purple-800 text-white shadow-xs border border-purple-800/20",
-    inactive:
-      "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-purple-50 hover:text-purple-700",
-  },
-  OTHER: {
-    active: "bg-slate-700 hover:bg-slate-800 text-white shadow-xs border border-slate-800/20",
-    inactive:
-      "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-slate-100 hover:text-slate-900",
-  },
-};
-
-const ALL_PILL_STYLE = {
-  active: "bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs border border-emerald-800/20",
-  inactive:
-    "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-slate-100 hover:text-slate-900",
-};
 
 export function MaterialToolbar({
   filters,
@@ -68,6 +54,8 @@ export function MaterialToolbar({
   onResetFilters,
   onRefresh,
   isLoading,
+  courses,
+  batches,
 }: MaterialToolbarProps) {
   const hasActiveFilters = Boolean(
     (filters.search && filters.search.trim().length > 0) ||
@@ -75,10 +63,78 @@ export function MaterialToolbar({
       filters.materialType ||
       filters.status ||
       filters.visibility ||
+      filters.courseId ||
+      filters.batchId ||
       filters.allowDownload !== undefined ||
       (filters.sortBy && filters.sortBy !== "uploadedAt") ||
       (filters.sortOrder && filters.sortOrder !== "desc")
   );
+
+  const showScopeFilters = Boolean(courses?.length || batches?.length);
+
+  // Batches narrow to the chosen course; with no course chosen, all are offered.
+  const availableBatches = filters.courseId
+    ? (batches || []).filter((b) => Number(b.courseId) === Number(filters.courseId))
+    : batches || [];
+
+  // Changing course clears a batch that no longer belongs to it, so the two
+  // selects can never describe an impossible combination.
+  const handleCourseChange = (value: string) => {
+    const nextCourseId = value ? Number(value) : undefined;
+    const batchStillValid =
+      filters.batchId !== undefined &&
+      (batches || []).some(
+        (b) =>
+          Number(b.batchId) === Number(filters.batchId) &&
+          (nextCourseId === undefined || Number(b.courseId) === nextCourseId)
+      );
+
+    onFilterChange({
+      ...filters,
+      courseId: nextCourseId,
+      batchId: batchStillValid ? filters.batchId : undefined,
+      // Week 9 of one course is not week 9 of another, so it does not carry over.
+      weekNumber: undefined,
+      page: 1,
+    });
+  };
+
+  // Picking a batch pins its course too, so the pair always stays coherent.
+  const handleBatchChange = (value: string) => {
+    const nextBatchId = value ? Number(value) : undefined;
+    const selected = (batches || []).find((b) => Number(b.batchId) === nextBatchId);
+
+    onFilterChange({
+      ...filters,
+      batchId: nextBatchId,
+      courseId: selected ? Number(selected.courseId) : filters.courseId,
+      page: 1,
+    });
+  };
+
+  // "none" is a real choice, not an empty one: it selects the materials filed
+  // under no week at all.
+  const handleWeekChange = (value: string) => {
+    let nextWeek: MaterialFilters["weekNumber"];
+    if (value === "none") {
+      nextWeek = "none";
+    } else if (value !== "") {
+      nextWeek = Number(value);
+    }
+    onFilterChange({ ...filters, weekNumber: nextWeek, page: 1 });
+  };
+
+  // Offer the weeks of the chosen course; with no course chosen, offer the
+  // longest course's range so nothing a student can see is unreachable here.
+  const weekCount = (() => {
+    const scoped = filters.courseId
+      ? (courses || []).filter((c) => Number(c.courseId) === Number(filters.courseId))
+      : courses || [];
+    const longest = scoped.reduce((max, c) => Math.max(max, Number(c.durationWeeks) || 0), 0);
+    return longest > 0 ? Math.min(longest, MAX_WEEK_NUMBER) : 0;
+  })();
+
+  const weekOptions = Array.from({ length: weekCount }, (_, i) => i + 1);
 
   const sortValue = `${filters.sortBy || "uploadedAt"}:${filters.sortOrder || "desc"}`;
 
@@ -101,9 +157,9 @@ export function MaterialToolbar({
   ];
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 flex flex-col gap-3.5">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 flex flex-col gap-3.5 transition-colors">
       {/* Category Filter Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-100">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-100 dark:border-slate-800">
         {categoryTabs.map((tab) => {
           const isSelected = filters.category === tab.value;
           const style = tab.value ? CATEGORY_PILL_STYLES[tab.value] : ALL_PILL_STYLE;
@@ -129,6 +185,63 @@ export function MaterialToolbar({
         })}
       </div>
 
+      {/* Course & Batch scope filters. Rendered only when options are supplied,
+          in their own row so the existing 12-column filter grid is untouched. */}
+      {showScopeFilters && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+          <div className="lg:col-span-3">
+            <Select
+              value={filters.courseId !== undefined ? String(filters.courseId) : ""}
+              onChange={(e) => handleCourseChange(e.target.value)}
+              aria-label="Filter by course"
+              options={[
+                { value: "", label: "All Courses" },
+                ...(courses || []).map((c) => ({
+                  value: String(c.courseId),
+                  label: c.courseName,
+                })),
+              ]}
+            />
+          </div>
+
+          <div className="lg:col-span-3">
+            <Select
+              value={filters.batchId !== undefined ? String(filters.batchId) : ""}
+              onChange={(e) => handleBatchChange(e.target.value)}
+              aria-label="Filter by batch"
+              options={[
+                {
+                  value: "",
+                  label: availableBatches.length === 0 ? "No batches" : "All Batches",
+                },
+                ...availableBatches.map((b) => ({
+                  value: String(b.batchId),
+                  label: b.batchName,
+                })),
+              ]}
+            />
+          </div>
+
+          <div className="lg:col-span-3">
+            <Select
+              value={filters.weekNumber !== undefined ? String(filters.weekNumber) : ""}
+              onChange={(e) => handleWeekChange(e.target.value)}
+              aria-label="Filter by course week"
+              options={[
+                { value: "", label: "All Weeks" },
+                ...weekOptions.map((week) => ({
+                  value: String(week),
+                  label: formatWeekLabel(week),
+                })),
+                // Finding the materials that were never filed to a week is the
+                // point of this entry: they are invisible in a week-by-week view.
+                { value: "none", label: formatWeekLabel(null) },
+              ]}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Main Filter Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
         {/* Search Input */}
@@ -139,13 +252,13 @@ export function MaterialToolbar({
             onChange={(e) =>
               onFilterChange({ ...filters, search: e.target.value, page: 1 })
             }
-            leftIcon={<SearchIcon className="w-4 h-4 text-slate-400" />}
+            leftIcon={<SearchIcon className="w-4 h-4 text-slate-400 dark:text-slate-500" />}
             rightIcon={
               filters.search ? (
                 <button
                   type="button"
                   onClick={() => onFilterChange({ ...filters, search: "", page: 1 })}
-                  className="hover:text-slate-600 focus:outline-none cursor-pointer"
+                  className="hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none cursor-pointer"
                   aria-label="Clear search"
                 >
                   <XIcon className="w-3.5 h-3.5" />
@@ -227,6 +340,8 @@ export function MaterialToolbar({
                 { value: "title:desc", label: "Title: Z to A" },
                 { value: "category:asc", label: "Category (A to Z)" },
                 { value: "materialType:asc", label: "Type (A to Z)" },
+                { value: "weekNumber:asc", label: "Week (first to last)" },
+                { value: "weekNumber:desc", label: "Week (last to first)" },
               ]}
             />
           </div>
@@ -236,7 +351,7 @@ export function MaterialToolbar({
             size="sm"
             onClick={onRefresh}
             disabled={isLoading}
-            className="p-2 shrink-0 cursor-pointer text-slate-500 hover:text-slate-800"
+            className="p-2 shrink-0 cursor-pointer text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
             title="Refresh list"
           >
             <RefreshCwIcon className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -246,7 +361,7 @@ export function MaterialToolbar({
 
       {/* Download-permission quick filter */}
       <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-[11px] font-semibold text-slate-500 mr-1">Downloads:</span>
+        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">Downloads:</span>
         {[
           { label: "Any", value: undefined },
           { label: "Allowed", value: true },
@@ -263,8 +378,8 @@ export function MaterialToolbar({
               aria-pressed={isSelected}
               className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer border ${
                 isSelected
-                  ? "bg-slate-800 text-white border-slate-800"
-                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                  ? "bg-slate-800 dark:bg-slate-700 text-white border-slate-800 dark:border-slate-600 shadow-2xs"
+                  : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80"
               }`}
             >
               {option.label}
@@ -275,36 +390,36 @@ export function MaterialToolbar({
 
       {/* Active Filter Indicators */}
       {hasActiveFilters && (
-        <div className="flex items-center justify-between pt-1 text-xs text-slate-500 border-t border-slate-100">
+        <div className="flex items-center justify-between pt-1 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="font-semibold text-slate-700">Filters applied:</span>
+            <span className="font-semibold text-slate-700 dark:text-slate-300">Filters applied:</span>
             {filters.search && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-medium">
                 Search: &quot;{filters.search}&quot;
               </span>
             )}
             {filters.category && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 dark:bg-primary/20 text-primary dark:text-emerald-300 border border-primary/20 dark:border-primary/40 font-medium">
                 Category: {MATERIAL_CATEGORY_LABELS[filters.category]}
               </span>
             )}
             {filters.materialType && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-900/60 font-medium">
                 Type: {MATERIAL_TYPE_LABELS[filters.materialType]}
               </span>
             )}
             {filters.status && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900/60 font-medium">
                 Status: {filters.status}
               </span>
             )}
             {filters.visibility && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-900/60 font-medium">
                 Visibility: {filters.visibility}
               </span>
             )}
             {filters.allowDownload !== undefined && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-medium">
                 Downloads: {filters.allowDownload ? "Allowed" : "Blocked"}
               </span>
             )}
@@ -312,7 +427,7 @@ export function MaterialToolbar({
           <button
             type="button"
             onClick={onResetFilters}
-            className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer shrink-0 ml-2"
+            className="text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 hover:underline cursor-pointer shrink-0 ml-2"
           >
             Clear all
           </button>

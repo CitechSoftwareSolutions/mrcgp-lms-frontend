@@ -20,10 +20,8 @@ import {
   BookOpen,
   ChevronDown,
   GraduationCap,
-  Sparkles,
   Check,
 } from "lucide-react";
-import { PaymentOverdueBanner } from "@/components/common/PaymentOverdueBanner";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function PracticeQuestionsPage() {
@@ -264,17 +262,14 @@ export default function PracticeQuestionsPage() {
   const currentQuestion = questions[currentQuestionIndex] || null;
 
   return (
-    <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 sm:py-8 space-y-6">
-      {/* Universal Payment Overdue Banner */}
-      <PaymentOverdueBanner />
-
+    <div className="w-full max-w-5xl mx-auto space-y-6">
       {/* Page Header & Enrolled Course Selector */}
       <header className="space-y-4 border-b border-outline-variant/60 pb-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-xs">
-                <Sparkles className="w-5 h-5" />
+                <GraduationCap className="w-5 h-5" />
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">
                 Practice Questions
@@ -413,8 +408,8 @@ export default function PracticeQuestionsPage() {
           {/* Progress Card */}
           <ProgressBar reviewed={progress.reviewed} total={progress.total} />
 
-          {/* Module Tabs & Questions for Selected Course */}
-          <section className="space-y-5">
+          {/* Module Cards & Questions for Selected Course */}
+          <section className="space-y-6">
             <ModuleTabs
               modules={modules}
               activeTab={activeTab}
@@ -451,7 +446,7 @@ export default function PracticeQuestionsPage() {
                   <span className="font-semibold text-on-surface">
                     {selectedCourse?.course_name || "this course"}
                   </span>
-                  . Please select another module tab.
+                  . Please select another module card.
                 </p>
               </div>
             ) : (
@@ -475,6 +470,6 @@ export default function PracticeQuestionsPage() {
           </section>
         </>
       )}
-    </main>
+    </div>
   );
 }

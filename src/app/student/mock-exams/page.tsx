@@ -13,7 +13,6 @@ import {
   BookOpen,
   Layers,
   GraduationCap,
-  Sparkles,
   Loader2,
   AlertCircle,
   CheckCircle2,
@@ -22,7 +21,6 @@ import {
   HelpCircle,
   Sliders,
 } from "lucide-react";
-import { PaymentOverdueBanner } from "@/components/common/PaymentOverdueBanner";
 
 export default function MockExamsLandingPage() {
   const router = useRouter();
@@ -129,16 +127,13 @@ export default function MockExamsLandingPage() {
     !finalStatus.is_eligible;
 
   return (
-    <main className="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans space-y-6">
-      {/* Universal Payment Overdue Banner */}
-      <PaymentOverdueBanner />
-
+    <div className="w-full text-slate-900 dark:text-slate-100 font-sans space-y-6">
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5 mb-1">
             <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-xs">
-              <Sparkles className="w-5 h-5" />
+              <Layers className="w-5 h-5" />
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               Student Mock Examinations
@@ -276,7 +271,7 @@ export default function MockExamsLandingPage() {
                 Final Mock Exam
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Comprehensive mock assessment from the final category pool. Score {finalStatus?.cutoff_marks ?? 70}% or higher to unlock the Final Exam.
+                Comprehensive mock exam from the final category pool. Score {finalStatus?.cutoff_marks ?? 70}% or higher to unlock the Final Exam.
               </p>
             </div>
 
@@ -457,6 +452,6 @@ export default function MockExamsLandingPage() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

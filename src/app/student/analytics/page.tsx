@@ -15,7 +15,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   HelpCircle,
-  Sparkles,
   Loader2,
   Calendar,
   Layers,
@@ -100,7 +99,7 @@ export default function StudentAnalyticsPage() {
   };
 
   return (
-    <main className="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans">
+    <div className="w-full text-slate-900 dark:text-slate-100 font-sans">
       {/* Header */}
       <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -249,7 +248,7 @@ export default function StudentAnalyticsPage() {
 
             {trendAttempts.length === 0 ? (
               <div className="text-center py-10 text-slate-400 text-xs">
-                <Sparkles className="w-6 h-6 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
+                <Award className="w-6 h-6 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
                 No final mock attempts completed yet. Launch a Final Mock Exam to track your readiness.
               </div>
             ) : (
@@ -320,6 +319,6 @@ export default function StudentAnalyticsPage() {
           </section>
         </div>
       )}
-    </main>
+    </div>
   );
 }

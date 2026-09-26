@@ -12,7 +12,8 @@ import { getCourseModules, getPracticeQuestions, CourseModule, PracticeQuestion 
 import {
   ArrowLeft,
   ChevronRight,
-  Sparkles,
+  Shuffle,
+  HelpCircle,
   Search,
   GripVertical,
   RefreshCw,
@@ -195,7 +196,7 @@ export default function CreateQuizPage() {
           </nav>
           <div className="flex items-center gap-3">
             <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-[#006c49] dark:text-emerald-400">
-              <Sparkles className="w-6 h-6" />
+              <HelpCircle className="w-6 h-6" />
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -232,7 +233,7 @@ export default function CreateQuizPage() {
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:white"
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#006c49]" />
+            <Shuffle className="w-3.5 h-3.5 text-[#006c49]" />
             Automatic Random Selection
           </button>
         </div>
@@ -484,7 +485,7 @@ export default function CreateQuizPage() {
                 <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
                   <h2 className="text-base font-bold text-slate-900 dark:text-white">Automatic Selection Rules</h2>
                   <span className="bg-emerald-50 dark:bg-emerald-950/60 text-[#006c49] dark:text-emerald-400 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 border border-emerald-200 dark:border-emerald-800">
-                    <Sparkles className="w-3.5 h-3.5" /> Auto Mode
+                    <Shuffle className="w-3.5 h-3.5" /> Auto Mode
                   </span>
                 </div>
 

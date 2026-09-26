@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { PatientDemographics } from '@/lib/question-bank/types';
-import { User, FileText, Image as ImageIcon, Sparkles, AlertCircle } from 'lucide-react';
+import { User, FileText, Image as ImageIcon, AlertCircle } from 'lucide-react';
 
 interface ClinicalStemEditorProps {
   title: string;
@@ -61,7 +61,7 @@ export const ClinicalStemEditor: React.FC<ClinicalStemEditorProps> = ({
         {/* Quick Insert Assistant */}
         <div className="hidden sm:flex items-center gap-1.5">
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Templates:
+            <FileText className="w-3.5 h-3.5 text-amber-500" /> Templates:
           </span>
           <button
             type="button"

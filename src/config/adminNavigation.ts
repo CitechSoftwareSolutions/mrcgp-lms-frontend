@@ -11,6 +11,8 @@ import {
   CreditCardIcon,
   ShieldCheckIcon,
   SettingsIcon,
+  MessageSquareIcon,
+  BellIcon,
 } from "../components/ui/Icons";
 
 export interface NavItem {
@@ -89,6 +91,20 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         label: "Materials",
         href: "/admin/materials",
         icon: FileTextIcon,
+        section: "Academic Management",
+        isImplemented: true,
+      },
+      {
+        label: "Feedback",
+        href: "/admin/feedback",
+        icon: MessageSquareIcon,
+        section: "Academic Management",
+        isImplemented: true,
+      },
+      {
+        label: "Announcements",
+        href: "/admin/announcements",
+        icon: BellIcon,
         section: "Academic Management",
         isImplemented: true,
       },

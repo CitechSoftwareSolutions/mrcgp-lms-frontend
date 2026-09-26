@@ -55,10 +55,10 @@ export function ConfirmationModal({
           <div
             className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
               isDanger
-                ? "bg-rose-100 text-rose-600"
+                ? "bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400"
                 : variant === "warning"
-                ? "bg-amber-100 text-amber-600"
-                : "bg-emerald-100 text-emerald-700"
+                ? "bg-amber-100 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400"
+                : "bg-primary/10 dark:bg-primary/20 text-primary dark:text-emerald-300"
             }`}
           >
             {isDanger ? (
@@ -68,13 +68,13 @@ export function ConfirmationModal({
             )}
           </div>
           <div className="flex-1 pt-0.5">
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               {message}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
           <Button
             type="button"
             variant="outline"

@@ -1,6 +1,10 @@
 import {
   BatchFinancialRow,
   BatchSummaryResult,
+  OverdueInstallmentRow,
+  OverdueListParams,
+  OverdueListResult,
+  OverdueSummary,
   PaymentApiResponse,
   PaymentDetail,
   PaymentListParams,
@@ -153,6 +157,45 @@ export async function getBatchSummary(
       courseId: params.courseId ?? null,
       startDate: params.startDate ?? null,
       endDate: params.endDate ?? null,
+    },
+  };
+}
+
+/**
+ * Overdue installments across all students (flagged OVERDUE, or still UNPAID
+ * past their due date) — one row per installment, for the admin "who owes
+ * what" view. Calls GET /api/payments/overdue
+ */
+export async function getOverdueInstallments(params: OverdueListParams = {}): Promise<OverdueListResult> {
+  const query = new URLSearchParams();
+  if (params.page) query.append("page", String(params.page));
+  if (params.limit) query.append("limit", String(params.limit));
+  if (params.courseId) query.append("courseId", String(params.courseId));
+  if (params.batchId) query.append("batchId", String(params.batchId));
+  if (params.search) query.append("search", params.search);
+  if (params.sortBy) query.append("sortBy", params.sortBy);
+  if (params.sortOrder) query.append("sortOrder", params.sortOrder);
+  const qs = query.toString();
+
+  const response = await apiRequest<
+    PaymentApiResponse<OverdueInstallmentRow[]> & { summary?: OverdueSummary }
+  >(`/api/payments/overdue${qs ? `?${qs}` : ""}`);
+  const data = response.data || [];
+
+  return {
+    installments: data,
+    summary:
+      response.summary ?? {
+        asOf: new Date().toISOString(),
+        totalOverdueAmount: 0,
+        totalOverdueInstallments: data.length,
+        studentsAffected: 0,
+      },
+    pagination: response.pagination || {
+      total: data.length,
+      page: params.page || 1,
+      limit: params.limit || data.length || 20,
+      totalPages: 1,
     },
   };
 }

@@ -15,7 +15,6 @@ import {
   Layers,
   ArrowUpDown,
   TrendingDown,
-  Sparkles,
 } from "lucide-react";
 
 export default function CohortModulePerformancePage({ params }: { params: Promise<{ id: string }> }) {
