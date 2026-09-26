@@ -64,43 +64,29 @@ export const authStorage = {
     if (typeof window === "undefined") return null;
     const role = (roleOverride || getActiveRole())?.toLowerCase();
     if (role) {
-      const scoped = sessionStorage.getItem(`mrcgp_${role}_access_token`) || localStorage.getItem(`mrcgp_${role}_access_token`);
+      const scoped = sessionStorage.getItem(`mrcgp_${role}_access_token`);
       if (scoped) return scoped;
     }
-    return (
-      sessionStorage.getItem("mrcgp_access_token") ||
-      localStorage.getItem("mrcgp_access_token") ||
-      localStorage.getItem("mrcgp_student_access_token") ||
-      localStorage.getItem("mrcgp_admin_access_token")
-    );
+    return sessionStorage.getItem("mrcgp_access_token");
   },
   getRefreshToken: (roleOverride?: string | null): string | null => {
     if (typeof window === "undefined") return null;
     const role = (roleOverride || getActiveRole())?.toLowerCase();
     if (role) {
-      const scoped = sessionStorage.getItem(`mrcgp_${role}_refresh_token`) || localStorage.getItem(`mrcgp_${role}_refresh_token`);
+      const scoped = sessionStorage.getItem(`mrcgp_${role}_refresh_token`);
       if (scoped) return scoped;
     }
-    return (
-      sessionStorage.getItem("mrcgp_refresh_token") ||
-      localStorage.getItem("mrcgp_refresh_token") ||
-      localStorage.getItem("mrcgp_student_refresh_token") ||
-      localStorage.getItem("mrcgp_admin_refresh_token")
-    );
+    return sessionStorage.getItem("mrcgp_refresh_token");
   },
   getUser: (roleOverride?: string | null): UserSession | null => {
     if (typeof window === "undefined") return null;
     const role = (roleOverride || getActiveRole())?.toLowerCase();
     let str: string | null = null;
     if (role) {
-      str = sessionStorage.getItem(`mrcgp_${role}_user`) || localStorage.getItem(`mrcgp_${role}_user`);
+      str = sessionStorage.getItem(`mrcgp_${role}_user`);
     }
     if (!str) {
-      str =
-        sessionStorage.getItem("mrcgp_user") ||
-        localStorage.getItem("mrcgp_user") ||
-        localStorage.getItem("mrcgp_student_user") ||
-        localStorage.getItem("mrcgp_admin_user");
+      str = sessionStorage.getItem("mrcgp_user");
     }
     if (!str) return null;
     try {
@@ -114,10 +100,10 @@ export const authStorage = {
     const role = (roleOverride || getActiveRole())?.toLowerCase();
     let str: string | null = null;
     if (role) {
-      str = sessionStorage.getItem(`mrcgp_${role}_last_active`) || localStorage.getItem(`mrcgp_${role}_last_active`);
+      str = sessionStorage.getItem(`mrcgp_${role}_last_active`);
     }
     if (!str) {
-      str = sessionStorage.getItem("mrcgp_last_active") || localStorage.getItem("mrcgp_last_active");
+      str = sessionStorage.getItem("mrcgp_last_active");
     }
     if (!str) return 0;
     const val = parseInt(str, 10);
@@ -129,14 +115,8 @@ export const authStorage = {
     const role = (roleOverride || getActiveRole())?.toLowerCase();
     if (role) {
       sessionStorage.setItem(`mrcgp_${role}_last_active`, now);
-      try {
-        localStorage.setItem(`mrcgp_${role}_last_active`, now);
-      } catch {}
     }
     sessionStorage.setItem("mrcgp_last_active", now);
-    try {
-      localStorage.setItem("mrcgp_last_active", now);
-    } catch {}
   },
   isSessionExpired: (roleOverride?: string | null): boolean => {
     if (typeof window === "undefined") return true;
@@ -153,22 +133,13 @@ export const authStorage = {
     // Record tab role in current sessionStorage
     sessionStorage.setItem("mrcgp_tab_role", data.user?.role || "STUDENT");
 
-    // Role-partitioned storage
+    // Strictly tab-scoped storage so entering URLs in new tabs does not leak sessions
     sessionStorage.setItem(`mrcgp_${role}_access_token`, data.accessToken);
     if (data.refreshToken) {
       sessionStorage.setItem(`mrcgp_${role}_refresh_token`, data.refreshToken);
     }
     sessionStorage.setItem(`mrcgp_${role}_user`, JSON.stringify(data.user));
     sessionStorage.setItem(`mrcgp_${role}_last_active`, now);
-
-    try {
-      localStorage.setItem(`mrcgp_${role}_access_token`, data.accessToken);
-      if (data.refreshToken) {
-        localStorage.setItem(`mrcgp_${role}_refresh_token`, data.refreshToken);
-      }
-      localStorage.setItem(`mrcgp_${role}_user`, JSON.stringify(data.user));
-      localStorage.setItem(`mrcgp_${role}_last_active`, now);
-    } catch {}
 
     // Tab-local fallback
     sessionStorage.setItem("mrcgp_access_token", data.accessToken);
@@ -177,6 +148,20 @@ export const authStorage = {
     }
     sessionStorage.setItem("mrcgp_user", JSON.stringify(data.user));
     sessionStorage.setItem("mrcgp_last_active", now);
+
+    // Clean up any stale localStorage tokens
+    try {
+      ["admin", "student", "instructor"].forEach((r) => {
+        localStorage.removeItem(`mrcgp_${r}_access_token`);
+        localStorage.removeItem(`mrcgp_${r}_refresh_token`);
+        localStorage.removeItem(`mrcgp_${r}_user`);
+        localStorage.removeItem(`mrcgp_${r}_last_active`);
+      });
+      localStorage.removeItem("mrcgp_access_token");
+      localStorage.removeItem("mrcgp_refresh_token");
+      localStorage.removeItem("mrcgp_user");
+      localStorage.removeItem("mrcgp_last_active");
+    } catch {}
   },
   clearAuth: (roleOverride?: string | null) => {
     if (typeof window === "undefined") return;
@@ -186,25 +171,12 @@ export const authStorage = {
       sessionStorage.removeItem(`mrcgp_${role}_refresh_token`);
       sessionStorage.removeItem(`mrcgp_${role}_user`);
       sessionStorage.removeItem(`mrcgp_${role}_last_active`);
-
-      try {
-        localStorage.removeItem(`mrcgp_${role}_access_token`);
-        localStorage.removeItem(`mrcgp_${role}_refresh_token`);
-        localStorage.removeItem(`mrcgp_${role}_user`);
-        localStorage.removeItem(`mrcgp_${role}_last_active`);
-      } catch {}
     } else {
       ["admin", "student", "instructor"].forEach((r) => {
         sessionStorage.removeItem(`mrcgp_${r}_access_token`);
         sessionStorage.removeItem(`mrcgp_${r}_refresh_token`);
         sessionStorage.removeItem(`mrcgp_${r}_user`);
         sessionStorage.removeItem(`mrcgp_${r}_last_active`);
-        try {
-          localStorage.removeItem(`mrcgp_${r}_access_token`);
-          localStorage.removeItem(`mrcgp_${r}_refresh_token`);
-          localStorage.removeItem(`mrcgp_${r}_user`);
-          localStorage.removeItem(`mrcgp_${r}_last_active`);
-        } catch {}
       });
     }
 
@@ -215,6 +187,12 @@ export const authStorage = {
     sessionStorage.removeItem("mrcgp_last_active");
 
     try {
+      ["admin", "student", "instructor"].forEach((r) => {
+        localStorage.removeItem(`mrcgp_${r}_access_token`);
+        localStorage.removeItem(`mrcgp_${r}_refresh_token`);
+        localStorage.removeItem(`mrcgp_${r}_user`);
+        localStorage.removeItem(`mrcgp_${r}_last_active`);
+      });
       localStorage.removeItem("mrcgp_access_token");
       localStorage.removeItem("mrcgp_refresh_token");
       localStorage.removeItem("mrcgp_user");
@@ -245,6 +223,41 @@ export const authStorage = {
     sessionStorage.removeItem("mrcgp_last_active");
   },
 };
+
+/**
+ * Real-time check via BroadcastChannel to query if a role is already open in another tab
+ */
+export function checkActiveRoleInBrowser(targetRole: "ADMIN" | "STUDENT"): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") {
+      resolve(false);
+      return;
+    }
+
+    const channel = new BroadcastChannel("mrcgp_session_hub");
+    let isRoleActive = false;
+    const currentTabId = sessionStorage.getItem("mrcgp_tab_instance_id") || "";
+
+    const onMessage = (event: MessageEvent) => {
+      if (
+        event.data?.type === "PONG_ACTIVE_TAB" &&
+        event.data?.tabId !== currentTabId &&
+        event.data?.role === targetRole
+      ) {
+        isRoleActive = true;
+      }
+    };
+
+    channel.addEventListener("message", onMessage);
+    channel.postMessage({ type: "PING_ACTIVE_TABS", tabId: currentTabId });
+
+    setTimeout(() => {
+      channel.removeEventListener("message", onMessage);
+      channel.close();
+      resolve(isRoleActive);
+    }, 120);
+  });
+}
 
 export async function loginUser(payload: LoginPayload): Promise<LoginResponseData> {
   const res = await fetch(`${API_BASE}/auth/login`, {

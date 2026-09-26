@@ -33,9 +33,9 @@ export function useSessionSync({ user, role, onDuplicateSession }: SessionSyncOp
     }
     const currentTabId = tabIdRef.current;
 
-    // Isolate by role so Admin and Student channels never cross
-    const channelName = `mrcgp_session_channel_${role.toLowerCase()}`;
+    const channelName = "mrcgp_session_hub";
     let channel: BroadcastChannel | null = null;
+    const currentRole = role.toUpperCase();
 
     try {
       if (typeof BroadcastChannel !== "undefined") {
@@ -43,18 +43,30 @@ export function useSessionSync({ user, role, onDuplicateSession }: SessionSyncOp
 
         channel.onmessage = (event) => {
           if (!event.data) return;
-          const { type, tabId, userId } = event.data;
+          const { type, tabId, role: incomingRole } = event.data;
 
-          // If another tab of the exact same role and same user claims the session
-          if (type === "CLAIM_TAB" && tabId !== currentTabId && userId === user.userId) {
+          // 1. Respond to ping queries from other tabs checking if this role is active
+          if (type === "PING_ACTIVE_TABS") {
+            channel?.postMessage({
+              type: "PONG_ACTIVE_TAB",
+              tabId: currentTabId,
+              role: currentRole,
+              userId: user.userId,
+            });
+            return;
+          }
+
+          // 2. If another tab of the exact same role claims the session (same or different account)
+          if (type === "CLAIM_TAB" && tabId !== currentTabId && incomingRole === currentRole) {
             onDuplicateSession("concurrent_tab");
           }
         };
 
-        // Notify existing tabs of this role that this tab has claimed active status
+        // Notify other tabs that this tab has claimed active status for this role
         channel.postMessage({
           type: "CLAIM_TAB",
           tabId: currentTabId,
+          role: currentRole,
           userId: user.userId,
         });
       }
@@ -64,6 +76,12 @@ export function useSessionSync({ user, role, onDuplicateSession }: SessionSyncOp
 
     return () => {
       if (channel) {
+        channel.postMessage({
+          type: "RELEASE_TAB",
+          tabId: currentTabId,
+          role: currentRole,
+          userId: user.userId,
+        });
         channel.close();
       }
     };
