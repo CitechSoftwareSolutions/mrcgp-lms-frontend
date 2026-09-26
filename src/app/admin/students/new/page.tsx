@@ -616,7 +616,15 @@ export default function AddNewStudentPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "TEXTAREA") {
+            e.preventDefault();
+          }
+        }}
+        className="space-y-6"
+      >
         {/* ==================================================================== */}
         {/* SECTION 1: COURSE & ENROLLMENT COHORT (COURSE FIRST) */}
         {/* ==================================================================== */}
@@ -888,6 +896,8 @@ export default function AddNewStudentPage() {
                     placeholder="e.g. Dr. Sarah Jenkins"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
+                    autoComplete="off"
+                    data-lpignore="true"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl text-xs py-2.5 pl-9 pr-3 text-slate-800 font-medium focus:outline-none focus:border-primary focus:bg-white"
                   />
                 </div>
@@ -919,6 +929,8 @@ export default function AddNewStudentPage() {
                     required
                     value={studentCode}
                     onChange={(e) => setStudentCode(e.target.value)}
+                    autoComplete="off"
+                    data-lpignore="true"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl text-xs py-2.5 px-3 font-mono text-primary font-bold focus:outline-none focus:border-primary focus:bg-white"
                   />
                 </div>
@@ -942,6 +954,9 @@ export default function AddNewStudentPage() {
                     placeholder="doctor@nhs.net"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="off"
+                    data-lpignore="true"
+                    data-form-type="other"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl text-xs py-2.5 pl-9 pr-3 text-slate-800 font-medium focus:outline-none focus:border-primary focus:bg-white"
                   />
                 </div>
@@ -961,6 +976,8 @@ export default function AddNewStudentPage() {
                     placeholder="+44 7700 900077"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\s\-()]/g, ""))}
+                    autoComplete="off"
+                    data-lpignore="true"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl text-xs py-2.5 pl-9 pr-3 text-slate-800 font-medium focus:outline-none focus:border-primary focus:bg-white"
                   />
                 </div>
@@ -1015,6 +1032,8 @@ export default function AddNewStudentPage() {
                   placeholder="Royal London Hospital, Whitechapel, London"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
+                  autoComplete="off"
+                  data-lpignore="true"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl text-xs py-2.5 pl-9 pr-3 text-slate-800 font-medium focus:outline-none focus:border-primary focus:bg-white"
                 />
               </div>
@@ -1034,6 +1053,9 @@ export default function AddNewStudentPage() {
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
+                      autoComplete="new-password"
+                      data-lpignore="true"
+                      data-form-type="other"
                       className="w-full bg-slate-50 font-mono border border-slate-200 rounded-xl text-xs py-2.5 pl-9 pr-9 text-slate-800 font-bold focus:outline-none focus:border-primary"
                     />
                     <button
