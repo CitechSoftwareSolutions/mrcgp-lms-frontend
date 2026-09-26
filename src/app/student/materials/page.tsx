@@ -23,7 +23,7 @@ import {
 import {
   getMyMaterials,
   markMaterialOpened,
-  getMaterialDownloadUrl,
+  openMaterial,
 } from "@/services/studentMaterial.service";
 import {
   StudentMaterial,
@@ -90,6 +90,9 @@ export default function StudentMaterialsPage() {
 
   // Reading a TEXT material inline rather than downloading it.
   const [openTextId, setOpenTextId] = useState<number | null>(null);
+  // Which material is being opened, and why the last attempt failed.
+  const [openingId, setOpeningId] = useState<number | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
 
   // No course chosen yet: the page is a course picker and nothing else.
   const isCoursePicker = courseId === "";
@@ -213,6 +216,23 @@ export default function StudentMaterialsPage() {
     });
   };
 
+  // The download endpoint needs the login token, which a plain link cannot
+  // send, so the signed URL is fetched first and then navigated to.
+  const handleOpen = async (material: StudentMaterial) => {
+    if (!material.downloadPath) return;
+    setOpeningId(material.materialId);
+    setOpenError(null);
+
+    const failure = await openMaterial(material.downloadPath);
+    setOpeningId(null);
+
+    if (failure) {
+      setOpenError(failure);
+      return;
+    }
+    recordOpen(material);
+  };
+
   const hasFilters = search.trim().length > 0 || week !== "" || category !== "";
 
   const renderMaterialCard = (material: StudentMaterial) => {
@@ -307,16 +327,19 @@ export default function StudentMaterialsPage() {
           )}
 
           {!isLocked && material.downloadPath && (
-            <a
-              href={getMaterialDownloadUrl(material.downloadPath)}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => recordOpen(material)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[11px] font-bold hover:opacity-90 transition-opacity"
+            <button
+              type="button"
+              onClick={() => handleOpen(material)}
+              disabled={openingId === material.materialId}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[11px] font-bold hover:opacity-90 transition-opacity disabled:opacity-60 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              {material.materialType === "IMAGE" ? "View" : "Download"}
-            </a>
+              {openingId === material.materialId
+                ? "Opening..."
+                : material.materialType === "IMAGE"
+                  ? "View"
+                  : "Download"}
+            </button>
           )}
 
           {!isLocked && !material.allowDownload && !isText && !isLink && (
@@ -388,6 +411,24 @@ export default function StudentMaterialsPage() {
           >
             Retry
           </Button>
+        </div>
+      )}
+
+      {/* A material that would not open. Kept out of the list error, which is
+          about loading the page rather than one file. */}
+      {openError !== null && (
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-xl flex items-center justify-between gap-3 text-xs text-rose-900 dark:text-rose-200">
+          <span className="flex items-center gap-2">
+            <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0" />
+            {openError}
+          </span>
+          <button
+            type="button"
+            onClick={() => setOpenError(null)}
+            className="text-[11px] font-semibold underline shrink-0 cursor-pointer"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 

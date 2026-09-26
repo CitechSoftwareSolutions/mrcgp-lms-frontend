@@ -4,6 +4,7 @@ import {
   StudentMaterialsResult,
 } from "../types/studentMaterial.types";
 import { apiRequest, API_ORIGIN } from "./api";
+import { authFetch } from "../lib/auth-api";
 
 interface StudentMaterialsApiResponse {
   success: boolean;
@@ -65,12 +66,68 @@ export async function markMaterialOpened(materialId: number): Promise<void> {
 }
 
 /**
- * Absolute URL for a material's authorised download.
+ * Absolute URL for a material's authorised download endpoint.
  *
- * The backend answers with a 302 to a short-lived signed URL after re-checking
- * enrollment, deadline, download permission and payment status, so this link
- * must not be cached or shared.
+ * Not usable as a plain link: the endpoint requires a Bearer token, which a
+ * browser navigation cannot send. Use openMaterial instead.
  */
 export function getMaterialDownloadUrl(downloadPath: string): string {
   return `${API_ORIGIN}${downloadPath}`;
+}
+
+/**
+ * Ask the backend for a short-lived signed URL for a material.
+ *
+ * Sent over an authenticated fetch because the endpoint re-checks enrollment,
+ * deadline, download permission and payment before it will issue anything.
+ */
+export async function getMaterialSignedUrl(downloadPath: string): Promise<string> {
+  const response = await authFetch(`${API_ORIGIN}${downloadPath}?redirect=false`);
+
+  if (!response.ok) {
+    let message = "Could not open this material.";
+    try {
+      const body = await response.json();
+      if (body && typeof body.message === "string") message = body.message;
+    } catch {
+      /* not JSON */
+    }
+    throw new Error(message);
+  }
+
+  const body = await response.json();
+  const url = body?.data?.url;
+  if (typeof url !== "string" || url === "") {
+    throw new Error("Could not open this material.");
+  }
+  return url;
+}
+
+/**
+ * Open a material in a new tab.
+ *
+ * The tab is opened synchronously on the click and only then pointed at the
+ * signed URL: opening it after the await would be treated as an unrequested
+ * popup and blocked. The file is navigated to rather than fetched because R2
+ * serves it without a CORS header, so reading it from script is not possible.
+ *
+ * @param downloadPath the authorised path the API supplied for this material
+ * @returns null on success, or a message to show the student
+ */
+export async function openMaterial(downloadPath: string): Promise<string | null> {
+  const tab = window.open("", "_blank", "noopener,noreferrer");
+
+  try {
+    const url = await getMaterialSignedUrl(downloadPath);
+    if (tab) {
+      tab.location.href = url;
+    } else {
+      // Popups blocked: fall back to navigating the current tab.
+      window.location.href = url;
+    }
+    return null;
+  } catch (error) {
+    if (tab) tab.close();
+    return error instanceof Error ? error.message : "Could not open this material.";
+  }
 }
