@@ -541,7 +541,7 @@ export function CreateCourseModal({
       maxWidth="xl"
     >
       {/* Step Progress Header */}
-      <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-200">
+      <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-200 dark:border-slate-800">
         <button
           type="button"
           onClick={() => handleStepClick(1)}
@@ -552,18 +552,18 @@ export function CreateCourseModal({
               currentStep === 1
                 ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30"
                 : currentStep > 1
-                ? "bg-emerald-100 text-emerald-800 group-hover:bg-emerald-200"
-                : "bg-slate-100 text-slate-500"
+                ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 group-hover:bg-emerald-200 dark:group-hover:bg-emerald-900"
+                : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}
           >
             1
           </span>
-          <span className={`text-xs font-semibold ${currentStep === 1 ? "text-slate-900" : "text-slate-500 group-hover:text-slate-700"}`}>
+          <span className={`text-xs font-semibold ${currentStep === 1 ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200"}`}>
             Details
           </span>
         </button>
 
-        <div className="w-6 h-0.5 bg-slate-200" />
+        <div className="w-6 h-0.5 bg-slate-200 dark:bg-slate-700" />
 
         <button
           type="button"
@@ -575,18 +575,18 @@ export function CreateCourseModal({
               currentStep === 2
                 ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30"
                 : currentStep > 2
-                ? "bg-emerald-100 text-emerald-800 group-hover:bg-emerald-200"
-                : "bg-slate-100 text-slate-500"
+                ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 group-hover:bg-emerald-200 dark:group-hover:bg-emerald-900"
+                : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}
           >
             2
           </span>
-          <span className={`text-xs font-semibold ${currentStep === 2 ? "text-slate-900" : "text-slate-500 group-hover:text-slate-700"}`}>
+          <span className={`text-xs font-semibold ${currentStep === 2 ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200"}`}>
             Delivery &amp; Pricing
           </span>
         </button>
 
-        <div className="w-6 h-0.5 bg-slate-200" />
+        <div className="w-6 h-0.5 bg-slate-200 dark:bg-slate-700" />
 
         <button
           type="button"
@@ -598,18 +598,18 @@ export function CreateCourseModal({
               currentStep === 3
                 ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30"
                 : currentStep > 3
-                ? "bg-emerald-100 text-emerald-800 group-hover:bg-emerald-200"
-                : "bg-slate-100 text-slate-500"
+                ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 group-hover:bg-emerald-200 dark:group-hover:bg-emerald-900"
+                : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}
           >
             3
           </span>
-          <span className={`text-xs font-semibold ${currentStep === 3 ? "text-slate-900" : "text-slate-500 group-hover:text-slate-700"}`}>
+          <span className={`text-xs font-semibold ${currentStep === 3 ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200"}`}>
             Delivery Batch
           </span>
         </button>
 
-        <div className="w-6 h-0.5 bg-slate-200" />
+        <div className="w-6 h-0.5 bg-slate-200 dark:bg-slate-700" />
 
         <button
           type="button"
@@ -618,19 +618,19 @@ export function CreateCourseModal({
         >
           <span
             className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
-              currentStep === 4 ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30" : "bg-slate-100 text-slate-500"
+              currentStep === 4 ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}
           >
             4
           </span>
-          <span className={`text-xs font-semibold ${currentStep === 4 ? "text-slate-900" : "text-slate-500 group-hover:text-slate-700"}`}>
+          <span className={`text-xs font-semibold ${currentStep === 4 ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200"}`}>
             Exams &amp; Review
           </span>
         </button>
       </div>
 
       {apiError && (
-        <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700">
+        <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg text-xs text-rose-700 dark:text-rose-300">
           {apiError}
         </div>
       )}
@@ -653,12 +653,12 @@ export function CreateCourseModal({
             />
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-slate-800">
-                Description <span className="text-slate-400 font-normal">(Optional)</span>
+              <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                Description <span className="text-slate-400 dark:text-slate-500 font-normal">(Optional)</span>
               </label>
               <textarea
                 rows={3}
-                className="w-full text-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors"
+                className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors"
                 placeholder="Clinical syllabus scope, curriculum topics, exam competencies..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -718,12 +718,12 @@ export function CreateCourseModal({
             </div>
 
             {/* Course Module Structure */}
-            <div className="flex flex-col gap-3 p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+            <div className="flex flex-col gap-3 p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700 rounded-xl">
               <div>
-                <span className="text-xs font-semibold text-slate-900 block">
+                <span className="text-xs font-semibold text-slate-900 dark:text-white block">
                   Course Structure &amp; Modules
                 </span>
-                <span className="text-[11px] text-slate-500 block mt-0.5">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                   Choose whether this course operates as a single unified course or with multiple distinct modules.
                 </span>
               </div>
@@ -734,8 +734,8 @@ export function CreateCourseModal({
                   onClick={() => setModuleStructure("single")}
                   className={`p-3 rounded-lg border text-left transition-all ${
                     moduleStructure === "single"
-                      ? "border-emerald-600 bg-emerald-50/50 text-emerald-950 ring-1 ring-emerald-600"
-                      : "border-slate-200 bg-white hover:border-slate-300 text-slate-700"
+                      ? "border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-200 ring-1 ring-emerald-600"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300"
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -746,7 +746,7 @@ export function CreateCourseModal({
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1 leading-normal">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-normal">
                     Runs as a unified course — no separate module sections or badges.
                   </div>
                 </button>
@@ -756,8 +756,8 @@ export function CreateCourseModal({
                   onClick={() => setModuleStructure("modular")}
                   className={`p-3 rounded-lg border text-left transition-all ${
                     moduleStructure === "modular"
-                      ? "border-emerald-600 bg-emerald-50/50 text-emerald-950 ring-1 ring-emerald-600"
-                      : "border-slate-200 bg-white hover:border-slate-300 text-slate-700"
+                      ? "border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-200 ring-1 ring-emerald-600"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300"
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -768,7 +768,7 @@ export function CreateCourseModal({
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1 leading-normal">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-normal">
                     Multiple structured modules with separate banners, curriculum, and notes.
                   </div>
                 </button>
@@ -776,27 +776,27 @@ export function CreateCourseModal({
 
               {/* Single unified curriculum definition */}
               {moduleStructure === "single" && (
-                <div className="mt-2 pt-3 border-t border-slate-200 flex flex-col gap-2">
+                <div className="mt-2 pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-col gap-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-700">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Unified Course Curriculum Topics
                     </span>
                     <button
                       type="button"
                       onClick={() => setSingleCurriculumText(DEFAULT_CURRICULUM_TOPICS.join("\n"))}
-                      className="text-[11px] text-emerald-700 hover:text-emerald-800 font-medium underline"
+                      className="text-[11px] text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 font-medium underline"
                     >
                       Reset to Default Topics
                     </button>
                   </div>
                   <textarea
                     rows={6}
-                    className="w-full text-xs font-mono rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                     placeholder="Add curriculum topics (one per line)..."
                     value={singleCurriculumText}
                     onChange={(e) => setSingleCurriculumText(e.target.value)}
                   />
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     Add as many curriculum points as needed (one topic per line). Each topic appears as an interactive verified checklist item in the Course Overview.
                   </span>
                 </div>
@@ -804,11 +804,11 @@ export function CreateCourseModal({
 
               {/* Multi-module definition inputs */}
               {moduleStructure === "modular" && (
-                <div className="mt-2 pt-3 border-t border-slate-200 flex flex-col gap-2.5">
-                  <span className="text-xs font-semibold text-slate-700">Initial Modules</span>
+                <div className="mt-2 pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-col gap-2.5">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Initial Modules</span>
                   {initialModules.map((mod, idx) => (
                     <div key={idx} className="flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
                       <input
@@ -820,7 +820,7 @@ export function CreateCourseModal({
                           updated[idx].moduleName = e.target.value;
                           setInitialModules(updated);
                         }}
-                        className="flex-1 text-xs rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        className="flex-1 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                       />
                       {initialModules.length > 2 && (
                         <button
@@ -841,7 +841,7 @@ export function CreateCourseModal({
                         { moduleName: `Module ${initialModules.length + 1}`, description: "" },
                       ])
                     }
-                    className="text-xs text-emerald-700 font-semibold hover:text-emerald-800 self-start mt-1 flex items-center gap-1"
+                    className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold hover:text-emerald-800 dark:hover:text-emerald-300 self-start mt-1 flex items-center gap-1"
                   >
                     + Add Another Module
                   </button>
@@ -869,16 +869,16 @@ export function CreateCourseModal({
             </Select>
 
             {/* Delivery Modes Selection */}
-            <div className="flex flex-col gap-2 p-3 bg-slate-50 border border-slate-200/90 rounded-xl">
-              <span className="text-xs font-semibold text-slate-900">
+            <div className="flex flex-col gap-2 p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700 rounded-xl">
+              <span className="text-xs font-semibold text-slate-900 dark:text-white">
                 Supported Delivery Modes
               </span>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Enable one or both modes with their respective tuition prices.
               </span>
 
               {errors.deliveryMode && (
-                <div className="text-xs text-rose-600 font-medium">{errors.deliveryMode}</div>
+                <div className="text-xs text-rose-600 dark:text-rose-400 font-medium">{errors.deliveryMode}</div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
@@ -886,8 +886,8 @@ export function CreateCourseModal({
                 <div
                   className={`p-3 rounded-lg border transition-all ${
                     modeIndividual
-                      ? "border-emerald-500 bg-emerald-50/40"
-                      : "border-slate-200 bg-white opacity-70"
+                      ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/30"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 opacity-70"
                   }`}
                 >
                   <label className="flex items-center gap-2 cursor-pointer mb-2">
@@ -897,7 +897,7 @@ export function CreateCourseModal({
                       onChange={(e) => setModeIndividual(e.target.checked)}
                       className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
                     />
-                    <span className="text-xs font-bold text-slate-800">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                       Individual 1-on-1 Delivery
                     </span>
                   </label>
@@ -929,8 +929,8 @@ export function CreateCourseModal({
                 <div
                   className={`p-3 rounded-lg border transition-all ${
                     modeGroup
-                      ? "border-emerald-500 bg-emerald-50/40"
-                      : "border-slate-200 bg-white opacity-70"
+                      ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/30"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 opacity-70"
                   }`}
                 >
                   <label className="flex items-center gap-2 cursor-pointer mb-2">
@@ -940,7 +940,7 @@ export function CreateCourseModal({
                       onChange={(e) => setModeGroup(e.target.checked)}
                       className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
                     />
-                    <span className="text-xs font-bold text-slate-800">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                       Group / Cohort Batch Delivery
                     </span>
                   </label>
@@ -971,20 +971,20 @@ export function CreateCourseModal({
             </div>
 
             {/* Allowed Payment Options */}
-            <div className="flex flex-col gap-2 p-3 bg-slate-50 border border-slate-200/90 rounded-xl">
-              <span className="text-xs font-semibold text-slate-900">
+            <div className="flex flex-col gap-2 p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700 rounded-xl">
+              <span className="text-xs font-semibold text-slate-900 dark:text-white">
                 Accepted Payment Options
               </span>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Choose which financial installment options are offered at student enrollment.
               </span>
 
               {errors.paymentOptions && (
-                <div className="text-xs text-rose-600 font-medium">{errors.paymentOptions}</div>
+                <div className="text-xs text-rose-600 dark:text-rose-400 font-medium">{errors.paymentOptions}</div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-1">
-                <label className="flex items-start gap-2 p-2.5 bg-white border border-slate-200 rounded-lg cursor-pointer hover:border-slate-300">
+                <label className="flex items-start gap-2 p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer hover:border-slate-300 dark:hover:border-slate-600">
                   <input
                     type="checkbox"
                     checked={payFull}
@@ -992,12 +992,12 @@ export function CreateCourseModal({
                     className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
                   />
                   <div>
-                    <div className="text-xs font-semibold text-slate-800">Full Payment</div>
-                    <div className="text-[10px] text-slate-500">100% upfront on enrollment</div>
+                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Full Payment</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">100% upfront on enrollment</div>
                   </div>
                 </label>
 
-                <label className="flex items-start gap-2 p-2.5 bg-white border border-slate-200 rounded-lg cursor-pointer hover:border-slate-300">
+                <label className="flex items-start gap-2 p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer hover:border-slate-300 dark:hover:border-slate-600">
                   <input
                     type="checkbox"
                     checked={payTwoInstallments}
@@ -1005,12 +1005,12 @@ export function CreateCourseModal({
                     className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
                   />
                   <div>
-                    <div className="text-xs font-semibold text-slate-800">Two Installments</div>
-                    <div className="text-[10px] text-slate-500">50% on start + 50% midpoint</div>
+                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Two Installments</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">50% on start + 50% midpoint</div>
                   </div>
                 </label>
 
-                <label className="flex items-start gap-2 p-2.5 bg-white border border-slate-200 rounded-lg cursor-pointer hover:border-slate-300">
+                <label className="flex items-start gap-2 p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer hover:border-slate-300 dark:hover:border-slate-600">
                   <input
                     type="checkbox"
                     checked={payMonthly}
@@ -1018,8 +1018,8 @@ export function CreateCourseModal({
                     className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
                   />
                   <div>
-                    <div className="text-xs font-semibold text-slate-800">Monthly Payments</div>
-                    <div className="text-[10px] text-slate-500">Spread across cohort duration</div>
+                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Monthly Payments</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">Spread across cohort duration</div>
                   </div>
                 </label>
               </div>
@@ -1030,7 +1030,7 @@ export function CreateCourseModal({
         {/* STEP 3: Initial Delivery (Optional Batch Setup) */}
         {currentStep === 3 && (
           <div className="flex flex-col gap-4">
-            <div className="p-3.5 bg-emerald-50/60 border border-emerald-200/90 rounded-xl">
+            <div className="p-3.5 bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/90 dark:border-emerald-800/60 rounded-xl">
               <label className="flex items-center gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
@@ -1039,10 +1039,10 @@ export function CreateCourseModal({
                   className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
                 />
                 <div>
-                  <span className="text-xs font-bold text-emerald-950">
+                  <span className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                     Configure an Initial Group Batch & Schedule Now
                   </span>
-                  <div className="text-[11px] text-emerald-800">
+                  <div className="text-[11px] text-emerald-800 dark:text-emerald-400">
                     If unchecked, course creation will complete without a batch. You can create delivery batches later.
                   </div>
                 </div>
@@ -1097,8 +1097,8 @@ export function CreateCourseModal({
                 </div>
 
                 {/* Recurring Schedule Builder */}
-                <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-xl">
-                  <span className="text-xs font-bold text-slate-900 block mb-3">
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700 rounded-xl">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white block mb-3">
                     Weekly Live Lesson Schedule Builder
                   </span>
                   <CourseScheduleBuilder
@@ -1116,13 +1116,13 @@ export function CreateCourseModal({
         {currentStep === 4 && (
           <div className="flex flex-col gap-4">
             {configureInitialBatch ? (
-              <div className="flex flex-col gap-3.5 p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+              <div className="flex flex-col gap-3.5 p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700 rounded-xl">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-xs font-bold text-slate-900">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
                       Mock Exam Scheduling
                     </span>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
                       Schedule practice tests for cohort assessment.
                     </div>
                   </div>
@@ -1132,7 +1132,7 @@ export function CreateCourseModal({
                 </div>
 
                 {mockExams.length === 0 ? (
-                  <div className="text-xs text-slate-400 italic p-3 text-center bg-white rounded-lg border border-slate-200">
+                  <div className="text-xs text-slate-400 dark:text-slate-400 italic p-3 text-center bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
                     No mock exams added. Click &quot;+ Add Mock Exam&quot; to add one.
                   </div>
                 ) : (
@@ -1140,12 +1140,12 @@ export function CreateCourseModal({
                     {mockExams.map((m, idx) => (
                       <div
                         key={idx}
-                        className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 bg-white border border-slate-200 rounded-lg"
+                        className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
                       >
                         <div className="flex-1 min-w-[140px]">
                           <input
                             type="text"
-                            className="w-full text-xs px-2 py-1.5 border border-slate-200 rounded font-medium"
+                            className="w-full text-xs px-2 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded font-medium"
                             value={m.title}
                             onChange={(e) => {
                               const v = e.target.value;
@@ -1159,7 +1159,7 @@ export function CreateCourseModal({
                         <div className="w-32">
                           <input
                             type="date"
-                            className="w-full text-xs px-2 py-1.5 border border-slate-200 rounded font-mono"
+                            className="w-full text-xs px-2 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded font-mono"
                             value={m.date}
                             onChange={(e) => {
                               const v = e.target.value;
@@ -1172,7 +1172,7 @@ export function CreateCourseModal({
                         <div className="flex items-center gap-1 font-mono text-[11px]">
                           <input
                             type="time"
-                            className="w-16 px-1 py-1 border border-slate-200 rounded"
+                            className="w-16 px-1 py-1 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded"
                             value={m.startTime}
                             onChange={(e) => {
                               const v = e.target.value;
@@ -1181,10 +1181,10 @@ export function CreateCourseModal({
                               );
                             }}
                           />
-                          <span>–</span>
+                          <span className="text-slate-500 dark:text-slate-400">–</span>
                           <input
                             type="time"
-                            className="w-16 px-1 py-1 border border-slate-200 rounded"
+                            className="w-16 px-1 py-1 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded"
                             value={m.endTime}
                             onChange={(e) => {
                               const v = e.target.value;
@@ -1193,17 +1193,17 @@ export function CreateCourseModal({
                               );
                             }}
                           />
-                          <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-sans font-semibold">
+                          <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded font-sans font-semibold">
                             {getExamDurationDisplay(m.startTime, m.endTime)}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <div className="flex items-center gap-1 text-[11px] text-slate-500">
+                          <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                             <span>Total:</span>
                             <input
                               type="number"
                               min={1}
-                              className="w-14 text-xs px-1.5 py-1 border border-slate-200 rounded font-semibold text-slate-800"
+                              className="w-14 text-xs px-1.5 py-1 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded font-semibold text-slate-800 dark:text-slate-100"
                               value={m.totalMarks}
                               onChange={(e) => {
                                 const v = Number(e.target.value);
@@ -1213,13 +1213,13 @@ export function CreateCourseModal({
                               }}
                             />
                           </div>
-                          <div className="flex items-center gap-1 text-[11px] text-slate-500">
+                          <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                             <span>Pass:</span>
                             <input
                               type="number"
                               min={0}
                               max={m.totalMarks}
-                              className="w-14 text-xs px-1.5 py-1 border border-slate-200 rounded font-semibold text-slate-800"
+                              className="w-14 text-xs px-1.5 py-1 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded font-semibold text-slate-800 dark:text-slate-100"
                               value={m.passMarks}
                               onChange={(e) => {
                                 const v = Number(e.target.value);
@@ -1244,7 +1244,7 @@ export function CreateCourseModal({
                 )}
 
                 {/* Optional Final Exam */}
-                <div className="pt-2 border-t border-slate-200/80">
+                <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700">
                   <label className="flex items-center gap-2 cursor-pointer mb-2">
                     <input
                       type="checkbox"
@@ -1252,13 +1252,13 @@ export function CreateCourseModal({
                       onChange={(e) => setScheduleFinalExam(e.target.checked)}
                       className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
                     />
-                    <span className="text-xs font-bold text-slate-800">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                       Schedule Final Exam Now (Optional)
                     </span>
                   </label>
 
                   {scheduleFinalExam && (
-                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3 bg-white border border-slate-200 rounded-lg items-end">
+                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg items-end">
                       <div className="sm:col-span-2">
                         <Input
                           label="Final Exam Date"
@@ -1283,9 +1283,9 @@ export function CreateCourseModal({
                           onChange={(e) => setFinalExamEndTime(e.target.value)}
                         />
                       </div>
-                      <div className="text-xs text-slate-500 pb-2">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 pb-2">
                         Duration:{" "}
-                        <span className="font-semibold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded text-[11px]">
+                        <span className="font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded text-[11px]">
                           {getExamDurationDisplay(finalExamStartTime, finalExamEndTime)}
                         </span>
                       </div>
@@ -1313,49 +1313,49 @@ export function CreateCourseModal({
                 </div>
               </div>
             ) : (
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600">
-                <span className="font-semibold text-slate-800">Batch Scheduling Deferred:</span> No initial batch is being created at this time. Mock and final exams can be scheduled against future cohorts under the Course Details page.
+              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-600 dark:text-slate-400">
+                <span className="font-semibold text-slate-800 dark:text-slate-200">Batch Scheduling Deferred:</span> No initial batch is being created at this time. Mock and final exams can be scheduled against future cohorts under the Course Details page.
               </div>
             )}
 
             {/* Complete Configuration Summary Card */}
-            <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-xs flex flex-col gap-3">
-              <span className="text-xs font-bold text-slate-900 uppercase tracking-wider text-[11px] pb-1 border-b border-slate-100">
+            <div className="p-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xs flex flex-col gap-3">
+              <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px] pb-1 border-b border-slate-100 dark:border-slate-700">
                 Course Review Summary
               </span>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Course Name</span>
-                  <span className="font-semibold text-slate-900">{courseName || "—"}</span>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Course Name</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{courseName || "—"}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Academic Weeks</span>
-                  <span className="font-semibold text-slate-900">{durationWeeks} weeks</span>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Academic Weeks</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{durationWeeks} weeks</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Currency</span>
-                  <span className="font-semibold text-slate-900">{currencyCode}</span>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Currency</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{currencyCode}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Initial Status</span>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Initial Status</span>
                   <Badge variant={status === "ACTIVE" ? "success" : status === "INACTIVE" ? "danger" : "neutral"} size="sm">
                     {status}
                   </Badge>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-100">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-100 dark:border-slate-700">
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Configured Delivery Modes</span>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Configured Delivery Modes</span>
                   <div className="flex flex-col gap-1 mt-0.5">
                     {modeIndividual && (
-                      <span className="font-medium text-slate-800">
+                      <span className="font-medium text-slate-800 dark:text-slate-200">
                         Individual: {formatCurrency(individualPrice, currencyCode)}
                       </span>
                     )}
                     {modeGroup && (
-                      <span className="font-medium text-slate-800">
+                      <span className="font-medium text-slate-800 dark:text-slate-200">
                         Group / Batch: {formatCurrency(groupPrice, currencyCode)}
                       </span>
                     )}
@@ -1363,7 +1363,7 @@ export function CreateCourseModal({
                 </div>
 
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Accepted Payment Plans</span>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Accepted Payment Plans</span>
                   <div className="flex flex-wrap gap-1 mt-1">
                     {payFull && <Badge variant="success" size="sm">Full Payment</Badge>}
                     {payTwoInstallments && <Badge variant="neutral" size="sm">Two Installments</Badge>}
@@ -1373,12 +1373,12 @@ export function CreateCourseModal({
               </div>
 
               {configureInitialBatch && (
-                <div className="pt-2 border-t border-slate-100 text-xs">
-                  <span className="text-slate-400 block text-[11px]">Initial Batch & Delivery</span>
-                  <span className="font-semibold text-slate-900">
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-700 text-xs">
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Initial Batch & Delivery</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">
                     {batchName} ({batchType === "CORE_THEORY" ? "Core Theory" : "Rapid Revision"})
                   </span>
-                  <span className="text-slate-500 block text-[11px]">
+                  <span className="text-slate-500 dark:text-slate-400 block text-[11px]">
                     Starts {scheduleValues.startDate} • {durationWeeks} live sessions • {mockExams.length} mock exam(s)
                     {scheduleFinalExam && " • Final exam scheduled"}
                   </span>
@@ -1389,7 +1389,7 @@ export function CreateCourseModal({
         )}
 
         {/* Wizard Footer Controls */}
-        <div className="flex items-center justify-between pt-3 border-t border-slate-100 mt-2">
+        <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 mt-2">
           {currentStep > 1 ? (
             <Button type="button" variant="outline" onClick={handleBack} disabled={isSubmitting}>
               ← Back

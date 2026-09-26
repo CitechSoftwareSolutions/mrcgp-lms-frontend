@@ -89,19 +89,19 @@ export function AssignStudentModal({
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {/* Batch Capacity Notice */}
-        <div className="p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs flex items-start gap-2.5 text-slate-800">
-          <UsersIcon className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
+        <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-xs flex items-start gap-2.5 text-slate-800 dark:text-slate-200">
+          <UsersIcon className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700 dark:text-emerald-400" />
           <div>
             <span className="font-semibold block">Batch Capacity: {batch.capacity} Students</span>
-            <span className="text-[11px] text-slate-500 block mt-0.5">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
               Students already in this batch are hidden from the list.
             </span>
           </div>
         </div>
 
         {error && (
-          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs flex items-start gap-2">
-            <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-300 rounded-lg text-xs flex items-start gap-2">
+            <AlertCircleIcon className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
         )}
@@ -132,7 +132,7 @@ export function AssignStudentModal({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 mt-2">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 mt-2">
           <Button type="button" variant="outline" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </Button>

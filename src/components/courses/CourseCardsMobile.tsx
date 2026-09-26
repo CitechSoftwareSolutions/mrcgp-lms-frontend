@@ -4,6 +4,7 @@ import { Course } from "../../types/course.types";
 import { CourseStatusBadge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { formatCurrency } from "../../utils/currency";
+import { stripCourseMetadata } from "@/utils/course";
 import {
   ClockIcon,
   EditIcon,
@@ -81,9 +82,9 @@ export function CourseCardsMobile({
             </div>
 
             {/* Description Snippet */}
-            {course.description && (
-              <p className="text-xs text-slate-600 line-clamp-2">
-                {course.description}
+            {stripCourseMetadata(course.description) && (
+              <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
+                {stripCourseMetadata(course.description)}
               </p>
             )}
 

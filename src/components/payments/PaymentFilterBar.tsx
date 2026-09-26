@@ -67,12 +67,12 @@ export function PaymentFilterBar({
   const isLoading = optionsStatus === "loading";
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 flex flex-col gap-3.5">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 flex flex-col gap-3.5">
       {/* Date range presets */}
       <div
         role="group"
         aria-label="Date range"
-        className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-100"
+        className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-100 dark:border-slate-800"
       >
         {RANGE_PRESETS.map((preset) => {
           const isSelected = range.preset === preset.id;
@@ -85,7 +85,7 @@ export function PaymentFilterBar({
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                 isSelected
                   ? "bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs border border-emerald-800/20"
-                  : "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-slate-100 hover:text-slate-900"
+                  : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               {preset.label}
@@ -166,7 +166,7 @@ export function PaymentFilterBar({
               size="sm"
               onClick={onReset}
               leftIcon={<XIcon className="w-3.5 h-3.5" />}
-              className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+              className="text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40"
             >
               Reset filters
             </Button>
@@ -175,8 +175,8 @@ export function PaymentFilterBar({
       </div>
 
       {optionsStatus === "error" && (
-        <div role="alert" className="flex items-center gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-3 py-2">
-          <AlertCircleIcon className="w-4 h-4 text-amber-600 shrink-0" />
+        <div role="alert" className="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 rounded-lg px-3 py-2">
+          <AlertCircleIcon className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
           <span className="flex-1">Some filter lists could not be loaded from the server.</span>
           <button type="button" onClick={onRetryOptions} className="font-semibold underline cursor-pointer">
             Retry

@@ -56,29 +56,29 @@ export function DeleteBatchModal({
       maxWidth="md"
     >
       <div className="flex flex-col gap-4">
-        <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-lg text-xs flex items-start gap-2.5">
-          <AlertCircleIcon className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-200 rounded-lg text-xs flex items-start gap-2.5">
+          <AlertCircleIcon className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div>
             <span className="font-semibold block">Academic Safety Notice</span>
-            <span className="text-[11px] text-amber-800 block mt-0.5 leading-relaxed">
+            <span className="text-[11px] text-amber-800 dark:text-amber-300 block mt-0.5 leading-relaxed">
               Deleting a batch removes all scheduled dates and configurations. Batches with active student enrollments or uploaded materials cannot be deleted.
             </span>
           </div>
         </div>
 
-        <p className="text-sm text-slate-700 leading-relaxed">
+        <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
           Are you sure you want to delete{" "}
-          <strong className="text-slate-900 font-semibold">&ldquo;{batch.batchName}&rdquo;</strong>?
+          <strong className="text-slate-900 dark:text-white font-semibold">&ldquo;{batch.batchName}&rdquo;</strong>?
         </p>
 
         {error && (
-          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs flex items-start gap-2">
-            <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-300 rounded-lg text-xs flex items-start gap-2">
+            <AlertCircleIcon className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 mt-2">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 mt-2">
           <Button variant="outline" onClick={onClose} disabled={isDeleting}>
             Cancel
           </Button>

@@ -19,7 +19,7 @@ export function BreakdownBars({ items, formatMoney, emptyText }: BreakdownBarsPr
   const max = items.reduce((m, item) => Math.max(m, item.amount), 0);
 
   if (items.length === 0 || total <= 0) {
-    return <p className="text-xs text-slate-500 py-8 text-center">{emptyText}</p>;
+    return <p className="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">{emptyText}</p>;
   }
 
   return (
@@ -37,10 +37,10 @@ export function BreakdownBars({ items, formatMoney, emptyText }: BreakdownBarsPr
             className="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
           >
             <div className="flex items-baseline justify-between gap-3 text-xs">
-              <span className="min-w-0 truncate font-medium text-slate-700">{item.label}</span>
-              <span className="shrink-0 tabular-nums font-semibold text-slate-900">
+              <span className="min-w-0 truncate font-medium text-slate-700 dark:text-slate-300">{item.label}</span>
+              <span className="shrink-0 tabular-nums font-semibold text-slate-900 dark:text-white">
                 {formatMoney(item.amount)}
-                <span className="ml-1.5 font-normal text-slate-500">{share.toFixed(0)}%</span>
+                <span className="ml-1.5 font-normal text-slate-500 dark:text-slate-400">{share.toFixed(0)}%</span>
               </span>
             </div>
             <div
@@ -52,7 +52,7 @@ export function BreakdownBars({ items, formatMoney, emptyText }: BreakdownBarsPr
                 style={{ width: `${width}%`, background: "var(--primary)" }}
               />
             </div>
-            <div className="mt-1 text-[11px] text-slate-500">
+            <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
               {item.count} payment{item.count === 1 ? "" : "s"}
             </div>
           </li>

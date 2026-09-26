@@ -28,25 +28,25 @@ const STATUS_TABS: {
     value: "ALL",
     label: "All payments",
     active: "bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs border border-emerald-800/20",
-    inactive: "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-slate-100 hover:text-slate-900",
+    inactive: "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white",
   },
   {
     value: "SUCCESS",
     label: "Successful",
     active: "bg-green-700 hover:bg-green-800 text-white shadow-xs border border-green-800/20",
-    inactive: "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-green-50 hover:text-green-700",
+    inactive: "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-green-50 dark:hover:bg-green-950/40 hover:text-green-700 dark:hover:text-green-300",
   },
   {
     value: "PENDING",
     label: "Pending",
     active: "bg-amber-700 hover:bg-amber-800 text-white shadow-xs border border-amber-800/20",
-    inactive: "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-amber-50 hover:text-amber-700",
+    inactive: "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-700 dark:hover:text-amber-300",
   },
   {
     value: "FAILED",
     label: "Failed",
     active: "bg-rose-700 hover:bg-rose-800 text-white shadow-xs border border-rose-800/20",
-    inactive: "bg-slate-50 text-slate-600 border border-slate-200/80 hover:bg-rose-50 hover:text-rose-700",
+    inactive: "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300",
   },
 ];
 
@@ -62,11 +62,11 @@ export function PaymentRecordsToolbar({
   canExport,
 }: PaymentRecordsToolbarProps) {
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 flex flex-col gap-3.5">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 flex flex-col gap-3.5">
       <div
         role="group"
         aria-label="Payment status"
-        className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-100"
+        className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-100 dark:border-slate-800"
       >
         {STATUS_TABS.map((tab) => {
           const isSelected = statusFilter === tab.value;
@@ -83,7 +83,7 @@ export function PaymentRecordsToolbar({
               {tab.label}
               <span
                 className={`px-1.5 rounded-full text-[10px] tabular-nums ${
-                  isSelected ? "bg-white/20 text-white" : "bg-slate-200/70 text-slate-600"
+                  isSelected ? "bg-white/20 text-white" : "bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
                 }`}
               >
                 {counts[tab.value].toLocaleString("en-US")}
@@ -106,7 +106,7 @@ export function PaymentRecordsToolbar({
                 <button
                   type="button"
                   onClick={() => onSearchChange("")}
-                  className="hover:text-slate-600 focus:outline-none cursor-pointer"
+                  className="hover:text-slate-600 dark:hover:text-slate-300 focus:outline-none cursor-pointer"
                   aria-label="Clear search"
                 >
                   <XIcon className="w-3.5 h-3.5" />

@@ -123,7 +123,7 @@ export function StudentPicker({ batchId, value, onChange, disabled = false }: St
   }
 
   const labelEl = (
-    <span className="text-xs font-semibold text-slate-700 tracking-tight">
+    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 tracking-tight">
       Student ID<span className="text-rose-500 ml-0.5">*</span>
     </span>
   );
@@ -132,10 +132,10 @@ export function StudentPicker({ batchId, value, onChange, disabled = false }: St
     return (
       <div className="w-full flex flex-col gap-1.5">
         {labelEl}
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-300 bg-emerald-50/60 px-3 py-2">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/40 px-3 py-2">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-900 truncate">{value.user.fullName}</p>
-            <p className="text-xs text-slate-600 truncate">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{value.user.fullName}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 truncate">
               <span className="font-mono font-semibold">{value.studentCode}</span> · {value.user.email}
             </p>
           </div>
@@ -144,7 +144,7 @@ export function StudentPicker({ batchId, value, onChange, disabled = false }: St
             onClick={clear}
             disabled={disabled}
             aria-label="Choose a different student"
-            className="shrink-0 p-1 rounded-md text-slate-500 hover:text-slate-800 hover:bg-white transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+            className="shrink-0 p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
           >
             <XIcon className="w-4 h-4" />
           </button>
@@ -157,11 +157,11 @@ export function StudentPicker({ batchId, value, onChange, disabled = false }: St
 
   return (
     <div ref={containerRef} onBlur={handleBlur} className="w-full flex flex-col gap-1.5">
-      <label htmlFor={`${listId}-input`} className="text-xs font-semibold text-slate-700 tracking-tight">
+      <label htmlFor={`${listId}-input`} className="text-xs font-semibold text-slate-700 dark:text-slate-300 tracking-tight">
         Student ID or Name<span className="text-rose-500 ml-0.5">*</span>
       </label>
       <div className="relative flex items-center">
-        <div className="absolute left-3 pointer-events-none text-slate-400 flex items-center">
+        <div className="absolute left-3 pointer-events-none text-slate-400 dark:text-slate-500 flex items-center">
           <SearchIcon className="w-4 h-4" />
         </div>
         <input
@@ -180,14 +180,14 @@ export function StudentPicker({ batchId, value, onChange, disabled = false }: St
           onChange={handleChange}
           onFocus={handleFocus}
           onKeyDown={handleKeyDown}
-          className="w-full text-sm bg-white text-slate-900 border border-slate-300 hover:border-slate-400 rounded-lg h-9.5 pl-9 pr-3 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
+          className="w-full text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 rounded-lg h-9.5 pl-9 pr-3 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-50 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:cursor-not-allowed"
         />
       </div>
 
       {open && (
-        <div className="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
           {loadError ? (
-            <div className="p-3 text-xs text-rose-700 flex items-center justify-between gap-3">
+            <div className="p-3 text-xs text-rose-700 dark:text-rose-400 flex items-center justify-between gap-3">
               <span>{loadError}</span>
               <button
                 type="button"
@@ -203,7 +203,7 @@ export function StudentPicker({ batchId, value, onChange, disabled = false }: St
                 id={listId}
                 role="listbox"
                 aria-label="Students not yet in this batch"
-                className={`max-h-52 overflow-y-auto divide-y divide-slate-100 transition-opacity ${loading ? "opacity-60" : ""}`}
+                className={`max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 transition-opacity ${loading ? "opacity-60" : ""}`}
               >
                 {results.map((student, index) => (
                   <li
@@ -217,31 +217,31 @@ export function StudentPicker({ batchId, value, onChange, disabled = false }: St
                       select(student);
                     }}
                     onMouseMove={() => setActiveIndex(index)}
-                    className={`px-3 py-2 cursor-pointer ${index === activeIndex ? "bg-emerald-50" : "bg-white"}`}
+                    className={`px-3 py-2 cursor-pointer ${index === activeIndex ? "bg-emerald-50 dark:bg-emerald-950/40" : "bg-white dark:bg-slate-900"}`}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-slate-900 shrink-0">{student.studentCode}</span>
-                      <span className="text-sm text-slate-700 truncate">{student.user.fullName}</span>
+                      <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white shrink-0">{student.studentCode}</span>
+                      <span className="text-sm text-slate-700 dark:text-slate-300 truncate">{student.user.fullName}</span>
                       {student.user.status !== "ACTIVE" && (
-                        <span className="ml-auto shrink-0 text-[10px] font-semibold uppercase rounded border border-amber-200 bg-amber-50 text-amber-700 px-1.5 py-0.5">
+                        <span className="ml-auto shrink-0 text-[10px] font-semibold uppercase rounded border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 px-1.5 py-0.5">
                           {student.user.status}
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 truncate">{student.user.email}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{student.user.email}</p>
                   </li>
                 ))}
               </ul>
               {total > results.length && (
-                <p className="px-3 py-1.5 text-[11px] text-slate-500 bg-slate-50 border-t border-slate-100">
+                <p className="px-3 py-1.5 text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-100 dark:border-slate-800">
                   Showing {results.length} of {total}. Keep typing to narrow the list.
                 </p>
               )}
             </>
           ) : loading || !loaded ? (
-            <p className="p-3 text-xs text-slate-500">Searching…</p>
+            <p className="p-3 text-xs text-slate-500 dark:text-slate-400">Searching…</p>
           ) : (
-            <p className="p-3 text-xs text-slate-500">
+            <p className="p-3 text-xs text-slate-500 dark:text-slate-400">
               {trimmedQuery
                 ? `No student matching "${trimmedQuery}" is available. They may already be in this batch.`
                 : "Every registered student is already in this batch."}
@@ -250,7 +250,7 @@ export function StudentPicker({ batchId, value, onChange, disabled = false }: St
         </div>
       )}
 
-      <p className="text-xs text-slate-500">Search by student ID, name, email or phone.</p>
+      <p className="text-xs text-slate-500 dark:text-slate-400">Search by student ID, name, email or phone.</p>
     </div>
   );
 }

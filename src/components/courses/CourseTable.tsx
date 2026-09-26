@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Course } from "../../types/course.types";
 import { CourseStatusBadge } from "../ui/Badge";
 import { formatCurrency } from "../../utils/currency";
+import { stripCourseMetadata } from "@/utils/course";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   Eye,
@@ -179,12 +180,12 @@ export function CourseTable({
                       <span className="font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors block truncate max-w-[260px]">
                         {course.courseName}
                       </span>
-                      {course.description && (
+                      {stripCourseMetadata(course.description) && (
                         <p
                           className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate max-w-[260px]"
-                          title={course.description}
+                          title={stripCourseMetadata(course.description)}
                         >
-                          {course.description}
+                          {stripCourseMetadata(course.description)}
                         </p>
                       )}
                     </div>

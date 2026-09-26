@@ -24,23 +24,23 @@ export function PaymentPaginationBar({
   const endItem = Math.min(page * limit, total);
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
       <span>
-        Showing <strong className="text-slate-900">{startItem}</strong> to{" "}
-        <strong className="text-slate-900">{endItem}</strong> of{" "}
-        <strong className="text-slate-900">{total.toLocaleString("en-US")}</strong> {noun}
+        Showing <strong className="text-slate-900 dark:text-white">{startItem}</strong> to{" "}
+        <strong className="text-slate-900 dark:text-white">{endItem}</strong> of{" "}
+        <strong className="text-slate-900 dark:text-white">{total.toLocaleString("en-US")}</strong> {noun}
       </span>
 
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-1.5">
-          <label htmlFor="payments-per-page" className="text-slate-500 whitespace-nowrap">
+          <label htmlFor="payments-per-page" className="text-slate-500 dark:text-slate-400 whitespace-nowrap">
             Per page:
           </label>
           <select
             id="payments-per-page"
             value={limit}
             onChange={(e) => onLimitChange(Number(e.target.value))}
-            className="border border-slate-200 rounded-md px-2 py-1 bg-white text-slate-800 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
+            className="border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
           >
             <option value="10">10</option>
             <option value="20">20</option>
@@ -59,7 +59,7 @@ export function PaymentPaginationBar({
           >
             Previous
           </Button>
-          <span className="px-2.5 py-1 text-xs font-semibold text-slate-700">
+          <span className="px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
             Page {page} of {totalPages}
           </span>
           <Button

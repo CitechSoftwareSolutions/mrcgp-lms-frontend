@@ -32,8 +32,8 @@ function InstallmentBadge({ status }: { status: PaymentInstallmentInfo["status"]
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{label}</dt>
-      <dd className="mt-1 text-sm text-slate-900 wrap-break-word">{children}</dd>
+      <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</dt>
+      <dd className="mt-1 text-sm text-slate-900 dark:text-white wrap-break-word">{children}</dd>
     </div>
   );
 }
@@ -82,12 +82,12 @@ export function PaymentDetailDrawer({ payment, symbol, onClose }: PaymentDetailD
     >
       {base && enrollment && (
         <>
-          <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-5 flex items-center justify-between gap-4">
+          <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/50 p-5 flex items-center justify-between gap-4">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Amount</div>
-              <div className="text-2xl font-bold text-slate-900 mt-1">{formatMoney(base.amount, symbol)}</div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Amount</div>
+              <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{formatMoney(base.amount, symbol)}</div>
               {base.discountAmount ? (
-                <div className="text-xs text-violet-600 mt-1">
+                <div className="text-xs text-violet-600 dark:text-violet-400 mt-1">
                   Includes a {formatMoney(base.discountAmount, symbol)} discount
                 </div>
               ) : null}
@@ -104,8 +104,8 @@ export function PaymentDetailDrawer({ payment, symbol, onClose }: PaymentDetailD
             <Field label="Enrollment">#{base.enrollmentId}</Field>
           </dl>
 
-          <div className="border-t border-slate-100 pt-5 space-y-4">
-            <h3 className="text-sm font-bold text-slate-900">Student</h3>
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-5 space-y-4">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Student</h3>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
               <Field label="Name">{enrollment.studentName || "—"}</Field>
               <Field label="Student code">{enrollment.studentCode || "—"}</Field>
@@ -113,44 +113,44 @@ export function PaymentDetailDrawer({ payment, symbol, onClose }: PaymentDetailD
               <Field label="Course &amp; batch">
                 {enrollment.courseName || "—"}
                 {enrollment.batchName ? (
-                  <span className="block text-xs text-slate-500 mt-0.5">{enrollment.batchName}</span>
+                  <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">{enrollment.batchName}</span>
                 ) : null}
               </Field>
             </dl>
             <Link
               href={`/admin/students/${enrollment.studentId}`}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:underline"
             >
               View student profile
               <ExternalLinkIcon className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="border-t border-slate-100 pt-5 space-y-3">
-            <h3 className="text-sm font-bold text-slate-900">Installments settled</h3>
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-5 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Installments settled</h3>
 
             {isLoading && (
               <div className="space-y-2 animate-pulse">
-                <div className="h-9 bg-slate-100 rounded-lg" />
-                <div className="h-9 bg-slate-100 rounded-lg" />
+                <div className="h-9 bg-slate-100 dark:bg-slate-800 rounded-lg" />
+                <div className="h-9 bg-slate-100 dark:bg-slate-800 rounded-lg" />
               </div>
             )}
 
             {failed && (
-              <div className="flex items-start gap-2 rounded-lg border border-amber-200/80 bg-amber-50 p-3 text-xs text-amber-800">
+              <div className="flex items-start gap-2 rounded-lg border border-amber-200/80 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-300">
                 <AlertCircleIcon className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>Could not load the installments this payment covered. The details above are still accurate.</span>
               </div>
             )}
 
             {detail && detail.paymentInstallments.length === 0 && (
-              <p className="text-xs text-slate-500">This payment was not applied to any installment.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">This payment was not applied to any installment.</p>
             )}
 
             {detail && detail.paymentInstallments.length > 0 && (
-              <div className="overflow-hidden rounded-lg border border-slate-200/80">
+              <div className="overflow-hidden rounded-lg border border-slate-200/80 dark:border-slate-800">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <thead className="bg-slate-50 dark:bg-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <tr>
                       <th className="py-2 px-3">Installment</th>
                       <th className="py-2 px-3">Due date</th>
@@ -158,10 +158,10 @@ export function PaymentDetailDrawer({ payment, symbol, onClose }: PaymentDetailD
                       <th className="py-2 px-3">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-slate-700">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                     {detail.paymentInstallments.map((inst) => (
                       <tr key={inst.installmentId}>
-                        <td className="py-2 px-3 font-semibold">#{inst.installmentNo}</td>
+                        <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">#{inst.installmentNo}</td>
                         <td className="py-2 px-3">{formatDate(inst.dueDate)}</td>
                         <td className="py-2 px-3 text-right tabular-nums">{formatMoney(inst.amountDue, symbol)}</td>
                         <td className="py-2 px-3">

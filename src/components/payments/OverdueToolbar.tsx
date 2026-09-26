@@ -20,11 +20,11 @@ interface OverdueToolbarProps {
 function SummaryStat({ label, value, isLoading }: { label: string; value: string; isLoading: boolean }) {
   return (
     <div className="flex-1 min-w-[140px]">
-      <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{label}</div>
+      <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{label}</div>
       {isLoading ? (
-        <div className="h-5 w-20 mt-1 bg-slate-100 rounded animate-pulse" />
+        <div className="h-5 w-20 mt-1 bg-slate-100 dark:bg-slate-800 rounded animate-pulse" />
       ) : (
-        <div className="text-lg font-bold text-rose-700 tabular-nums mt-0.5">{value}</div>
+        <div className="text-lg font-bold text-rose-700 dark:text-rose-400 tabular-nums mt-0.5">{value}</div>
       )}
     </div>
   );
@@ -40,8 +40,8 @@ export function OverdueToolbar({
   onSortChange,
 }: OverdueToolbarProps) {
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 flex flex-col gap-3.5">
-      <div className="flex flex-wrap items-center gap-4 pb-3.5 border-b border-slate-100">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 flex flex-col gap-3.5">
+      <div className="flex flex-wrap items-center gap-4 pb-3.5 border-b border-slate-100 dark:border-slate-800">
         <SummaryStat
           label="Overdue amount"
           value={formatMoney(summary?.totalOverdueAmount ?? 0, symbol)}
@@ -72,7 +72,7 @@ export function OverdueToolbar({
                 <button
                   type="button"
                   onClick={() => onSearchChange("")}
-                  className="hover:text-slate-600 focus:outline-none cursor-pointer"
+                  className="hover:text-slate-600 dark:hover:text-slate-300 focus:outline-none cursor-pointer"
                   aria-label="Clear search"
                 >
                   <XIcon className="w-3.5 h-3.5" />

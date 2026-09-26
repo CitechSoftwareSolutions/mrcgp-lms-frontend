@@ -10,6 +10,7 @@ import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
+import { UISelect } from "../common/UISelect";
 import { formatCurrency } from "../../utils/currency";
 import { CourseSessionList } from "./CourseSessionList";
 import { CourseScheduleBuilder, ScheduleBuilderValues } from "./CourseScheduleBuilder";
@@ -249,14 +250,14 @@ export function CourseDetailDrawer({
     >
       <div className="flex flex-col gap-5">
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/70">
+        <div className="flex items-center gap-1 p-1 bg-slate-100/90 dark:bg-slate-800 rounded-xl border border-slate-200/70 dark:border-slate-700">
           <button
             type="button"
             onClick={() => setCurrentTab("overview")}
             className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-lg transition-all ${
               currentTab === "overview"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             Overview
@@ -266,8 +267,8 @@ export function CourseDetailDrawer({
             onClick={() => setCurrentTab("pricing")}
             className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-lg transition-all ${
               currentTab === "pricing"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             Pricing &amp; Modes
@@ -277,8 +278,8 @@ export function CourseDetailDrawer({
             onClick={() => setCurrentTab("sessions")}
             className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-lg transition-all ${
               currentTab === "sessions"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             Live Sessions
@@ -288,8 +289,8 @@ export function CourseDetailDrawer({
             onClick={() => setCurrentTab("exams")}
             className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-lg transition-all ${
               currentTab === "exams"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             Exams
@@ -299,8 +300,8 @@ export function CourseDetailDrawer({
             onClick={() => setCurrentTab("academic")}
             className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-lg transition-all ${
               currentTab === "academic"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
             Analytics &amp; Cutoffs
@@ -311,8 +312,8 @@ export function CourseDetailDrawer({
               onClick={() => setCurrentTab("modules")}
               className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-lg transition-all ${
                 currentTab === "modules"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               Modules ({course.modules.length})
@@ -326,24 +327,24 @@ export function CourseDetailDrawer({
             <CourseProgramOverview course={course} />
 
             {/* Quick Summary of Associated Cohorts */}
-            <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 sm:p-5">
+            <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 rounded-2xl p-4 sm:p-5">
               <div className="flex items-center justify-between mb-2.5">
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                   Associated Delivery Batches
                 </h4>
-                <span className="text-xs text-slate-500 font-medium">
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                   {batches.length} {batches.length === 1 ? "Cohort" : "Cohorts"}
                 </span>
               </div>
               {batches.length === 0 ? (
-                <div className="text-xs text-slate-500 italic">No batches created for this course yet.</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 italic">No batches created for this course yet.</div>
               ) : (
-                <div className="divide-y divide-slate-200/60">
+                <div className="divide-y divide-slate-200/60 dark:divide-slate-700">
                   {batches.map((b) => (
                     <div key={b.batchId} className="py-2.5 flex items-center justify-between text-xs">
                       <div>
-                        <span className="font-semibold text-slate-900">{b.batchName}</span>
-                        <span className="text-slate-500 ml-2 text-[11px]">
+                        <span className="font-semibold text-slate-900 dark:text-white">{b.batchName}</span>
+                        <span className="text-slate-500 dark:text-slate-400 ml-2 text-[11px]">
                           ({b.batchType === "CORE_THEORY" ? "Core Theory" : "Rapid Revision"})
                         </span>
                       </div>
@@ -361,8 +362,8 @@ export function CourseDetailDrawer({
         {/* TAB 2: Delivery & Pricing */}
         {currentTab === "pricing" && (
           <div className="flex flex-col gap-4">
-            <div className="bg-white border border-slate-200 rounded-xl p-4">
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">
+            <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
+              <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-3">
                 Tuition Pricing Matrix
               </h4>
 
@@ -371,22 +372,22 @@ export function CourseDetailDrawer({
                   {course.deliveryOptions.map((opt) => (
                     <div
                       key={opt.mode}
-                      className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60"
+                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/60"
                     >
-                      <span className="text-xs text-slate-500 font-medium block">
+                      <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block">
                         {opt.mode === "INDIVIDUAL" ? "Individual 1-on-1" : "Group Cohort"}
                       </span>
-                      <span className="text-lg font-bold text-emerald-800 mt-1 block">
+                      <span className="text-lg font-bold text-emerald-800 dark:text-emerald-400 mt-1 block">
                         {formatCurrency(opt.price, currency)}
                       </span>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[10px] text-slate-400 dark:text-slate-500">
                         Status: {opt.isActive ? "Active enrollment" : "Inactive"}
                       </span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/50 text-xs text-amber-900">
+                <div className="p-3.5 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/30 text-xs text-amber-900 dark:text-amber-200">
                   <span className="font-semibold block">Legacy Unconfigured Pricing:</span>
                   Base course price is {formatCurrency(course.price, currency)}. Specific individual and group delivery options have not been set up. Click &quot;Edit Course&quot; to configure.
                 </div>
@@ -394,8 +395,8 @@ export function CourseDetailDrawer({
             </div>
 
             {/* Payment Options */}
-            <div className="bg-white border border-slate-200 rounded-xl p-4">
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">
+            <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
+              <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-3">
                 Accepted Payment Plans
               </h4>
               {course.paymentOptions && course.paymentOptions.length > 0 ? (
@@ -411,7 +412,7 @@ export function CourseDetailDrawer({
                   ))}
                 </div>
               ) : (
-                <div className="text-xs text-slate-500 italic">
+                <div className="text-xs text-slate-500 dark:text-slate-400 italic">
                   No payment plans explicitly restricted. Default enrollment options apply.
                 </div>
               )}
@@ -423,20 +424,21 @@ export function CourseDetailDrawer({
         {currentTab === "sessions" && (
           <div className="flex flex-col gap-4">
             {batches.length > 0 ? (
-              <div className="flex items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-slate-700">Selected Batch:</span>
-                  <select
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0">Selected Batch:</span>
+                  <UISelect
                     value={selectedBatch?.batchId}
                     onChange={(e) => setSelectedBatchId(Number(e.target.value))}
-                    className="text-xs font-medium px-2 py-1 rounded border border-slate-300 bg-white"
+                    className="text-xs font-medium h-8 py-1 min-w-[200px]"
+                    wrapperClassName="min-w-[200px]"
                   >
                     {batches.map((b) => (
                       <option key={b.batchId} value={b.batchId}>
                         {b.batchName} ({b.batchType === "CORE_THEORY" ? "Core Theory" : "Rapid Revision"})
                       </option>
                     ))}
-                  </select>
+                  </UISelect>
                 </div>
 
                 <Button
@@ -449,7 +451,7 @@ export function CourseDetailDrawer({
                 </Button>
               </div>
             ) : (
-              <div className="p-6 text-center text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl">
+              <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl">
                 No delivery batches exist for this course yet. Create a batch first under Batch Management or during Course creation.
               </div>
             )}
@@ -468,10 +470,10 @@ export function CourseDetailDrawer({
         {currentTab === "exams" && (
           <div className="flex flex-col gap-4">
             {batches.length > 0 && (
-              <div className="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-slate-700">Cohort:</span>
-                  <span className="text-xs font-bold text-slate-900">{selectedBatch?.batchName}</span>
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Cohort:</span>
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">{selectedBatch?.batchName}</span>
                 </div>
                 <Button
                   type="button"
@@ -485,21 +487,21 @@ export function CourseDetailDrawer({
             )}
 
             {exams.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl">
+              <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl">
                 No mock or final exams scheduled for this cohort yet. Click &quot;+ Schedule Exam&quot; to add one.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white">
+              <div className="divide-y divide-slate-100 dark:divide-slate-700/80 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
                 {exams.map((exam) => (
                   <div key={exam.examId} className="p-3.5 flex items-center justify-between text-xs">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900">{exam.title}</span>
+                        <span className="font-bold text-slate-900 dark:text-white">{exam.title}</span>
                         <Badge variant={exam.examType === "FINAL" ? "warning" : "neutral"} size="sm">
                           {exam.examType === "FINAL" ? "FINAL EXAM" : "MOCK EXAM"}
                         </Badge>
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-1 font-mono">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
                         {new Date(exam.startAt).toLocaleDateString("en-GB", {
                           weekday: "short",
                           day: "numeric",
@@ -535,23 +537,23 @@ export function CourseDetailDrawer({
         {/* TAB 5: Academic Settings (Teammate features preserved) */}
         {currentTab === "academic" && (
           <div className="space-y-4">
-            <div className="p-3.5 bg-emerald-50/50 border border-emerald-200/80 rounded-xl text-xs text-emerald-950">
+            <div className="p-3.5 bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl text-xs text-emerald-950 dark:text-emerald-200">
               <span className="font-bold">Teammate Modules Integration:</span> Pass mark qualifications and cohort telemetry for this course are managed under the following dedicated interfaces.
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <Link
                 href={`/admin/courses/${course.courseId}`}
-                className="p-4 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-all flex items-start gap-3 group bg-white shadow-xs"
+                className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 transition-all flex items-start gap-3 group bg-white dark:bg-slate-800 shadow-xs"
               >
-                <div className="p-2.5 rounded-lg bg-emerald-100 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white transition-colors shrink-0">
+                <div className="p-2.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 group-hover:bg-emerald-600 group-hover:text-white transition-colors shrink-0">
                   <SettingsIcon className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                  <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
                     Cutoff Settings
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1 leading-normal">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-normal">
                     Configure qualification passing thresholds and grade boundaries for exams.
                   </div>
                 </div>
@@ -559,16 +561,16 @@ export function CourseDetailDrawer({
 
               <Link
                 href={`/admin/courses/${course.courseId}/analytics`}
-                className="p-4 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-all flex items-start gap-3 group bg-white shadow-xs"
+                className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 transition-all flex items-start gap-3 group bg-white dark:bg-slate-800 shadow-xs"
               >
-                <div className="p-2.5 rounded-lg bg-slate-100 text-slate-700 group-hover:bg-emerald-600 group-hover:text-white transition-colors shrink-0">
+                <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 group-hover:bg-emerald-600 group-hover:text-white transition-colors shrink-0">
                   <BarChartIcon className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                  <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
                     Cohort Analytics
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1 leading-normal">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-normal">
                     Inspect module performance, completion rates, and historical learner benchmarks.
                   </div>
                 </div>

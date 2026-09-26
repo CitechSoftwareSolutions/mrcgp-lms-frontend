@@ -261,7 +261,7 @@ export default function StudentFeedbackPage() {
               <button
                 type="button"
                 onClick={() => setStatusFilter("ALL")}
-                className="text-xs text-primary font-bold hover:underline cursor-pointer"
+                className="text-xs text-primary dark:text-emerald-400 font-bold hover:underline cursor-pointer"
               >
                 Reset filter
               </button>
@@ -357,7 +357,7 @@ export default function StudentFeedbackPage() {
                   })}
                 </span>
                 {item.isAnonymous && (
-                  <span className="text-slate-400 italic">Submitted Anonymously</span>
+                  <span className="text-slate-400 dark:text-slate-500 italic">Submitted Anonymously</span>
                 )}
               </div>
             </div>

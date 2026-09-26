@@ -76,7 +76,7 @@ export function DonutChart({
           aria-label={ariaLabel}
           className="block"
         >
-          <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="none" stroke={TRACK} strokeWidth={THICKNESS} />
+          <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="none" stroke="currentColor" className="text-slate-200 dark:text-slate-800" strokeWidth={THICKNESS} />
           {total > 0 &&
             arcs.map(({ segment, length, offset }) => {
               const isHovered = hoverKey === segment.key;
@@ -105,28 +105,28 @@ export function DonutChart({
 
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-10 pointer-events-none">
           {total === 0 ? (
-            <span className="text-xs font-medium text-slate-400 leading-snug">No data</span>
+            <span className="text-xs font-medium text-slate-400 dark:text-slate-500 leading-snug">No data</span>
           ) : hovered ? (
             <>
-              <span className="text-[11px] font-semibold text-slate-500 leading-tight">{hovered.label}</span>
-              <span className="text-base font-bold text-slate-900 leading-tight mt-0.5">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight">{hovered.label}</span>
+              <span className="text-base font-bold text-slate-900 dark:text-white leading-tight mt-0.5">
                 {formatValue(hovered.value)}
               </span>
-              <span className="text-[11px] text-slate-500 tabular-nums">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                 {((hovered.value / total) * 100).toFixed(1)}%
               </span>
             </>
           ) : (
             <>
-              <span className="text-xl font-bold text-slate-900 leading-tight">{centerValue}</span>
-              <span className="text-[11px] font-medium text-slate-500 leading-tight mt-0.5">{centerLabel}</span>
+              <span className="text-xl font-bold text-slate-900 dark:text-white leading-tight">{centerValue}</span>
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-tight mt-0.5">{centerLabel}</span>
             </>
           )}
         </div>
       </div>
 
       {total === 0 ? (
-        <p className="text-xs text-slate-500 text-center max-w-60">{emptyText}</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400 text-center max-w-60">{emptyText}</p>
       ) : (
         <ul className="w-full space-y-1">
           {segments.map((segment) => {
@@ -140,7 +140,7 @@ export function DonutChart({
                 onFocus={() => setHoverKey(segment.key)}
                 onBlur={() => setHoverKey(null)}
                 className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${
-                  hoverKey === segment.key ? "bg-slate-50" : ""
+                  hoverKey === segment.key ? "bg-slate-50 dark:bg-slate-800" : ""
                 }`}
               >
                 <span
@@ -152,14 +152,14 @@ export function DonutChart({
                   <SegmentIcon icon={segment.icon} />
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block font-semibold text-slate-800 truncate">{segment.label}</span>
-                  {segment.detail && <span className="block text-[11px] text-slate-500">{segment.detail}</span>}
+                  <span className="block font-semibold text-slate-800 dark:text-slate-200 truncate">{segment.label}</span>
+                  {segment.detail && <span className="block text-[11px] text-slate-500 dark:text-slate-400">{segment.detail}</span>}
                 </span>
                 <span className="text-right shrink-0">
-                  <span className="block font-semibold text-slate-900 tabular-nums">
+                  <span className="block font-semibold text-slate-900 dark:text-white tabular-nums">
                     {formatValue(segment.value)}
                   </span>
-                  <span className="block text-[11px] text-slate-500 tabular-nums">{pct.toFixed(1)}%</span>
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{pct.toFixed(1)}%</span>
                 </span>
               </li>
             );
