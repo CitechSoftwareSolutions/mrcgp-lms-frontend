@@ -617,7 +617,15 @@ export default function AddNewStudentPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "TEXTAREA") {
+            e.preventDefault();
+          }
+        }}
+        className="space-y-6"
+      >
         {/* ==================================================================== */}
         {/* SECTION 1: COURSE & ENROLLMENT COHORT (COURSE FIRST) */}
         {/* ==================================================================== */}
