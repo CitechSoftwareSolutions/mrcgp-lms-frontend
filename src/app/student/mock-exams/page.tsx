@@ -127,25 +127,25 @@ export default function MockExamsLandingPage() {
     !finalStatus.is_eligible;
 
   return (
-    <div className="w-full text-slate-900 dark:text-slate-100 font-sans space-y-6">
+    <div className="w-full space-y-6 font-sans text-slate-800 dark:text-slate-200 pb-12">
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
         <div>
-          <div className="flex items-center gap-2.5 mb-1">
-            <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-primary text-on-primary rounded-xl shadow-xs">
               <Layers className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Student Mock Examinations
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+              Mock Exams
             </h1>
           </div>
-          <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
             Generate custom simulated exam papers tailored to your revision schedule, mixed practice, or final qualification.
           </p>
         </div>
 
-        {/* Actions & Profile in Top Right */}
-        <div className="flex items-center gap-3">
+        {/* Actions & Course Selector in Top Right */}
+        <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
           {courses.length > 1 && (
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Course:</span>
@@ -154,7 +154,7 @@ export default function MockExamsLandingPage() {
                 aria-label="Filter mock exams by course"
                 value={selectedCourseId || ""}
                 onChange={(e) => setSelectedCourseId(Number(e.target.value))}
-                className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-primary shadow-xs cursor-pointer"
               >
                 {courses.map((c) => (
                   <option key={c.course_id} value={c.course_id}>
@@ -212,13 +212,13 @@ export default function MockExamsLandingPage() {
         {/* Card 2: Mixed Mock Exam */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 lg:p-7 shadow-xs hover:shadow-md transition-all flex flex-col justify-between relative group">
           <div className="space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-900 flex items-center justify-center text-teal-700 dark:text-teal-400">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900 flex items-center justify-center text-[#006c49] dark:text-emerald-400">
               <Layers className="w-6 h-6" />
             </div>
 
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 px-2.5 py-0.5 rounded-full">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#006c49] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full">
                   All Modules
                 </span>
               </div>
@@ -243,7 +243,7 @@ export default function MockExamsLandingPage() {
           <button
             type="button"
             onClick={() => handleOpenSetup("mixed_mock")}
-            className="mt-6 w-full py-3 px-4 bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-md shadow-teal-700/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="mt-6 w-full py-3 px-4 bg-[#006c49] hover:bg-[#005a3c] active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-900/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             Configure & Start <ArrowRight className="w-4 h-4" />
           </button>

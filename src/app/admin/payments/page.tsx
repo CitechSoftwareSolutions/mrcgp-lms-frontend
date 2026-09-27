@@ -138,14 +138,14 @@ function describeLoadError(err: unknown, fallback: string): string {
 
 function ChartPlaceholder({ message }: { message: string }) {
   return (
-    <div className="h-66 flex items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-500 text-center px-6">
+    <div className="h-66 flex items-center justify-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 text-center px-6">
       {message}
     </div>
   );
 }
 
 function ChartSkeleton({ height = "h-66" }: { height?: string }) {
-  return <div className={`${height} rounded-xl bg-slate-100 animate-pulse`} />;
+  return <div className={`${height} rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse`} />;
 }
 
 export default function AdminPaymentsPage() {
@@ -685,21 +685,21 @@ export default function AdminPaymentsPage() {
       />
 
       {fetchError && hasLoaded && (
-        <div className="bg-rose-50 border border-rose-200/80 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800">
-          <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+        <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800 dark:text-rose-300">
+          <AlertCircleIcon className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
           <div className="flex-1">
             <span className="font-semibold block">Could not refresh payments</span>
-            <span className="text-rose-700">{fetchError} Showing the last data that loaded.</span>
+            <span className="text-rose-700 dark:text-rose-400">{fetchError} Showing the last data that loaded.</span>
           </div>
-          <Button variant="outline" size="sm" onClick={handleRefresh} className="text-rose-800 border-rose-300 hover:bg-rose-100">
+          <Button variant="outline" size="sm" onClick={handleRefresh} className="text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/40">
             Retry
           </Button>
         </div>
       )}
 
       {truncated && (
-        <div className="bg-amber-50 border border-amber-200/80 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-amber-800">
-          <AlertCircleIcon className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+        <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-300">
+          <AlertCircleIcon className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <span>
             This range contains more payments than can be loaded at once, so the most recent 10,000 are shown.
             Narrow the date range for complete figures.
@@ -727,7 +727,7 @@ export default function AdminPaymentsPage() {
               {peak && peak.amount > 0 ? (
                 <>
                   {" "}
-                  · Peak <strong className="text-slate-700">{money(peak.amount)}</strong> on {peak.fullLabel}
+                  · Peak <strong className="text-slate-700 dark:text-slate-300">{money(peak.amount)}</strong> on {peak.fullLabel}
                 </>
               ) : null}
             </>
@@ -889,8 +889,8 @@ export default function AdminPaymentsPage() {
       {/* Overdue installments: who owes what, most overdue first */}
       <section aria-label="Overdue installments" className="space-y-4">
         <div>
-          <h2 className="text-base font-bold text-slate-900 tracking-tight">Overdue installments</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Overdue installments</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {periodSubtitle("Students with an installment past its due date")}. Not affected by the date range.
           </p>
         </div>
@@ -909,8 +909,8 @@ export default function AdminPaymentsPage() {
         />
 
         {overdueError && overdueHasLoaded && (
-          <div className="bg-rose-50 border border-rose-200/80 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-rose-800">
-            <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <div className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-rose-800 dark:text-rose-300">
+            <AlertCircleIcon className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
             <span>{overdueError} Showing the last data that loaded.</span>
           </div>
         )}
@@ -950,8 +950,8 @@ export default function AdminPaymentsPage() {
       {/* Records */}
       <section aria-label="Payment records" className="space-y-4">
         <div>
-          <h2 className="text-base font-bold text-slate-900 tracking-tight">Payment records</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Payment records</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Every payment in the selected period. Select a row to see the student, enrollment and installments it
             settled.
           </p>

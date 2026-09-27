@@ -16,6 +16,7 @@ import {
   FinalMockStatus,
 } from "@/lib/mockExams/api";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { stripCourseMetadata } from "@/utils/course";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   User,
@@ -292,14 +293,14 @@ export default function AdminViewStudentDetailPage({
     : "ST";
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto font-sans text-slate-800 pb-16">
+    <div className="space-y-6 max-w-7xl mx-auto font-sans text-slate-800 dark:text-slate-100 pb-16">
       {/* Toast Notification */}
       {toast && (
         <div
           className={`fixed top-6 right-6 z-50 px-4 py-3 rounded-xl border shadow-lg flex items-center gap-2.5 animate-in fade-in slide-in-from-top-4 duration-200 ${
             toast.type === "success"
               ? "bg-primary/10 border-primary/20 text-primary"
-              : "bg-rose-50 border-rose-300 text-rose-900"
+              : "bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200"
           }`}
         >
           {toast.type === "success" ? (
@@ -312,19 +313,19 @@ export default function AdminViewStudentDetailPage({
       )}
 
       {/* Navigation Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
         <Link
           href="/admin/students"
           className="hover:text-primary transition-colors flex items-center gap-1 font-semibold"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Students Directory
         </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-        <span className="text-slate-800 font-semibold">{student.user?.fullName || "Candidate Details"}</span>
+        <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600" />
+        <span className="text-slate-800 dark:text-slate-200 font-semibold">{student.user?.fullName || "Candidate Details"}</span>
       </div>
 
       {/* Hero Profile Banner */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs relative overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-xs relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div className="flex items-center gap-3.5">
             {/* Student Profile Icon / Avatar */}
@@ -342,17 +343,17 @@ export default function AdminViewStudentDetailPage({
 
             <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
                   {student.user?.fullName || "Candidate"}
                 </h1>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                   {student.studentCode}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
                     student.user?.status === "ACTIVE"
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      : "bg-rose-50 text-rose-700 border-rose-200"
+                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60"
+                      : "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/60"
                   }`}
                 >
                   <span
@@ -364,18 +365,18 @@ export default function AdminViewStudentDetailPage({
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 font-medium pt-0.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 font-medium pt-0.5">
                 <span className="flex items-center gap-1">
-                  <Mail className="w-3.5 h-3.5 text-slate-400" />
+                  <Mail className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                   {student.user?.email}
                 </span>
                 {student.user?.phone && (
                   <span className="flex items-center gap-1">
-                    <Phone className="w-3.5 h-3.5 text-slate-400" />
+                    <Phone className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     {student.user.phone}
                   </span>
                 )}
-                <span className="flex items-center gap-1 text-slate-400">
+                <span className="flex items-center gap-1 text-slate-400 dark:text-slate-500">
                   <Calendar className="w-3.5 h-3.5" />
                   Registered {formatDate(student.user?.createdAt)}
                 </span>
@@ -394,7 +395,7 @@ export default function AdminViewStudentDetailPage({
             <button
               type="button"
               onClick={() => setDeleteModalOpen(true)}
-              className="px-3 py-1.5 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              className="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 hover:border-rose-200 dark:hover:border-rose-800 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete
             </button>
@@ -405,9 +406,9 @@ export default function AdminViewStudentDetailPage({
       {/* 4-Column Compact Metric KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Metric 1: Batches */}
-        <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider truncate">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
               Enrolled Batches
             </span>
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -415,19 +416,19 @@ export default function AdminViewStudentDetailPage({
             </div>
           </div>
           <div className="mt-2">
-            <p className="text-base sm:text-lg font-bold text-slate-900">
+            <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
               {allEnrollments.length}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
               {allEnrollments.filter((e) => e.accessStatus === "OPEN").length} with LMS Access
             </p>
           </div>
         </div>
 
         {/* Metric 2: Total Fee */}
-        <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider truncate">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
               Total Course Fee
             </span>
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -435,19 +436,19 @@ export default function AdminViewStudentDetailPage({
             </div>
           </div>
           <div className="mt-2">
-            <p className="text-base sm:text-lg font-bold text-slate-900">
+            <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
               {formatCurrency(totalCourseFee, primaryCurrency)}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
               Standard curriculum cost
             </p>
           </div>
         </div>
 
         {/* Metric 3: Amount Paid */}
-        <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider truncate">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
               Amount Paid
             </span>
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -458,7 +459,7 @@ export default function AdminViewStudentDetailPage({
             <p className="text-base sm:text-lg font-bold text-primary">
               {formatCurrency(totalPaid, primaryCurrency)}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
               {successfulPayments.length === 0 && totalPaid === 0
                 ? "No payments recorded yet"
                 : `${successfulPayments.length} verified ${successfulPayments.length === 1 ? "payment" : "payments"}`}
@@ -467,16 +468,16 @@ export default function AdminViewStudentDetailPage({
         </div>
 
         {/* Metric 4: Outstanding Balance */}
-        <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider truncate">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
               Outstanding Due
             </span>
             <div
               className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center shrink-0 ${
                 outstandingBalance > 0
-                  ? "bg-amber-50 text-amber-600"
-                  : "bg-slate-100 text-slate-500"
+                  ? "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
               }`}
             >
               <CreditCard className="w-4 h-4" />
@@ -485,12 +486,12 @@ export default function AdminViewStudentDetailPage({
           <div className="mt-2">
             <p
               className={`text-base sm:text-lg font-bold ${
-                outstandingBalance > 0 ? "text-amber-600" : "text-slate-900"
+                outstandingBalance > 0 ? "text-amber-600 dark:text-amber-400" : "text-slate-900 dark:text-white"
               }`}
             >
               {formatCurrency(outstandingBalance, primaryCurrency)}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
               {outstandingBalance === 0 ? "Account fully settled" : "Pending installment balance"}
             </p>
           </div>
@@ -643,9 +644,9 @@ export default function AdminViewStudentDetailPage({
                               {batch?.batchName || `Batch #${enrollment.batchId}`}
                             </span>
                           </div>
-                          {course?.description && (
+                          {stripCourseMetadata(course?.description) && (
                             <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
-                              {course.description}
+                              {stripCourseMetadata(course?.description)}
                             </p>
                           )}
                         </div>
@@ -949,18 +950,18 @@ export default function AdminViewStudentDetailPage({
               </div>
             </div>
 
-            <div className="p-3 bg-primary/5 rounded-xl border border-primary/20 text-slate-700 text-xs leading-relaxed space-y-1">
+            <div className="p-3 bg-primary/5 dark:bg-primary/10 rounded-xl border border-primary/20 text-slate-700 dark:text-slate-300 text-xs leading-relaxed space-y-1">
               <p className="font-semibold text-primary">Grant 3 Fresh Attempts</p>
-              <p className="text-slate-600">
+              <p className="text-slate-600 dark:text-slate-300">
                 This will reset the candidate&apos;s attempt counter back to <strong>0 of 3</strong>. Earned exam eligibility and existing attempt history will be preserved.
               </p>
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex gap-2.5">
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setResetModalOpen(false)}
-                className="flex-1 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                className="flex-1 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -985,30 +986,30 @@ export default function AdminViewStudentDetailPage({
 
       {/* Delete Student Confirmation Modal */}
       {deleteModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 max-w-md w-full shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 max-w-md w-full shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Delete Student Account?</h3>
-                <p className="text-xs text-slate-500">{student.user?.fullName} ({student.studentCode})</p>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Delete Student Account?</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{student.user?.fullName} ({student.studentCode})</p>
               </div>
             </div>
 
-            <div className="p-3 bg-rose-50/60 rounded-xl border border-rose-200 text-rose-950 text-xs leading-relaxed space-y-1">
-              <p className="font-semibold text-rose-800">Permanent Record Deletion</p>
-              <p className="text-slate-600">
+            <div className="p-3 bg-rose-50/60 dark:bg-rose-950/30 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-950 dark:text-rose-200 text-xs leading-relaxed space-y-1">
+              <p className="font-semibold text-rose-800 dark:text-rose-300">Permanent Record Deletion</p>
+              <p className="text-slate-600 dark:text-slate-300">
                 Are you sure you want to permanently delete this student account? This removes all active course assignments, enrollment records, and login access.
               </p>
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex gap-2.5">
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setDeleteModalOpen(false)}
-                className="flex-1 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                className="flex-1 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 Cancel
               </button>

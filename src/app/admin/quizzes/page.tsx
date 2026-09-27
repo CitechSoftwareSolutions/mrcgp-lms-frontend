@@ -152,35 +152,43 @@ export default function QuizzesManagementPage() {
       )}
 
       {/* Page Header */}
-      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-6 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <div className="p-2 bg-[#006c49] text-white rounded-xl shadow-xs">
-                <Layers className="w-5 h-5" />
-              </div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                Quizzes Management
-              </h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-primary text-on-primary rounded-xl shadow-xs">
+              <CheckCircle2 className="w-5 h-5" />
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Manage clinical assessments, random selection rules, and track batch exam performance.
-            </p>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+              Quizzes Management
+            </h1>
           </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+            Manage clinical assessments, random selection rules, and track batch exam performance.
+          </p>
 
+          {total > 0 && (
+            <div className="flex items-center gap-2 mt-3 flex-wrap">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                Total: {total}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
           <Link
             href="/admin/quizzes/create"
-            className="inline-flex items-center justify-center gap-2 text-xs font-bold text-white bg-[#006c49] hover:bg-[#005a3c] active:scale-[0.98] px-5 py-2.5 rounded-xl shadow-md shadow-emerald-900/20 transition-all cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary hover:opacity-90 text-on-primary rounded-xl text-xs font-semibold shadow-xs cursor-pointer transition-all whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
-            Create Quiz
+            <span>Create Quiz</span>
           </Link>
         </div>
-      </header>
+      </div>
 
       {/* Filters Bar */}
-      <div className="bg-white/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 px-6 py-4">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
+        <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
           <div className="flex flex-wrap items-center gap-3">
             {/* Batch Filter */}
             <div className="relative min-w-[160px]">
@@ -190,7 +198,7 @@ export default function QuizzesManagementPage() {
                   setSelectedBatch(e.target.value);
                   setPage(1);
                 }}
-                className="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 pr-8 focus:outline-none focus:border-[#006c49] transition-all cursor-pointer"
+                className="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 pr-8 focus:outline-none focus:border-primary transition-all cursor-pointer"
               >
                 <option value="">All Batches</option>
                 {batches.map((b) => (
@@ -210,7 +218,7 @@ export default function QuizzesManagementPage() {
                   setSelectedModule(e.target.value);
                   setPage(1);
                 }}
-                className="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 pr-8 focus:outline-none focus:border-[#006c49] transition-all cursor-pointer"
+                className="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 pr-8 focus:outline-none focus:border-primary transition-all cursor-pointer"
               >
                 <option value="">All Modules</option>
                 {modules.map((m) => (
@@ -230,7 +238,7 @@ export default function QuizzesManagementPage() {
                   setSelectedStatus(e.target.value);
                   setPage(1);
                 }}
-                className="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 pr-8 focus:outline-none focus:border-[#006c49] transition-all cursor-pointer"
+                className="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 pr-8 focus:outline-none focus:border-primary transition-all cursor-pointer"
               >
                 <option value="">All Statuses</option>
                 <option value="scheduled">Scheduled</option>
@@ -253,16 +261,15 @@ export default function QuizzesManagementPage() {
                 setPage(1);
               }}
               placeholder="Search quizzes..."
-              className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl pl-9 pr-3.5 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-[#006c49] transition-all"
+              className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl pl-9 pr-3.5 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-primary transition-all"
             />
           </div>
         </div>
       </div>
 
       {/* Main Content Area: Data Table */}
-      <div className="max-w-7xl mx-auto w-full px-6 pt-6">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
+        <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse min-w-[800px]">
               <thead>
                 <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-bold text-[11px]">
@@ -437,7 +444,6 @@ export default function QuizzesManagementPage() {
             </div>
           </div>
         </div>
-      </div>
 
       {/* Reschedule Quiz Modal */}
       {rescheduleQuizItem && (

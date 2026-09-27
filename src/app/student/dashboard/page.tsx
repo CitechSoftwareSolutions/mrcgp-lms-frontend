@@ -28,6 +28,7 @@ import {
   StudentDashboardResponse,
 } from "@/lib/student-dashboard-api";
 import { useAuth } from "@/context/AuthContext";
+import { stripCourseMetadata } from "@/utils/course";
 import { useSystemDateFormat } from "@/lib/date-utils";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
@@ -339,9 +340,9 @@ export default function StudentDashboardPage() {
                           <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
                             {course.courseName}
                           </h3>
-                          {course.description && (
+                          {stripCourseMetadata(course.description) && (
                             <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
-                              {course.description}
+                              {stripCourseMetadata(course.description)}
                             </p>
                           )}
                         </div>

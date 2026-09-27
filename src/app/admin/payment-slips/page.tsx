@@ -184,20 +184,20 @@ export default function AdminPaymentSlipsPage() {
     <div className="space-y-5">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
         <div>
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-xs">
               <ShieldCheckIcon className="w-5 h-5" />
             </div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">Bank Slips</h1>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Bank Slips</h1>
             {pendingCount !== null && pendingCount > 0 && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-900/50">
                 {pendingCount.toLocaleString("en-US")} awaiting approval
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
             Review the bank-transfer slips students upload. A payment counts as received only once you approve its
             slip.
           </p>
@@ -232,17 +232,17 @@ export default function AdminPaymentSlipsPage() {
       />
 
       {loadError && (
-        <div role="alert" className="bg-rose-50 border border-rose-200/80 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800">
-          <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+        <div role="alert" className="bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-900/50 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800 dark:text-rose-300">
+          <AlertCircleIcon className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
           <div className="flex-1">
             <span className="font-semibold block">{result ? "Could not refresh the slips" : "Failed to load bank slips"}</span>
-            <span className="text-rose-700">{loadError}</span>
+            <span className="text-rose-700 dark:text-rose-400">{loadError}</span>
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={() => setReloadToken((t) => t + 1)}
-            className="text-rose-800 border-rose-300 hover:bg-rose-100"
+            className="text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/40"
           >
             Retry
           </Button>

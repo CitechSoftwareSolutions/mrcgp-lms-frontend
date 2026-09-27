@@ -86,7 +86,7 @@ export const SubmitFeedbackModal: React.FC<SubmitFeedbackModalProps> = ({
       <div className="relative w-full max-w-lg max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200/90 dark:border-slate-800 overflow-hidden transition-colors animate-in fade-in zoom-in-95 duration-200">
         <form onSubmit={handleSubmit} className="flex flex-col h-full max-h-[92vh] overflow-hidden">
           {/* Header */}
-          <div className="flex items-center justify-between px-5 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850/60 shrink-0">
+          <div className="flex items-center justify-between px-5 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 shrink-0">
             <div className="flex items-center gap-2.5">
               <div className="p-2 rounded-xl bg-primary/10 text-primary dark:text-emerald-400 border border-primary/20 shrink-0">
                 <MessageSquare className="w-4 h-4 text-primary dark:text-emerald-400" />
@@ -121,7 +121,7 @@ export const SubmitFeedbackModal: React.FC<SubmitFeedbackModalProps> = ({
             {/* 1. Rating Selector */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Overall Rating
                 </label>
                 <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
@@ -216,7 +216,7 @@ export const SubmitFeedbackModal: React.FC<SubmitFeedbackModalProps> = ({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-3 px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850/60 shrink-0">
+          <div className="flex items-center justify-end gap-3 px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 shrink-0">
             <button
               type="button"
               onClick={onClose}

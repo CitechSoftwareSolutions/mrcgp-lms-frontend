@@ -152,21 +152,21 @@ export function CourseScheduleBuilder({
       {/* Live Generated Sessions Preview */}
       <div className="flex flex-col gap-2 pt-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-800">
+          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
             Generated Session Schedule Preview ({previewSessions.length} sessions)
           </span>
-          <span className="text-[11px] text-slate-500 font-medium">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
             Based on {values.academicWeeks} academic weeks
           </span>
         </div>
 
         {previewSessions.length === 0 ? (
-          <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-lg text-xs text-slate-500 text-center">
+          <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 rounded-lg text-xs text-slate-500 dark:text-slate-400 text-center">
             Enter a valid Start Date to preview automatically generated session dates.
           </div>
         ) : (
-          <div className="max-h-52 overflow-y-auto border border-slate-200/90 rounded-lg divide-y divide-slate-100 bg-white">
-            <div className="grid grid-cols-12 px-3 py-2 bg-slate-50 text-[11px] font-semibold text-slate-600 uppercase tracking-wider sticky top-0">
+          <div className="max-h-52 overflow-y-auto border border-slate-200/90 dark:border-slate-800 rounded-lg divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+            <div className="grid grid-cols-12 px-3 py-2 bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider sticky top-0">
               <span className="col-span-2">Week</span>
               <span className="col-span-5">Date</span>
               <span className="col-span-3">Time</span>
@@ -175,13 +175,13 @@ export function CourseScheduleBuilder({
             {previewSessions.map((s) => (
               <div
                 key={s.week}
-                className="grid grid-cols-12 px-3 py-2 text-xs text-slate-700 items-center hover:bg-slate-50/70 transition-colors"
+                className="grid grid-cols-12 px-3 py-2 text-xs text-slate-700 dark:text-slate-300 items-center hover:bg-slate-50/70 dark:hover:bg-slate-800/60 transition-colors"
               >
-                <span className="col-span-2 font-semibold text-emerald-700">
+                <span className="col-span-2 font-semibold text-emerald-700 dark:text-emerald-400">
                   Week {s.week}
                 </span>
-                <span className="col-span-5 text-slate-800">{s.date}</span>
-                <span className="col-span-3 text-slate-600 font-mono text-[11px]">
+                <span className="col-span-5 text-slate-800 dark:text-slate-200">{s.date}</span>
+                <span className="col-span-3 text-slate-600 dark:text-slate-400 font-mono text-[11px]">
                   {s.time}
                 </span>
                 <span className="col-span-2 text-right">

@@ -223,7 +223,7 @@ function EditCourseModalForm({
     <>
       <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className="flex flex-col gap-4">
       {apiError && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs font-medium text-rose-700">
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 rounded-lg text-xs font-medium text-rose-700 dark:text-rose-300">
           {apiError}
         </div>
       )}
@@ -243,12 +243,12 @@ function EditCourseModalForm({
 
       {/* Description */}
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-semibold text-slate-800">
-          Description <span className="text-slate-400 font-normal">(Optional)</span>
+        <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+          Description <span className="text-slate-400 dark:text-slate-500 font-normal">(Optional)</span>
         </label>
         <textarea
           rows={3}
-          className="w-full text-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors"
+          className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors"
           placeholder="Clinical syllabus scope, learning outcomes..."
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -320,34 +320,34 @@ function EditCourseModalForm({
 
       {/* Mode of Delivery & Who Can Apply (Course Overview content) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl">
-          <label className="text-xs font-semibold text-slate-800">
+        <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/90 dark:border-slate-800 rounded-xl">
+          <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
             Mode of Delivery
           </label>
           <textarea
             rows={4}
-            className="w-full text-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
             placeholder={"Online access\nSelf-paced learning"}
             value={deliveryModesText}
             onChange={(e) => setDeliveryModesText(e.target.value)}
           />
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
             One delivery point per line. Shown as bullets in the Course Overview.
           </span>
         </div>
 
-        <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl">
-          <label className="text-xs font-semibold text-slate-800">
+        <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/90 dark:border-slate-800 rounded-xl">
+          <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
             Who Can Apply
           </label>
           <textarea
             rows={4}
-            className="w-full text-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
             placeholder={"Postgraduate medical students\nDoctors preparing for postgraduate exams"}
             value={whoCanApplyText}
             onChange={(e) => setWhoCanApplyText(e.target.value)}
           />
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
             One eligibility criterion per line. Shown as bullets in the Course Overview.
           </span>
         </div>
@@ -355,38 +355,38 @@ function EditCourseModalForm({
 
       {/* Curriculum Topics for Single Unified Course */}
       {singleModule && (
-        <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl">
-          <label className="text-xs font-semibold text-slate-800">
+        <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/90 dark:border-slate-800 rounded-xl">
+          <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
             Course Curriculum Topics
           </label>
           <textarea
             rows={5}
-            className="w-full text-xs font-mono rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="w-full text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
             placeholder="Add curriculum topics (one per line)..."
             value={curriculumTopicsText}
             onChange={(e) => setCurriculumTopicsText(e.target.value)}
           />
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
             Add as many curriculum points as needed (one topic per line). Each topic appears as an interactive verified checklist item in the Course Overview.
           </span>
         </div>
       )}
 
       {/* Delivery Modes & Pricing */}
-      <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-xl flex flex-col gap-2.5">
-        <span className="text-xs font-semibold text-slate-900">
+      <div className="p-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/90 dark:border-slate-800 rounded-xl flex flex-col gap-2.5">
+        <span className="text-xs font-semibold text-slate-900 dark:text-white">
           Delivery Modes & Pricing
         </span>
         {errors.deliveryMode && (
-          <div className="text-xs text-rose-600 font-medium">{errors.deliveryMode}</div>
+          <div className="text-xs text-rose-600 dark:text-rose-400 font-medium">{errors.deliveryMode}</div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div
             className={`p-3 rounded-lg border transition-all ${
               modeIndividual
-                ? "border-emerald-500 bg-emerald-50/40"
-                : "border-slate-200 bg-white opacity-70"
+                ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20"
+                : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 opacity-70"
             }`}
           >
             <label className="flex items-center gap-2 cursor-pointer mb-2">
@@ -396,7 +396,7 @@ function EditCourseModalForm({
                 onChange={(e) => setModeIndividual(e.target.checked)}
                 className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
               />
-              <span className="text-xs font-bold text-slate-800">Individual Mode</span>
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Individual Mode</span>
             </label>
             {modeIndividual && (
               <Input
@@ -424,8 +424,8 @@ function EditCourseModalForm({
           <div
             className={`p-3 rounded-lg border transition-all ${
               modeGroup
-                ? "border-emerald-500 bg-emerald-50/40"
-                : "border-slate-200 bg-white opacity-70"
+                ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20"
+                : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 opacity-70"
             }`}
           >
             <label className="flex items-center gap-2 cursor-pointer mb-2">
@@ -435,7 +435,7 @@ function EditCourseModalForm({
                 onChange={(e) => setModeGroup(e.target.checked)}
                 className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
               />
-              <span className="text-xs font-bold text-slate-800">Group / Batch Mode</span>
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Group / Batch Mode</span>
             </label>
             {modeGroup && (
               <Input
@@ -463,10 +463,10 @@ function EditCourseModalForm({
       </div>
 
       {/* Payment Options */}
-      <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-xl flex flex-col gap-2">
-        <span className="text-xs font-semibold text-slate-900">Accepted Payment Plans</span>
+      <div className="p-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/90 dark:border-slate-800 rounded-xl flex flex-col gap-2">
+        <span className="text-xs font-semibold text-slate-900 dark:text-white">Accepted Payment Plans</span>
         <div className="flex flex-wrap gap-3">
-          <label className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
             <input
               type="checkbox"
               checked={payFull}
@@ -475,7 +475,7 @@ function EditCourseModalForm({
             />
             Full Payment
           </label>
-          <label className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
             <input
               type="checkbox"
               checked={payTwoInstallments}
@@ -484,7 +484,7 @@ function EditCourseModalForm({
             />
             Two Installments
           </label>
-          <label className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
             <input
               type="checkbox"
               checked={payMonthly}
@@ -496,7 +496,7 @@ function EditCourseModalForm({
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 mt-2">
+      <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800 mt-2">
         <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
           Cancel
         </Button>

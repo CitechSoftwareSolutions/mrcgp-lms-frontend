@@ -79,49 +79,46 @@ export default function StudentLearnDashboardPage() {
   const initial = displayName.charAt(0).toUpperCase();
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden bg-background min-h-screen">
-      {/* TopNavBar */}
-      <header className="bg-surface-container-lowest border-b border-outline-variant flex justify-between items-center w-full px-lg h-16 sticky top-0 z-50 shrink-0">
-        <div className="flex items-center gap-md">
-          <button className="md:hidden p-xs text-on-surface-variant hover:bg-surface-container-low rounded-full">
-            <span className="material-symbols-outlined">menu</span>
-          </button>
-          <div className="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-xs">
-            <Link className="hover:text-primary transition-colors font-medium" href="/student/dashboard">
-              Dashboard
-            </Link>
-            <span className="material-symbols-outlined text-[16px]">chevron_right</span>
-            <span className="text-on-surface-variant">
-              {activeTab === 'All Modules' ? 'All Modules' : activeTab}
-            </span>
-            <span className="material-symbols-outlined text-[16px]">chevron_right</span>
-            <span className="text-on-surface font-label-md text-label-md font-bold">Lectures</span>
+    <div className="w-full space-y-6 font-sans text-slate-800 dark:text-slate-200 pb-12">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-primary text-on-primary rounded-xl shadow-xs">
+              <Video className="w-5 h-5" />
+            </div>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+              Lectures & Recordings
+            </h1>
           </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+            Access your course lectures, clinical presentations, and video learning sessions.
+          </p>
+
+          {recordings.length > 0 && (
+            <div className="flex items-center gap-2 mt-3 flex-wrap">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                Total: {recordings.length}
+              </span>
+            </div>
+          )}
         </div>
 
-        <div className="flex items-center gap-md">
-          <div className="w-64 md:w-80 hidden sm:block">
+        <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0 w-full sm:w-auto">
+          <div className="w-full sm:w-64">
             <SearchBar
               value={searchQuery}
               onChange={setSearchQuery}
               placeholder="Search lectures..."
-              showShortcutHint={true}
+              showShortcutHint={false}
               size="sm"
             />
           </div>
         </div>
-      </header>
+      </div>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto p-md md:p-lg lg:p-xl flex flex-col gap-lg max-w-[1280px] mx-auto w-full">
-        <div className="flex flex-col gap-xs">
-          <h1 className="font-display-lg text-display-lg text-on-surface m-0 tracking-tight font-bold">
-            Lecture Recordings
-          </h1>
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            Access your course lectures, clinical presentations, and revision materials.
-          </p>
-        </div>
+      <div className="w-full space-y-6">
 
         {/* Dynamic Filter Tabs */}
         {moduleTabs.length > 1 && (
@@ -317,7 +314,7 @@ export default function StudentLearnDashboardPage() {
             })}
           </div>
         )}
-      </main>
+      </div>
 
       {/* Locked Recording Modal */}
       {lockedModalItem && (

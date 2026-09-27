@@ -3,6 +3,9 @@
 import React, { useState } from "react";
 import { Course, CourseModule } from "@/types/course.types";
 import { formatCurrency } from "@/utils/currency";
+import { stripCourseMetadata } from "@/utils/course";
+
+export { stripCourseMetadata };
 
 interface CourseProgramOverviewProps {
   course: Course;
@@ -51,11 +54,11 @@ export function parseCourseOverviewMetadata(course: Course): CourseOverviewMetad
     };
   }
 
-  const match = course.description.match(/<!-- METADATA:\s*(\{.*?\})\s*-->/);
+  const match = course.description.match(/<!--\s*METADATA:\s*(\{[\s\S]*?\})\s*-->/i);
   if (match) {
     try {
       const meta = JSON.parse(match[1]);
-      const cleanSynopsis = course.description.replace(/<!-- METADATA:\s*\{.*?\}\s*-->/, "").trim();
+      const cleanSynopsis = stripCourseMetadata(course.description);
       return {
         synopsis: cleanSynopsis || "Comprehensive clinical curriculum designed to equip candidates with critical medical diagnostic, primary care management, and OSCE examination mastery.",
         instructor: typeof meta.instructor === "string" ? meta.instructor : defaultInstructor,
@@ -69,7 +72,7 @@ export function parseCourseOverviewMetadata(course: Course): CourseOverviewMetad
   }
 
   return {
-    synopsis: course.description,
+    synopsis: stripCourseMetadata(course.description),
     instructor: defaultInstructor,
     deliveryModes: defaultDeliveryModes,
     whoCanApply: defaultApplicants,
@@ -115,30 +118,30 @@ export function CourseProgramOverview({
   const pdfUrl = singleModule?.curriculumPdfUrl || modulesList.find((m) => m.curriculumPdfUrl)?.curriculumPdfUrl;
 
   return (
-    <div className="w-full font-sans text-slate-800">
+    <div className="w-full font-sans text-slate-800 dark:text-slate-200">
       {/* Main 2-Column Responsive Layout matching reference screenshot */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* LEFT COLUMN: Overview, Delivery, Who Can Apply, Curriculum */}
         <div className="lg:col-span-7 flex flex-col gap-6">
           {/* Program Overview */}
           <div className="space-y-2">
-            <h2 className="text-2xl font-black text-slate-950 tracking-tight m-0">
+            <h2 className="text-2xl font-black text-slate-950 dark:text-white tracking-tight m-0">
               Program Overview
             </h2>
-            <p className="text-sm font-semibold text-slate-600 m-0">
+            <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 m-0">
               By {meta.instructor}
             </p>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-1 whitespace-pre-wrap">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed pt-1 whitespace-pre-wrap">
               {meta.synopsis}
             </p>
           </div>
 
           {/* Mode of Delivery */}
           <div className="space-y-2.5 pt-2">
-            <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wide m-0">
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wide m-0">
               Mode of Delivery
             </h3>
-            <ul className="space-y-1.5 pl-4 text-xs text-slate-600 list-disc marker:text-slate-400">
+            <ul className="space-y-1.5 pl-4 text-xs text-slate-600 dark:text-slate-400 list-disc marker:text-slate-400 dark:marker:text-slate-600">
               {meta.deliveryModes.map((mode: string, idx: number) => (
                 <li key={idx} className="leading-normal">{mode}</li>
               ))}
@@ -152,10 +155,10 @@ export function CourseProgramOverview({
 
           {/* Who Can Apply */}
           <div className="space-y-2.5 pt-2">
-            <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wide m-0">
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wide m-0">
               Who Can Apply
             </h3>
-            <ul className="space-y-1.5 pl-4 text-xs text-slate-600 list-disc marker:text-slate-400">
+            <ul className="space-y-1.5 pl-4 text-xs text-slate-600 dark:text-slate-400 list-disc marker:text-slate-400 dark:marker:text-slate-600">
               {meta.whoCanApply.map((item: string, idx: number) => (
                 <li key={idx} className="leading-normal">{item}</li>
               ))}
@@ -164,12 +167,12 @@ export function CourseProgramOverview({
 
           {/* Multi-Module List Banner (if multi-module) */}
           {isMultiModule && (
-            <div className="pt-4 border-t border-slate-200">
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wide m-0">
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wide m-0">
                   Course Modules ({modulesList.length})
                 </h3>
-                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/60">
                   Modular Curriculum
                 </span>
               </div>
@@ -177,24 +180,24 @@ export function CourseProgramOverview({
                 {modulesList.map((m) => (
                   <div
                     key={m.moduleId}
-                    className="p-3 bg-white rounded-xl border border-slate-200/90 shadow-xs flex items-center gap-3"
+                    className="p-3 bg-white dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-slate-700 shadow-xs flex items-center gap-3"
                   >
                     {m.bannerImageUrl ? (
                       <img
                         src={m.bannerImageUrl}
                         alt={m.moduleName}
-                        className="w-12 h-12 rounded-lg object-cover border border-slate-100 shrink-0"
+                        className="w-12 h-12 rounded-lg object-cover border border-slate-100 dark:border-slate-700 shrink-0"
                       />
                     ) : (
-                      <div className="w-12 h-12 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0 border border-emerald-100">
+                      <div className="w-12 h-12 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 font-bold text-xs flex items-center justify-center shrink-0 border border-emerald-100 dark:border-emerald-800/50">
                         M{m.moduleOrder}
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <h5 className="text-xs font-bold text-slate-900 truncate m-0">
+                      <h5 className="text-xs font-bold text-slate-900 dark:text-white truncate m-0">
                         {m.moduleName}
                       </h5>
-                      <p className="text-[11px] text-slate-500 truncate m-0 mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate m-0 mt-0.5">
                         {m.description || "Module syllabus & learning objectives"}
                       </p>
                     </div>
@@ -205,21 +208,21 @@ export function CourseProgramOverview({
           )}
 
           {/* Curriculum Section */}
-          <div className="pt-4 border-t border-slate-200 space-y-4">
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xl font-black text-slate-950 tracking-tight m-0">
+              <h3 className="text-xl font-black text-slate-950 dark:text-white tracking-tight m-0">
                 Curriculum
               </h3>
 
               {pdfUrl && (
-                <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px]">
+                <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px]">
                   <button
                     type="button"
                     onClick={() => setCurriculumViewMode("text")}
                     className={`px-2.5 py-1 rounded-md font-semibold transition-all ${
                       curriculumViewMode === "text"
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-500 hover:text-slate-800"
+                        ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                        : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                     }`}
                   >
                     Topics List
@@ -229,8 +232,8 @@ export function CourseProgramOverview({
                     onClick={() => setCurriculumViewMode("pdf")}
                     className={`px-2.5 py-1 rounded-md font-semibold transition-all ${
                       curriculumViewMode === "pdf"
-                        ? "bg-white text-emerald-800 shadow-xs"
-                        : "text-slate-500 hover:text-slate-800"
+                        ? "bg-white dark:bg-slate-700 text-emerald-800 dark:text-emerald-400 shadow-xs"
+                        : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                     }`}
                   >
                     PDF Mode
@@ -241,14 +244,14 @@ export function CourseProgramOverview({
 
             {/* If PDF Mode selected */}
             {curriculumViewMode === "pdf" && pdfUrl ? (
-              <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl flex items-center justify-between gap-4">
+              <div className="p-4 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
                     <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                   </div>
                   <div>
-                    <h5 className="text-xs font-bold text-emerald-950 m-0">Official Course Syllabus &amp; Curriculum PDF</h5>
-                    <p className="text-[11px] text-emerald-700 m-0 mt-0.5">High-resolution syllabus document</p>
+                    <h5 className="text-xs font-bold text-emerald-950 dark:text-emerald-200 m-0">Official Course Syllabus &amp; Curriculum PDF</h5>
+                    <p className="text-[11px] text-emerald-700 dark:text-emerald-400 m-0 mt-0.5">High-resolution syllabus document</p>
                   </div>
                 </div>
                 <a
@@ -265,9 +268,9 @@ export function CourseProgramOverview({
               /* Text mode: 2-column checklist matching the reference screenshot */
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5 pt-1">
                 {curriculumTopics.map((topic, idx) => (
-                  <div key={idx} className="flex items-start gap-2.5 text-xs text-slate-800 font-semibold tracking-wide">
+                  <div key={idx} className="flex items-start gap-2.5 text-xs text-slate-800 dark:text-slate-200 font-semibold tracking-wide">
                     {/* Emerald circular checkmark matching reference design */}
-                    <div className="w-5 h-5 rounded-full border border-emerald-600 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-5 h-5 rounded-full border border-emerald-600 dark:border-emerald-500 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
                       <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                         <polyline points="20 6 9 17 4 12" />
                       </svg>
@@ -282,40 +285,40 @@ export function CourseProgramOverview({
 
         {/* RIGHT COLUMN: Floating / Sticky Course Details Card */}
         <div className="lg:col-span-5">
-          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-7 space-y-6 sticky top-4">
-            <h3 className="text-base font-extrabold text-slate-900 m-0">
+          <div className="bg-white dark:bg-slate-800 dark:border-slate-700/80 rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-7 space-y-6 sticky top-4">
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-white m-0">
               Course Details
             </h3>
 
-            <div className="space-y-4 divide-y divide-slate-100 text-xs">
+            <div className="space-y-4 divide-y divide-slate-100 dark:divide-slate-800 text-xs">
               {/* Course Fee */}
               <div className="pt-0">
-                <span className="text-slate-400 font-medium block">Course Fee</span>
-                <span className="text-base font-extrabold text-slate-950 block mt-1 tracking-tight">
+                <span className="text-slate-400 dark:text-slate-400 font-medium block">Course Fee</span>
+                <span className="text-base font-extrabold text-slate-950 dark:text-white block mt-1 tracking-tight">
                   {formatCurrency(course.price, course.currencyCode || "LKR")}
                 </span>
               </div>
 
               {/* Duration / Mode */}
               <div className="pt-3.5">
-                <span className="text-slate-400 font-medium block">Duration/Mode</span>
-                <span className="text-xs font-bold text-slate-800 block mt-1">
+                <span className="text-slate-400 dark:text-slate-400 font-medium block">Duration/Mode</span>
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block mt-1">
                   {durationMonths} Months ({course.durationWeeks} Weeks)
                 </span>
               </div>
 
               {/* Level */}
               <div className="pt-3.5">
-                <span className="text-slate-400 font-medium block">Level</span>
-                <span className="text-xs font-bold text-slate-800 block mt-1">
+                <span className="text-slate-400 dark:text-slate-400 font-medium block">Level</span>
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block mt-1">
                   {meta.level}
                 </span>
               </div>
             </div>
 
             {/* Payment Trust Footer */}
-            <div className="pt-4 border-t border-slate-100 text-center space-y-2.5">
-              <span className="text-[11px] text-slate-400 font-medium block">
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 text-center space-y-2.5">
+              <span className="text-[11px] text-slate-400 dark:text-slate-400 font-medium block">
                 We're powered with
               </span>
               <div className="flex items-center justify-center gap-3">

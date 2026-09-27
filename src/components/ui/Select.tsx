@@ -51,14 +51,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
                 ))
               : children}
           </select>
-          <div className="absolute right-2.5 pointer-events-none text-slate-400 flex items-center">
+          <div className="absolute right-2.5 pointer-events-none text-slate-400 dark:text-slate-500 flex items-center">
             <ChevronDownIcon className="w-4 h-4" />
           </div>
         </div>
         {error ? (
-          <p className="text-xs text-rose-600 font-medium">{error}</p>
+          <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{error}</p>
         ) : helperText ? (
-          <p className="text-xs text-slate-500">{helperText}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{helperText}</p>
         ) : null}
       </div>
     );

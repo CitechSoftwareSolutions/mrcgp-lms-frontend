@@ -8,7 +8,7 @@ import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import { ToastContainer, ToastMessage } from "@/components/ui/Toast";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
-import { AlertCircleIcon, RefreshCwIcon, SearchIcon, PlusIcon } from "@/components/ui/Icons";
+import { AlertCircleIcon, RefreshCwIcon, SearchIcon, PlusIcon, BellIcon } from "@/components/ui/Icons";
 import {
   getAnnouncements,
   createAnnouncement,
@@ -206,25 +206,39 @@ export default function AdminAnnouncementsPage() {
     <>
       <div className="w-full space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-xl font-black text-slate-950 dark:text-white tracking-tight m-0">
-              Announcements
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 m-0">
-              Send notices to students by course, batch, payment status or individually. Students can
-              view announcements but cannot reply.
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-primary text-on-primary rounded-xl shadow-xs">
+                <BellIcon className="w-5 h-5" />
+              </div>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+                Announcements
+              </h1>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+              Send notices to students by course, batch, payment status or individually. Students can view announcements but cannot reply.
             </p>
+
+            {pagination.total > 0 && (
+              <div className="flex items-center gap-2 mt-3 flex-wrap">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                  Total: {pagination.total}
+                </span>
+              </div>
+            )}
           </div>
 
-          <Button
-            variant="primary"
-            onClick={() => setIsComposerOpen(true)}
-            leftIcon={<PlusIcon className="w-4 h-4" />}
-            className="shrink-0"
-          >
-            New Announcement
-          </Button>
+          <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
+            <Button
+              variant="primary"
+              onClick={() => setIsComposerOpen(true)}
+              leftIcon={<PlusIcon className="w-4 h-4" />}
+              className="shadow-xs cursor-pointer"
+            >
+              New Announcement
+            </Button>
+          </div>
         </div>
 
         {/* Search */}
