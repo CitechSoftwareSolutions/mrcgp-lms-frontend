@@ -28,7 +28,7 @@ import {
   StudentDashboardResponse,
 } from "@/lib/student-dashboard-api";
 import { useAuth } from "@/context/AuthContext";
-import { stripCourseMetadata } from "@/utils/course";
+import { stripCourseMetadata, getCourseCoverUrl } from "@/utils/course";
 import { useSystemDateFormat } from "@/lib/date-utils";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
@@ -320,11 +320,22 @@ export default function StudentDashboardPage() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4">
-                  {courses.map((course) => (
+                  {courses.map((course) => {
+                    const coverUrl = getCourseCoverUrl(course.courseId, course.coverImageKey);
+                    return (
                     <div
                       key={course.enrollmentId}
                       className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-200 dark:hover:border-emerald-800 transition-all bg-[#fafdfb] dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 flex flex-col justify-between gap-4"
                     >
+                      {coverUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={coverUrl}
+                          alt={`${course.courseName} cover`}
+                          className="w-full aspect-[16/6] object-cover rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800"
+                          loading="lazy"
+                        />
+                      )}
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -391,7 +402,8 @@ export default function StudentDashboardPage() {
                         </Link>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>

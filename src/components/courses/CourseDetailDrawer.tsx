@@ -12,6 +12,8 @@ import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { UISelect } from "../common/UISelect";
 import { formatCurrency } from "../../utils/currency";
+import { summarizeCoursePricing, DELIVERY_MODE_LABELS } from "../../utils/course";
+import { FreeCourseSharePanel } from "./FreeCourseSharePanel";
 import { CourseSessionList } from "./CourseSessionList";
 import { CourseScheduleBuilder, ScheduleBuilderValues } from "./CourseScheduleBuilder";
 import {
@@ -364,25 +366,33 @@ export function CourseDetailDrawer({
           <div className="flex flex-col gap-4">
             <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
               <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-3">
-                Tuition Pricing Matrix
+                {course.isFree ? "Free Course" : "Tuition Pricing Matrix"}
               </h4>
 
-              {course.deliveryOptions && course.deliveryOptions.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {course.deliveryOptions.map((opt) => (
-                    <div
-                      key={opt.mode}
-                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/60"
-                    >
-                      <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block">
-                        {opt.mode === "INDIVIDUAL" ? "Individual 1-on-1" : "Group Cohort"}
+              {course.isFree ? (
+                <FreeCourseSharePanel key={course.courseId} courseId={course.courseId} />
+              ) : summarizeCoursePricing(course).length > 0 ? (
+                <div className="flex flex-col gap-4">
+                  {summarizeCoursePricing(course).map((group) => (
+                    <div key={group.format}>
+                      <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide block mb-2">
+                        {group.label} Course
                       </span>
-                      <span className="text-lg font-bold text-emerald-800 dark:text-emerald-400 mt-1 block">
-                        {formatCurrency(opt.price, currency)}
-                      </span>
-                      <span className="text-[10px] text-slate-400 dark:text-slate-500">
-                        Status: {opt.isActive ? "Active enrollment" : "Inactive"}
-                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {group.options.map((opt) => (
+                          <div
+                            key={`${group.format}-${opt.mode}`}
+                            className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/60"
+                          >
+                            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block">
+                              {DELIVERY_MODE_LABELS[opt.mode]}
+                            </span>
+                            <span className="text-lg font-bold text-emerald-800 dark:text-emerald-400 mt-1 block">
+                              {formatCurrency(opt.price, currency)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -394,7 +404,8 @@ export function CourseDetailDrawer({
               )}
             </div>
 
-            {/* Payment Options */}
+            {/* Payment Options (none for a free course) */}
+            {!course.isFree && (
             <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
               <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-3">
                 Accepted Payment Plans
@@ -417,6 +428,7 @@ export function CourseDetailDrawer({
                 </div>
               )}
             </div>
+            )}
           </div>
         )}
 

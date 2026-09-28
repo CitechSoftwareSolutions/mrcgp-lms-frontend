@@ -76,6 +76,8 @@ export interface StudentMaterialCourse {
   courseName: string;
   /** The course's advertised length, used to label the week rail. */
   durationWeeks: number | null;
+  /** R2 key of the course cover; build its URL with getCourseCoverUrl */
+  coverImageKey?: string | null;
   /** Visible materials across every batch of this course the student is in. */
   materialCount: number;
   batches: { batchId: number; batchName: string }[];

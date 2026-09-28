@@ -1,10 +1,13 @@
 import React, { useState } from "react";
+import { CheckCircle2 } from "lucide-react";
 import {
+  Course,
+  CourseCoverChange,
   CreateCourseInput,
   CourseStatus,
-  DeliveryMode,
   CoursePaymentType,
   ExamType,
+  FreeCourseNotifyResult,
 } from "../../types/course.types";
 import { Modal } from "../ui/Modal";
 import { ConfirmationModal } from "../ui/ConfirmationModal";
@@ -13,13 +16,27 @@ import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { CourseScheduleBuilder, ScheduleBuilderValues } from "./CourseScheduleBuilder";
-import { formatCurrency, formatCurrencyDecimal } from "../../utils/currency";
+import { formatCurrency } from "../../utils/currency";
 import { serializeCourseOverviewMetadata, DEFAULT_CURRICULUM_TOPICS } from "./CourseProgramOverview";
+import { CoursePricingEditor } from "./CoursePricingEditor";
+import { CourseCoverPicker } from "./CourseCoverPicker";
+import { FreeCourseSharePanel } from "./FreeCourseSharePanel";
+import {
+  CoursePricingState,
+  defaultPricingState,
+  validatePricing,
+  buildDeliveryOptions,
+  legacyPrice,
+  DELIVERY_MODES,
+} from "./coursePricing";
+import { COURSE_FORMATS, COURSE_FORMAT_LABELS } from "../../utils/course";
+import { notifyStudentsAboutFreeCourse } from "../../services/course.service";
 
 interface CreateCourseModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: CreateCourseInput) => Promise<void>;
+  /** Creates the course (and uploads its cover), resolving to the created course */
+  onSubmit: (data: CreateCourseInput, cover: CourseCoverChange) => Promise<Course>;
 }
 
 const CURRENCIES = [
@@ -52,12 +69,12 @@ export function CreateCourseModal({
     { moduleName: "Module 2", description: "" },
   ]);
 
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+
   // STEP 2: Delivery & Pricing
   const [currencyCode, setCurrencyCode] = useState("GBP");
-  const [modeIndividual, setModeIndividual] = useState(true);
-  const [modeGroup, setModeGroup] = useState(true);
-  const [individualPrice, setIndividualPrice] = useState<string>("00.00");
-  const [groupPrice, setGroupPrice] = useState<string>("00.00");
+  const [pricing, setPricing] = useState<CoursePricingState>(defaultPricingState);
+  const [notifyStudentsOnCreate, setNotifyStudentsOnCreate] = useState(true);
 
   const [payFull, setPayFull] = useState(true);
   const [payTwoInstallments, setPayTwoInstallments] = useState(true);
@@ -113,18 +130,26 @@ export function CreateCourseModal({
   const [apiError, setApiError] = useState<string | null>(null);
   const [confirmCreateOpen, setConfirmCreateOpen] = useState(false);
 
+  // Set once a free course is created: the modal then shows its share panel
+  const [createdFreeCourse, setCreatedFreeCourse] = useState<{
+    courseId: number;
+    courseName: string;
+    notifyResult: FreeCourseNotifyResult | null;
+    notifyError: string | null;
+  } | null>(null);
+
   function resetForm() {
     setCurrentStep(1);
     setConfirmCreateOpen(false);
+    setCreatedFreeCourse(null);
     setCourseName("");
     setDescription("");
     setDurationWeeks(12);
     setStatus("DRAFT");
+    setCoverFile(null);
     setCurrencyCode("GBP");
-    setModeIndividual(true);
-    setModeGroup(true);
-    setIndividualPrice("00.00");
-    setGroupPrice("00.00");
+    setPricing(defaultPricingState());
+    setNotifyStudentsOnCreate(true);
     setPayFull(true);
     setPayTwoInstallments(true);
     setPayMonthly(false);
@@ -201,27 +226,9 @@ export function CreateCourseModal({
     }
 
     if (step === 2) {
-      if (!modeIndividual && !modeGroup) {
-        errs.deliveryMode = "At least one delivery mode (Individual or Group) must be selected.";
-      }
+      Object.assign(errs, validatePricing(pricing));
 
-      if (modeIndividual) {
-        if (individualPrice === "" || isNaN(Number(individualPrice))) {
-          errs.individualPrice = "Individual price is required.";
-        } else if (Number(individualPrice) < 0) {
-          errs.individualPrice = "Price cannot be negative.";
-        }
-      }
-
-      if (modeGroup) {
-        if (groupPrice === "" || isNaN(Number(groupPrice))) {
-          errs.groupPrice = "Group price is required.";
-        } else if (Number(groupPrice) < 0) {
-          errs.groupPrice = "Price cannot be negative.";
-        }
-      }
-
-      if (!payFull && !payTwoInstallments && !payMonthly) {
+      if (!pricing.isFree && !payFull && !payTwoInstallments && !payMonthly) {
         errs.paymentOptions = "Select at least one accepted payment option.";
       }
     }
@@ -357,23 +364,19 @@ export function CreateCourseModal({
     setApiError(null);
 
     try {
-      // 1. Build delivery options
-      const deliveryOptions: Array<{ mode: DeliveryMode; price: number }> = [];
-      if (modeIndividual) {
-        deliveryOptions.push({ mode: "INDIVIDUAL", price: Number(individualPrice) });
-      }
-      if (modeGroup) {
-        deliveryOptions.push({ mode: "GROUP", price: Number(groupPrice) });
-      }
+      // 1. Build delivery options (one per enabled format and mode; none when free)
+      const deliveryOptions = buildDeliveryOptions(pricing);
 
-      // 2. Build payment options
+      // 2. Build payment options (nothing is billed for a free course)
       const paymentOptions: CoursePaymentType[] = [];
-      if (payFull) paymentOptions.push("FULL_PAYMENT");
-      if (payTwoInstallments) paymentOptions.push("TWO_INSTALLMENTS");
-      if (payMonthly) paymentOptions.push("MONTHLY");
+      if (!pricing.isFree) {
+        if (payFull) paymentOptions.push("FULL_PAYMENT");
+        if (payTwoInstallments) paymentOptions.push("TWO_INSTALLMENTS");
+        if (payMonthly) paymentOptions.push("MONTHLY");
+      }
 
       // 3. Fallback legacy price for backward compatibility
-      const fallbackPrice = modeGroup ? Number(groupPrice) : Number(individualPrice);
+      const fallbackPrice = legacyPrice(pricing);
 
       // 4. Initial batch payload if selected
       let initialBatchData = undefined;
@@ -511,20 +514,45 @@ export function CreateCourseModal({
           ? `${description.trim()}\n\n${metadataTag}`
           : metadataTag;
 
-        await onSubmit({
-          courseName: courseName.trim(),
-          description: finalDescription,
-          durationWeeks: Number(durationWeeks),
-          price: fallbackPrice,
-          currencyCode,
-          status,
-          deliveryOptions,
-          paymentOptions,
-          initialBatch: initialBatchData,
-          modules: modulesPayload,
-        });
+        const created = await onSubmit(
+          {
+            courseName: courseName.trim(),
+            description: finalDescription,
+            durationWeeks: Number(durationWeeks),
+            price: fallbackPrice,
+            currencyCode,
+            status,
+            isFree: pricing.isFree,
+            deliveryOptions,
+            paymentOptions,
+            initialBatch: initialBatchData,
+            modules: modulesPayload,
+          },
+          { file: coverFile }
+        );
 
-        handleClose();
+        if (!pricing.isFree) {
+          handleClose();
+          return;
+        }
+
+        // Free course: optionally announce it, then show the copyable share details.
+        // A failed notification must not hide the fact that the course was created.
+        let notifyResult: FreeCourseNotifyResult | null = null;
+        let notifyError: string | null = null;
+        if (notifyStudentsOnCreate && status === "ACTIVE") {
+          try {
+            notifyResult = await notifyStudentsAboutFreeCourse(created.courseId);
+          } catch (err) {
+            notifyError = err instanceof Error ? err.message : "Could not notify students.";
+          }
+        }
+        setCreatedFreeCourse({
+          courseId: created.courseId,
+          courseName: created.courseName,
+          notifyResult,
+          notifyError,
+        });
     } catch (err) {
       setApiError(err instanceof Error ? err.message : "Failed to create course.");
     } finally {
@@ -536,10 +564,41 @@ export function CreateCourseModal({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Create New Course & Delivery"
-      subtitle="Step-based curriculum definition, pricing configuration, and scheduling."
+      title={createdFreeCourse ? "Free Course Created" : "Create New Course & Delivery"}
+      subtitle={
+        createdFreeCourse
+          ? "Share the public link so anyone can join without logging in."
+          : "Step-based curriculum definition, pricing configuration, and scheduling."
+      }
       maxWidth="xl"
     >
+      {createdFreeCourse ? (
+        <div className="flex flex-col gap-4">
+          <div className="flex items-start gap-3 p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/60 dark:bg-emerald-950/30">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+            <div className="text-xs text-emerald-950 dark:text-emerald-100">
+              <span className="font-bold block">&quot;{createdFreeCourse.courseName}&quot; was created as a free course.</span>
+              <span className="text-[11px] text-emerald-800 dark:text-emerald-300">
+                Copy the message below to share it anywhere. You can also find it later under the course&apos;s
+                &quot;Pricing &amp; Modes&quot; tab.
+              </span>
+            </div>
+          </div>
+
+          <FreeCourseSharePanel
+            courseId={createdFreeCourse.courseId}
+            initialNotifyResult={createdFreeCourse.notifyResult}
+            initialNotifyError={createdFreeCourse.notifyError}
+          />
+
+          <div className="flex justify-end pt-3 border-t border-slate-100 dark:border-slate-800">
+            <Button type="button" variant="primary" onClick={handleClose}>
+              Done
+            </Button>
+          </div>
+        </div>
+      ) : (
+      <>
       {/* Step Progress Header */}
       <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-200 dark:border-slate-800">
         <button
@@ -717,6 +776,8 @@ export function CreateCourseModal({
               </Select>
             </div>
 
+            <CourseCoverPicker file={coverFile} onFileChange={setCoverFile} />
+
             {/* Course Module Structure */}
             <div className="flex flex-col gap-3 p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700 rounded-xl">
               <div>
@@ -868,109 +929,41 @@ export function CreateCourseModal({
               ))}
             </Select>
 
-            {/* Delivery Modes Selection */}
-            <div className="flex flex-col gap-2 p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700 rounded-xl">
-              <span className="text-xs font-semibold text-slate-900 dark:text-white">
-                Supported Delivery Modes
-              </span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                Enable one or both modes with their respective tuition prices.
-              </span>
+            <CoursePricingEditor
+              value={pricing}
+              onChange={(next) => {
+                setPricing(next);
+                if (Object.keys(errors).length) setErrors({});
+              }}
+              currencyCode={currencyCode}
+              errors={errors}
+              idPrefix="create-course"
+            />
 
-              {errors.deliveryMode && (
-                <div className="text-xs text-rose-600 dark:text-rose-400 font-medium">{errors.deliveryMode}</div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
-                {/* Individual Mode */}
-                <div
-                  className={`p-3 rounded-lg border transition-all ${
-                    modeIndividual
-                      ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/30"
-                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 opacity-70"
-                  }`}
-                >
-                  <label className="flex items-center gap-2 cursor-pointer mb-2">
-                    <input
-                      type="checkbox"
-                      checked={modeIndividual}
-                      onChange={(e) => setModeIndividual(e.target.checked)}
-                      className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
-                    />
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      Individual 1-on-1 Delivery
-                    </span>
-                  </label>
-                  {modeIndividual && (
-                    <Input
-                      label={`Individual Tuition Price (${currencyCode})`}
-                      type="text"
-                      inputMode="decimal"
-                      required
-                      placeholder="650.00"
-                      value={individualPrice}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (val === "" || /^\d*\.?\d*$/.test(val)) {
-                          setIndividualPrice(val);
-                        }
-                      }}
-                      onBlur={() => {
-                        if (individualPrice !== "") {
-                          setIndividualPrice(formatCurrencyDecimal(individualPrice));
-                        }
-                      }}
-                      error={errors.individualPrice}
-                    />
-                  )}
-                </div>
-
-                {/* Group Mode */}
-                <div
-                  className={`p-3 rounded-lg border transition-all ${
-                    modeGroup
-                      ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/30"
-                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 opacity-70"
-                  }`}
-                >
-                  <label className="flex items-center gap-2 cursor-pointer mb-2">
-                    <input
-                      type="checkbox"
-                      checked={modeGroup}
-                      onChange={(e) => setModeGroup(e.target.checked)}
-                      className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
-                    />
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      Group / Cohort Batch Delivery
-                    </span>
-                  </label>
-                  {modeGroup && (
-                    <Input
-                      label={`Group Tuition Price (${currencyCode})`}
-                      type="text"
-                      inputMode="decimal"
-                      required
-                      placeholder="450.00"
-                      value={groupPrice}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (val === "" || /^\d*\.?\d*$/.test(val)) {
-                          setGroupPrice(val);
-                        }
-                      }}
-                      onBlur={() => {
-                        if (groupPrice !== "") {
-                          setGroupPrice(formatCurrencyDecimal(groupPrice));
-                        }
-                      }}
-                      error={errors.groupPrice}
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
+            {pricing.isFree && (
+              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={notifyStudentsOnCreate}
+                  onChange={(e) => setNotifyStudentsOnCreate(e.target.checked)}
+                  className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                />
+                <span>
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                    Notify all students when the course is created
+                  </span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                    Sends an announcement with a copyable message and the public link.{" "}
+                    {status === "ACTIVE"
+                      ? "The course is Active, so it will be sent right away."
+                      : "Only sent for Active courses: this course is not Active yet, so you can notify students later from its Pricing & Modes tab."}
+                  </span>
+                </span>
+              </label>
+            )}
 
             {/* Allowed Payment Options */}
+            {!pricing.isFree && (
             <div className="flex flex-col gap-2 p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700 rounded-xl">
               <span className="text-xs font-semibold text-slate-900 dark:text-white">
                 Accepted Payment Options
@@ -1024,6 +1017,7 @@ export function CreateCourseModal({
                 </label>
               </div>
             </div>
+            )}
           </div>
         )}
 
@@ -1347,17 +1341,27 @@ export function CreateCourseModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-100 dark:border-slate-700">
                 <div>
-                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Configured Delivery Modes</span>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">
+                    {pricing.isFree ? "Course Access" : "Formats & Prices"}
+                  </span>
                   <div className="flex flex-col gap-1 mt-0.5">
-                    {modeIndividual && (
-                      <span className="font-medium text-slate-800 dark:text-slate-200">
-                        Individual: {formatCurrency(individualPrice, currencyCode)}
-                      </span>
-                    )}
-                    {modeGroup && (
-                      <span className="font-medium text-slate-800 dark:text-slate-200">
-                        Group / Batch: {formatCurrency(groupPrice, currencyCode)}
-                      </span>
+                    {pricing.isFree ? (
+                      <Badge variant="success" size="sm">Free Course</Badge>
+                    ) : (
+                      COURSE_FORMATS.filter((f) => pricing.formats[f].enabled).map((format) => (
+                        <span key={format} className="font-medium text-slate-800 dark:text-slate-200">
+                          <span className="font-bold">{COURSE_FORMAT_LABELS[format]}:</span>{" "}
+                          {DELIVERY_MODES.filter((m) => pricing.formats[format][m].enabled)
+                            .map(
+                              (m) =>
+                                `${m === "INDIVIDUAL" ? "Individual" : "Group"} ${formatCurrency(
+                                  pricing.formats[format][m].price,
+                                  currencyCode
+                                )}`
+                            )
+                            .join(" · ")}
+                        </span>
+                      ))
                     )}
                   </div>
                 </div>
@@ -1365,9 +1369,15 @@ export function CreateCourseModal({
                 <div>
                   <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Accepted Payment Plans</span>
                   <div className="flex flex-wrap gap-1 mt-1">
-                    {payFull && <Badge variant="success" size="sm">Full Payment</Badge>}
-                    {payTwoInstallments && <Badge variant="neutral" size="sm">Two Installments</Badge>}
-                    {payMonthly && <Badge variant="neutral" size="sm">Monthly Payments</Badge>}
+                    {pricing.isFree ? (
+                      <span className="text-slate-500 dark:text-slate-400">None: no fees are charged</span>
+                    ) : (
+                      <>
+                        {payFull && <Badge variant="success" size="sm">Full Payment</Badge>}
+                        {payTwoInstallments && <Badge variant="neutral" size="sm">Two Installments</Badge>}
+                        {payMonthly && <Badge variant="neutral" size="sm">Monthly Payments</Badge>}
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1418,6 +1428,8 @@ export function CreateCourseModal({
           </div>
         </div>
       </form>
+      </>
+      )}
 
       <ConfirmationModal
         isOpen={confirmCreateOpen}

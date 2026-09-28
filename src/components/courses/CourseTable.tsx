@@ -2,8 +2,8 @@ import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { Course } from "../../types/course.types";
 import { CourseStatusBadge } from "../ui/Badge";
-import { formatCurrency } from "../../utils/currency";
-import { stripCourseMetadata } from "@/utils/course";
+import { stripCourseMetadata, getCourseCoverUrl } from "@/utils/course";
+import { CoursePriceSummary } from "./CoursePriceSummary";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   Eye,
@@ -135,9 +135,7 @@ export function CourseTable({
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
             {courses.map((course) => {
-              const formattedPrice = formatCurrency(course.price, course.currencyCode);
-              const groupOpt = course.deliveryOptions?.find((o) => o.mode === "GROUP");
-              const indOpt = course.deliveryOptions?.find((o) => o.mode === "INDIVIDUAL");
+              const coverUrl = getCourseCoverUrl(course.courseId, course.coverImageKey);
 
               const isMenuOpen = openMenuCourseId === course.courseId;
               const rowSelected = selectable && Boolean(isSelected?.(course.courseId));
@@ -176,6 +174,16 @@ export function CourseTable({
 
                   {/* Course Title & Curriculum */}
                   <td className="py-3 px-3.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                    {coverUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={coverUrl}
+                        alt=""
+                        className="w-14 h-9 rounded-md object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800"
+                        loading="lazy"
+                      />
+                    )}
                     <div className="min-w-0">
                       <span className="font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors block truncate max-w-[260px]">
                         {course.courseName}
@@ -189,6 +197,7 @@ export function CourseTable({
                         </p>
                       )}
                     </div>
+                    </div>
                   </td>
 
                   {/* Duration */}
@@ -201,31 +210,7 @@ export function CourseTable({
 
                   {/* Tuition Price */}
                   <td className="py-3 px-3.5 whitespace-nowrap">
-                    {groupOpt && indOpt ? (
-                      <div className="flex flex-col">
-                        <span className="font-semibold text-primary">
-                          {formatCurrency(groupOpt.price, course.currencyCode)}{" "}
-                          <span className="text-[10px] text-slate-400 dark:text-slate-500 font-normal">(Group)</span>
-                        </span>
-                        <span className="text-[11px] text-slate-600 dark:text-slate-400">
-                          {formatCurrency(indOpt.price, course.currencyCode)}{" "}
-                          <span className="text-[10px] text-slate-400 dark:text-slate-500">(Ind.)</span>
-                        </span>
-                      </div>
-                    ) : groupOpt ? (
-                      <span className="font-semibold text-primary">
-                        {formatCurrency(groupOpt.price, course.currencyCode)}
-                      </span>
-                    ) : indOpt ? (
-                      <span className="font-semibold text-primary">
-                        {formatCurrency(indOpt.price, course.currencyCode)}{" "}
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-normal">(Ind.)</span>
-                      </span>
-                    ) : (
-                      <span className="font-semibold text-primary">
-                        {formattedPrice}
-                      </span>
-                    )}
+                    <CoursePriceSummary course={course} />
                   </td>
 
                   {/* Status */}

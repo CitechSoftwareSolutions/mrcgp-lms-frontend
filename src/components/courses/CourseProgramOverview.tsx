@@ -3,7 +3,12 @@
 import React, { useState } from "react";
 import { Course, CourseModule } from "@/types/course.types";
 import { formatCurrency } from "@/utils/currency";
-import { stripCourseMetadata } from "@/utils/course";
+import {
+  stripCourseMetadata,
+  getCourseCoverUrl,
+  deliveryOptionFormat,
+  COURSE_FORMAT_LABELS,
+} from "@/utils/course";
 
 export { stripCourseMetadata };
 
@@ -32,7 +37,7 @@ export interface CourseOverviewMetadata {
   level: string;
 }
 
-export function parseCourseOverviewMetadata(course: Course): CourseOverviewMetadata {
+export function parseCourseOverviewMetadata(course: Pick<Course, "description">): CourseOverviewMetadata {
   const defaultInstructor = "Dr. Malkanthi Galhena";
   const defaultDeliveryModes: string[] = [
     "Online access",
@@ -117,8 +122,18 @@ export function CourseProgramOverview({
   // Determine course brochure PDF url if available
   const pdfUrl = singleModule?.curriculumPdfUrl || modulesList.find((m) => m.curriculumPdfUrl)?.curriculumPdfUrl;
 
+  const coverUrl = getCourseCoverUrl(course.courseId, course.coverImageKey);
+
   return (
     <div className="w-full font-sans text-slate-800 dark:text-slate-200">
+      {coverUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={coverUrl}
+          alt={`${course.courseName} cover`}
+          className="w-full aspect-[16/6] object-cover rounded-2xl border border-slate-200 dark:border-slate-700 mb-6 bg-slate-100 dark:bg-slate-800"
+        />
+      )}
       {/* Main 2-Column Responsive Layout matching reference screenshot */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* LEFT COLUMN: Overview, Delivery, Who Can Apply, Curriculum */}
@@ -145,8 +160,12 @@ export function CourseProgramOverview({
               {meta.deliveryModes.map((mode: string, idx: number) => (
                 <li key={idx} className="leading-normal">{mode}</li>
               ))}
-              {course.deliveryOptions?.map((opt) => (
-                <li key={opt.deliveryOptionId || opt.mode} className="leading-normal">
+              {course.isFree && (
+                <li className="leading-normal">Free course, open to everyone without login</li>
+              )}
+              {!course.isFree && course.deliveryOptions?.map((opt) => (
+                <li key={opt.deliveryOptionId || `${deliveryOptionFormat(opt)}-${opt.mode}`} className="leading-normal">
+                  {COURSE_FORMAT_LABELS[deliveryOptionFormat(opt)]}:{" "}
                   {opt.mode === "INDIVIDUAL" ? "Individual 1-on-1 Mentorship & Tutoring" : "Group Cohort Class Delivery"}
                 </li>
               ))}
@@ -295,7 +314,7 @@ export function CourseProgramOverview({
               <div className="pt-0">
                 <span className="text-slate-400 dark:text-slate-400 font-medium block">Course Fee</span>
                 <span className="text-base font-extrabold text-slate-950 dark:text-white block mt-1 tracking-tight">
-                  {formatCurrency(course.price, course.currencyCode || "LKR")}
+                  {course.isFree ? "Free" : formatCurrency(course.price, course.currencyCode || "LKR")}
                 </span>
               </div>
 

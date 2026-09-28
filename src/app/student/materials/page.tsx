@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/Input";
 import { AlertCircleIcon, RefreshCwIcon, SearchIcon } from "@/components/ui/Icons";
 import { CATEGORY_PILL_STYLES, ALL_PILL_STYLE } from "@/components/materials/materialDisplay";
 import { formatWeekLabel } from "@/types/material.types";
+import { getCourseCoverUrl } from "@/utils/course";
 import {
   FileText,
   FileType,
@@ -478,9 +479,19 @@ export default function StudentMaterialsPage() {
                   onClick={() => openCourse(course.courseId)}
                   className="text-left bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 flex items-start gap-3 hover:border-primary/60 hover:shadow-sm transition-all cursor-pointer"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary dark:text-emerald-400 flex items-center justify-center shrink-0">
-                    <BookOpen className="w-5 h-5" />
-                  </div>
+                  {course.coverImageKey ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={getCourseCoverUrl(course.courseId, course.coverImageKey) ?? undefined}
+                      alt=""
+                      className="w-16 h-10 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <BookOpen className="w-5 h-5" />
+                    </div>
+                  )}
 
                   <div className="min-w-0 flex-1">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white m-0 truncate">

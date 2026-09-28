@@ -13,6 +13,8 @@ import {
   CourseModule,
   CreateModuleInput,
   UpdateModuleInput,
+  FreeCourseShare,
+  FreeCourseNotifyResult,
 } from "../types/course.types";
 import { apiRequest } from "./api";
 
@@ -295,6 +297,69 @@ export async function deleteCourseModule(
   const response = await apiRequest<ApiResponse<CourseModule>>(
     `/api/courses/${courseId}/modules/${moduleId}`,
     { method: "DELETE" }
+  );
+  return response.data;
+}
+
+// ==========================================
+// COVER IMAGE & FREE COURSE SHARING
+// ==========================================
+
+/**
+ * Upload or replace a course's cover image
+ * Calls PUT /api/courses/:courseId/cover  (multipart/form-data, field "cover")
+ */
+export async function uploadCourseCover(
+  courseId: number,
+  file: File
+): Promise<{ courseId: number; coverImageKey: string }> {
+  const formData = new FormData();
+  formData.append("cover", file);
+  const response = await apiRequest<ApiResponse<{ courseId: number; coverImageKey: string }>>(
+    `/api/courses/${courseId}/cover`,
+    { method: "PUT", body: formData }
+  );
+  return response.data;
+}
+
+/**
+ * Remove a course's cover image
+ * Calls DELETE /api/courses/:courseId/cover
+ */
+export async function removeCourseCover(courseId: number): Promise<{ courseId: number; coverImageKey: null }> {
+  const response = await apiRequest<ApiResponse<{ courseId: number; coverImageKey: null }>>(
+    `/api/courses/${courseId}/cover`,
+    { method: "DELETE" }
+  );
+  return response.data;
+}
+
+/** The origin this frontend is served from, so shared links point back here */
+function currentOrigin(): string | undefined {
+  return typeof window !== "undefined" ? window.location.origin : undefined;
+}
+
+/**
+ * Copyable share message and public link of a free course
+ * Calls GET /api/courses/:courseId/free-share
+ */
+export async function getFreeCourseShare(courseId: number): Promise<FreeCourseShare> {
+  const origin = currentOrigin();
+  const query = origin ? `?baseUrl=${encodeURIComponent(origin)}` : "";
+  const response = await apiRequest<ApiResponse<FreeCourseShare>>(
+    `/api/courses/${courseId}/free-share${query}`
+  );
+  return response.data;
+}
+
+/**
+ * Announce a free course to every active student
+ * Calls POST /api/courses/:courseId/free-share/notify
+ */
+export async function notifyStudentsAboutFreeCourse(courseId: number): Promise<FreeCourseNotifyResult> {
+  const response = await apiRequest<ApiResponse<FreeCourseNotifyResult>>(
+    `/api/courses/${courseId}/free-share/notify`,
+    { method: "POST", body: JSON.stringify({ baseUrl: currentOrigin() }) }
   );
   return response.data;
 }

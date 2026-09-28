@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
+import { CopyButton } from "@/components/common/CopyButton";
 import { Button } from "@/components/ui/Button";
 import { AlertCircleIcon, RefreshCwIcon } from "@/components/ui/Icons";
 import { Megaphone, Paperclip, ExternalLink, Check } from "lucide-react";
@@ -229,9 +230,13 @@ export default function StudentAnnouncementsPage() {
                 )}
               </div>
 
-              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap mt-3 m-0">
+              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap break-words mt-3 m-0">
                 {announcement.message}
               </p>
+
+              <div className="mt-3 flex justify-end">
+                <CopyButton text={announcement.message} label="Copy message" size="sm" />
+              </div>
 
               {announcement.attachments.length > 0 && (
                 <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-1.5">
