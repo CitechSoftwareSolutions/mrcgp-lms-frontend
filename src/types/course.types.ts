@@ -117,6 +117,10 @@ export interface Course {
   isFree?: boolean;
   /** R2 key of the cover image; build its URL with getCourseCoverUrl */
   coverImageKey?: string | null;
+  /** Where the physical classes are held; only set while the course offers the PHYSICAL format */
+  physicalVenue?: string | null;
+  /** Present on an update response when the venue changed and students were (or could not be) told */
+  venueNotification?: VenueChangeNotification;
   createdAt: string;
   deliveryOptions?: CourseDeliveryOption[];
   paymentOptions?: CoursePaymentOption[];
@@ -146,6 +150,7 @@ export interface CreateCourseInput {
   status?: CourseStatus;
   currencyCode?: string | null;
   isFree?: boolean;
+  physicalVenue?: string | null;
   deliveryOptions?: DeliveryOptionInput[];
   paymentOptions?: Array<{ paymentType: CoursePaymentType; isEnabled?: boolean } | CoursePaymentType>;
   initialBatch?: {
@@ -189,8 +194,18 @@ export interface UpdateCourseInput {
   status?: CourseStatus;
   currencyCode?: string | null;
   isFree?: boolean;
+  physicalVenue?: string | null;
   deliveryOptions?: DeliveryOptionInput[];
   paymentOptions?: Array<{ paymentType: CoursePaymentType; isEnabled?: boolean } | CoursePaymentType>;
+}
+
+/** Outcome of the automatic notification sent when a physical venue changes */
+export interface VenueChangeNotification {
+  notified: boolean;
+  recipientCount: number;
+  notificationId?: number;
+  /** Set when the venue was saved but students could not be told */
+  error?: string;
 }
 
 /** Cover image changes made alongside a create or update */

@@ -169,6 +169,9 @@ export function CourseProgramOverview({
                   {opt.mode === "INDIVIDUAL" ? "Individual 1-on-1 Mentorship & Tutoring" : "Group Cohort Class Delivery"}
                 </li>
               ))}
+              {!course.isFree && course.physicalVenue && (
+                <li className="leading-normal whitespace-pre-line">Venue: {course.physicalVenue}</li>
+              )}
             </ul>
           </div>
 

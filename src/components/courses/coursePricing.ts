@@ -21,7 +21,11 @@ export interface FormatPricingState {
 export interface CoursePricingState {
   isFree: boolean;
   formats: Record<CourseFormat, FormatPricingState>;
+  /** Venue of the physical classes; used only while the Physical format is on */
+  physicalVenue: string;
 }
+
+export const MAX_VENUE_LENGTH = 500;
 
 export const DELIVERY_MODES: DeliveryMode[] = ["INDIVIDUAL", "GROUP"];
 
@@ -38,6 +42,7 @@ export function defaultPricingState(): CoursePricingState {
   return {
     isFree: false,
     formats: { ONLINE: emptyFormat(true), PHYSICAL: emptyFormat(false) },
+    physicalVenue: "",
   };
 }
 
@@ -45,6 +50,7 @@ export function defaultPricingState(): CoursePricingState {
 export function pricingStateFromCourse(course: Course): CoursePricingState {
   const state = defaultPricingState();
   state.isFree = Boolean(course.isFree);
+  state.physicalVenue = course.physicalVenue ?? "";
   const options = course.deliveryOptions ?? [];
 
   if (options.length === 0) {
@@ -96,6 +102,14 @@ export function validatePricing(state: CoursePricingState): Record<string, strin
       errors[format] = `Select Individual, Group or both for the ${COURSE_FORMAT_LABELS[format]} format.`;
       continue;
     }
+    if (format === "PHYSICAL") {
+      const venue = state.physicalVenue.trim();
+      if (!venue) {
+        errors["PHYSICAL.venue"] = "Venue is required for a physical course.";
+      } else if (venue.length > MAX_VENUE_LENGTH) {
+        errors["PHYSICAL.venue"] = `Venue must be ${MAX_VENUE_LENGTH} characters or fewer.`;
+      }
+    }
     for (const mode of enabledModes) {
       const raw = formatState[mode].price;
       if (raw === "" || isNaN(Number(raw))) {
@@ -122,6 +136,13 @@ export function buildDeliveryOptions(state: CoursePricingState): DeliveryOptionI
     }
   }
   return options;
+}
+
+/** The venue to send to the API: null unless the course is paid and offered physically */
+export function buildPhysicalVenue(state: CoursePricingState): string | null {
+  if (state.isFree || !state.formats.PHYSICAL.enabled) return null;
+  const venue = state.physicalVenue.trim();
+  return venue.length > 0 ? venue : null;
 }
 
 /**

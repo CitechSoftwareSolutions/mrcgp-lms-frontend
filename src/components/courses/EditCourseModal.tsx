@@ -20,6 +20,7 @@ import {
   pricingStateFromCourse,
   validatePricing,
   buildDeliveryOptions,
+  buildPhysicalVenue,
   legacyPrice,
 } from "./coursePricing";
 import {
@@ -90,6 +91,10 @@ function EditCourseModalForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+
+  // Changing the venue of a physical course notifies its students when saved
+  const nextVenue = buildPhysicalVenue(pricing);
+  const venueWillNotify = pricing.formats.PHYSICAL.enabled && !pricing.isFree && nextVenue !== (course.physicalVenue ?? null);
 
   function validate(): boolean {
     const errs: Record<string, string> = {};
@@ -178,6 +183,7 @@ function EditCourseModalForm({
           currencyCode,
           status,
           isFree: pricing.isFree,
+          physicalVenue: nextVenue,
           deliveryOptions,
           paymentOptions,
         },
@@ -373,6 +379,11 @@ function EditCourseModalForm({
         currencyCode={currencyCode}
         errors={errors}
         idPrefix={`edit-course-${course.courseId}`}
+        venueNote={
+          venueWillNotify
+            ? "Venue changed: enrolled students will be notified automatically when you save."
+            : "Editing the venue automatically notifies all students enrolled in this course."
+        }
       />
 
       {/* Payment Options (none for a free course) */}
@@ -431,7 +442,9 @@ function EditCourseModalForm({
       onClose={() => setConfirmSaveOpen(false)}
       onConfirm={executeSave}
       title="Save Course Changes?"
-      message={`Are you sure you want to save changes to "${courseName.trim() || course.courseName}"?`}
+      message={`Are you sure you want to save changes to "${courseName.trim() || course.courseName}"?${
+        venueWillNotify ? " The venue has changed, so all enrolled students will be notified." : ""
+      }`}
       confirmText="Yes, Save Changes"
       variant="primary"
       isLoading={isSubmitting}

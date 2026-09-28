@@ -4,7 +4,7 @@ import { CourseFormat, DeliveryMode } from "../../types/course.types";
 import { Input } from "../ui/Input";
 import { formatCurrencyDecimal } from "../../utils/currency";
 import { COURSE_FORMATS, COURSE_FORMAT_LABELS, DELIVERY_MODE_LABELS } from "../../utils/course";
-import { CoursePricingState, DELIVERY_MODES } from "./coursePricing";
+import { CoursePricingState, DELIVERY_MODES, MAX_VENUE_LENGTH } from "./coursePricing";
 
 interface CoursePricingEditorProps {
   value: CoursePricingState;
@@ -14,6 +14,8 @@ interface CoursePricingEditorProps {
   errors?: Record<string, string>;
   /** Prefix for input ids, so two editors on one page never collide */
   idPrefix?: string;
+  /** Extra guidance under the venue field, e.g. that editing it notifies students */
+  venueNote?: string;
 }
 
 const FORMAT_DETAILS: Record<CourseFormat, { icon: React.ReactNode; hint: string }> = {
@@ -33,6 +35,7 @@ export function CoursePricingEditor({
   currencyCode,
   errors = {},
   idPrefix = "pricing",
+  venueNote,
 }: CoursePricingEditorProps) {
   function setIsFree(isFree: boolean) {
     onChange({ ...value, isFree });
@@ -132,6 +135,36 @@ export function CoursePricingEditor({
 
                   {formatState.enabled && (
                     <div className="flex flex-col gap-2.5 mt-3 pt-3 border-t border-emerald-200/70 dark:border-emerald-900/60">
+                      {format === "PHYSICAL" && (
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor={`${idPrefix}-physical-venue`}
+                            className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                          >
+                            Venue <span className="text-rose-500">*</span>
+                          </label>
+                          <textarea
+                            id={`${idPrefix}-physical-venue`}
+                            rows={2}
+                            maxLength={MAX_VENUE_LENGTH}
+                            placeholder={"e.g. Lecture Hall 2, Family Medicine Forum\n12 Main Street, Colombo 07"}
+                            value={value.physicalVenue}
+                            onChange={(e) => onChange({ ...value, physicalVenue: e.target.value })}
+                            className={`w-full text-xs rounded-lg border bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 ${
+                              errors["PHYSICAL.venue"] ? "border-rose-400" : "border-slate-300 dark:border-slate-700"
+                            }`}
+                          />
+                          {errors["PHYSICAL.venue"] ? (
+                            <span className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                              {errors["PHYSICAL.venue"]}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                              {venueNote || "Where the in-person classes are held. Shown to enrolled students."}
+                            </span>
+                          )}
+                        </div>
+                      )}
                       {errors[format] && (
                         <div className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">{errors[format]}</div>
                       )}

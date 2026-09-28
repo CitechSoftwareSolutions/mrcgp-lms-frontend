@@ -212,6 +212,18 @@ export default function AdminCoursesPage() {
     const updated = await updateCourse(courseId, input);
     const coverImageKey = await applyCoverChange(courseId, cover);
     addToast("success", `"${updated.courseName}" has been updated.`, "Course Updated");
+    const venueNotice = updated.venueNotification;
+    if (venueNotice?.error) {
+      addToast("warning", `The venue was saved, but ${venueNotice.error.toLowerCase()}.`, "Venue Changed");
+    } else if (venueNotice?.notified) {
+      addToast(
+        "info",
+        `${venueNotice.recipientCount} enrolled student${venueNotice.recipientCount === 1 ? " was" : "s were"} notified of the new venue.`,
+        "Venue Changed"
+      );
+    } else if (venueNotice) {
+      addToast("info", "The venue was updated. No students are enrolled yet, so no one was notified.", "Venue Changed");
+    }
     // If details drawer is open for this course, update it
     if (detailDrawerCourse?.courseId === courseId) {
       setDetailDrawerCourse(coverImageKey === undefined ? updated : { ...updated, coverImageKey });

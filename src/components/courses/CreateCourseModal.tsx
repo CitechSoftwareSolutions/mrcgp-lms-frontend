@@ -26,6 +26,7 @@ import {
   defaultPricingState,
   validatePricing,
   buildDeliveryOptions,
+  buildPhysicalVenue,
   legacyPrice,
   DELIVERY_MODES,
 } from "./coursePricing";
@@ -523,6 +524,7 @@ export function CreateCourseModal({
             currencyCode,
             status,
             isFree: pricing.isFree,
+            physicalVenue: buildPhysicalVenue(pricing),
             deliveryOptions,
             paymentOptions,
             initialBatch: initialBatchData,
@@ -1360,6 +1362,11 @@ export function CreateCourseModal({
                                 )}`
                             )
                             .join(" · ")}
+                          {format === "PHYSICAL" && buildPhysicalVenue(pricing) && (
+                            <span className="block text-[11px] font-normal text-slate-500 dark:text-slate-400 whitespace-pre-line">
+                              Venue: {buildPhysicalVenue(pricing)}
+                            </span>
+                          )}
                         </span>
                       ))
                     )}

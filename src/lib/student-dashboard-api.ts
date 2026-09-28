@@ -49,6 +49,8 @@ export interface DashboardCourse {
   isFree?: boolean;
   /** R2 key of the course cover; build its URL with getCourseCoverUrl */
   coverImageKey?: string | null;
+  /** Where the course's physical classes are held, if it has any */
+  physicalVenue?: string | null;
   batchId: number;
   batchName: string;
   batchType: string;
