@@ -25,6 +25,8 @@ export async function createMaterialsBulk(
     return {
       moduleId: input.moduleId,
       batchId: input.batchId,
+      ...(input.batchIds && input.batchIds.length > 0 && { batchIds: input.batchIds }),
+      audienceTeams: input.audienceTeams ?? [],
       category: input.category,
       materialType: input.materialType,
       weekNumber: input.weekNumber ?? undefined,
@@ -123,6 +125,10 @@ export async function createMaterial(
 
   formData.append("moduleId", input.moduleId.toString());
   formData.append("batchId", input.batchId.toString());
+  if (input.batchIds && input.batchIds.length > 0) {
+    formData.append("batchIds", JSON.stringify(input.batchIds));
+  }
+  formData.append("audienceTeams", JSON.stringify(input.audienceTeams ?? []));
   formData.append("category", input.category);
   formData.append("materialType", input.materialType);
   formData.append("title", input.title);
@@ -180,6 +186,7 @@ export async function updateMaterial(
 ): Promise<Material> {
   const formData = new FormData();
 
+  if (input.audienceTeams !== undefined) formData.append("audienceTeams", JSON.stringify(input.audienceTeams));
   if (input.title) formData.append("title", input.title);
   if (input.description !== undefined) formData.append("description", input.description);
   if (input.moduleId) formData.append("moduleId", input.moduleId.toString());

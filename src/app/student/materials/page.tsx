@@ -19,7 +19,6 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  CalendarDays,
 } from "lucide-react";
 import {
   getMyMaterials,
@@ -57,10 +56,6 @@ function formatBytes(bytes: number | null): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function weekKey(weekNumber: number | null): WeekSelection {
-  return weekNumber === null ? "none" : weekNumber;
 }
 
 /**
@@ -162,27 +157,25 @@ export default function StudentMaterialsPage() {
 
   const selectedCourse = courses.find((c) => Number(c.courseId) === Number(courseId));
 
-  // Group the page of materials by week. The server already ordered them week
-  // by week and oldest first, so this only inserts the headings.
-  const weekGroups = useMemo(() => {
-    const groups: { key: WeekSelection; weekNumber: number | null; items: StudentMaterial[] }[] =
-      [];
+  // The weeks screen: every week of the course in order (empty ones included,
+  // so the course's shape is clear), then General for unfiled materials.
+  const weekCards = useMemo(() => {
+    const counts = new Map(weeks.map((w) => [w.weekNumber, w.count]));
+    const courseLength = Number(selectedCourse?.durationWeeks) || 0;
+    const lastFiledWeek = Math.max(0, ...weeks.map((w) => w.weekNumber ?? 0));
+    const total = Math.max(courseLength, lastFiledWeek);
 
-    materials.forEach((material) => {
-      const last = groups[groups.length - 1];
-      if (last && last.weekNumber === material.weekNumber) {
-        last.items.push(material);
-        return;
-      }
-      groups.push({
-        key: weekKey(material.weekNumber),
-        weekNumber: material.weekNumber,
-        items: [material],
-      });
-    });
+    const cards: { key: WeekSelection; weekNumber: number | null; count: number }[] = [];
+    for (let n = 1; n <= total; n++) {
+      cards.push({ key: n, weekNumber: n, count: counts.get(n) ?? 0 });
+    }
+    const general = counts.get(null) ?? 0;
+    if (general > 0) cards.push({ key: "none", weekNumber: null, count: general });
+    return cards;
+  }, [weeks, selectedCourse]);
 
-    return groups;
-  }, [materials]);
+  // Inside a course, either the weeks screen or one week's materials
+  const isWeekList = !isCoursePicker && week === "";
 
   const openCourse = (nextCourseId: number) => {
     setCourseId(nextCourseId);
@@ -234,7 +227,7 @@ export default function StudentMaterialsPage() {
     recordOpen(material);
   };
 
-  const hasFilters = search.trim().length > 0 || week !== "" || category !== "";
+  const hasSearchOrCategory = search.trim().length > 0 || category !== "";
 
   const renderMaterialCard = (material: StudentMaterial) => {
     const Icon = TYPE_ICONS[material.materialType] || FileText;
@@ -362,11 +355,19 @@ export default function StudentMaterialsPage() {
           {!isCoursePicker && (
             <button
               type="button"
-              onClick={backToCourses}
+              onClick={() => {
+                if (isWeekList) {
+                  backToCourses();
+                } else {
+                  selectWeek("");
+                  setSearch("");
+                  setCategory("");
+                }
+              }}
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors mb-2 cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
-              All courses
+              {isWeekList ? "All courses" : "All weeks"}
             </button>
           )}
           <div className="flex items-center gap-2.5">
@@ -374,16 +375,22 @@ export default function StudentMaterialsPage() {
               <FileText className="w-5 h-5" />
             </div>
             <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-              {isCoursePicker ? "Course Materials" : selectedCourse?.courseName || "Course Materials"}
+              {isCoursePicker
+                ? "Course Materials"
+                : isWeekList
+                  ? selectedCourse?.courseName || "Course Materials"
+                  : formatWeekLabel(week === "none" ? null : Number(week))}
             </h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
             {isCoursePicker
               ? "Choose a course to see the notes, summaries and guidelines shared for it."
-              : "Work through clinical guidelines, summaries, and lecture notes week by week."}
+              : isWeekList
+                ? "Choose a week to see its materials."
+                : `${selectedCourse?.courseName ?? "Course"} · materials in the order they were shared.`}
           </p>
 
-          {pagination.total > 0 && (
+          {!isCoursePicker && !isWeekList && pagination.total > 0 && (
             <div className="flex items-center gap-2 mt-3 flex-wrap">
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                 Total: {pagination.total}
@@ -516,59 +523,69 @@ export default function StudentMaterialsPage() {
       )}
 
       {/* ----------------------------------------------------------------- */}
-      {/* Step 2: inside a course — weeks, then materials                   */}
+      {/* Step 2: inside a course — pick a week                             */}
       {/* ----------------------------------------------------------------- */}
-      {!isLoading && fetchError === null && !isCoursePicker && (
+      {!isLoading && fetchError === null && isWeekList && (
         <>
-          {/* Week rail. Counted server-side, so it lists every week of this
-              course that holds something, not just the current page. */}
-          {weeks.length > 0 && (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-3">
-              <div className="flex items-center gap-2 mb-2">
-                <CalendarDays className="w-3.5 h-3.5 text-slate-400" />
-                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Weeks
-                </span>
+          {weekCards.length === 0 ? (
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-14 text-center flex flex-col items-center justify-center">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mb-3">
+                <BookOpen className="w-6 h-6" />
               </div>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => selectWeek("")}
-                  aria-pressed={week === ""}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] transition-colors cursor-pointer ${
-                    week === "" ? ALL_PILL_STYLE.active : ALL_PILL_STYLE.inactive
-                  }`}
-                >
-                  All Weeks
-                </button>
-
-                {weeks.map((entry) => {
-                  const key = weekKey(entry.weekNumber);
-                  const isSelected = week === key;
-                  return (
-                    <button
-                      key={String(key)}
-                      type="button"
-                      onClick={() => selectWeek(key)}
-                      aria-pressed={isSelected}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] transition-colors cursor-pointer ${
-                        isSelected ? ALL_PILL_STYLE.active : ALL_PILL_STYLE.inactive
-                      }`}
-                    >
-                      {formatWeekLabel(entry.weekNumber)}
-                      <span className="ml-1 opacity-70">({entry.count})</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <h3 className="text-sm font-bold text-slate-800 dark:text-white">No materials shared yet</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1 leading-relaxed">
+                Materials your course administrators share will appear here, week by week.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {weekCards.map((card) => {
+                const isEmpty = card.count === 0;
+                return (
+                  <button
+                    key={String(card.key)}
+                    type="button"
+                    onClick={() => !isEmpty && selectWeek(card.key)}
+                    disabled={isEmpty}
+                    className={`text-left rounded-xl border p-4 flex flex-col gap-1 transition-all ${
+                      isEmpty
+                        ? "bg-slate-50 dark:bg-slate-900/40 border-slate-200/70 dark:border-slate-800 cursor-default"
+                        : "bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 shadow-2xs hover:border-primary/60 hover:shadow-sm cursor-pointer"
+                    }`}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span
+                        className={`text-sm font-bold ${
+                          isEmpty ? "text-slate-400 dark:text-slate-600" : "text-slate-900 dark:text-white"
+                        }`}
+                      >
+                        {formatWeekLabel(card.weekNumber)}
+                      </span>
+                      {!isEmpty && <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0" />}
+                    </span>
+                    <span className={`text-[11px] ${isEmpty ? "text-slate-400 dark:text-slate-600" : "text-slate-500 dark:text-slate-400"}`}>
+                      {isEmpty
+                        ? "No materials yet"
+                        : `${card.count} ${card.count === 1 ? "material" : "materials"}`}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
+        </>
+      )}
 
+      {/* ----------------------------------------------------------------- */}
+      {/* Step 3: one week — its materials, oldest first                    */}
+      {/* ----------------------------------------------------------------- */}
+      {!isLoading && fetchError === null && !isCoursePicker && !isWeekList && (
+        <>
           {/* Search and category. The category pills are the administrator's:
               same values, same order, same colours. */}
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 flex flex-col gap-3">
             <Input
-              placeholder="Search materials by title..."
+              placeholder="Search this week's materials..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -622,32 +639,29 @@ export default function StudentMaterialsPage() {
                 <BookOpen className="w-6 h-6" />
               </div>
               <h3 className="text-sm font-bold text-slate-800 dark:text-white">
-                {hasFilters ? "No matching materials" : "No materials shared yet"}
+                {hasSearchOrCategory ? "No matching materials" : "Nothing in this week yet"}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1 leading-relaxed">
-                {hasFilters
-                  ? "Try another week, or clear the search and category."
-                  : "Materials your course administrators share will appear here."}
+                {hasSearchOrCategory
+                  ? "Clear the search or category to see everything in this week."
+                  : "Go back to the weeks to choose another one."}
               </p>
             </div>
           )}
 
-          {/* Materials, week by week, oldest first within each week. */}
-          {weekGroups.length > 0 && (
-            <div className="flex flex-col gap-6">
-              {weekGroups.map((group) => (
-                <section key={String(group.key)} className="flex flex-col gap-2.5">
-                  <h2 className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider m-0 flex items-center gap-1.5">
-                    <CalendarDays className="w-3.5 h-3.5 text-slate-400" />
-                    {formatWeekLabel(group.weekNumber)}
-                  </h2>
-
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
-                    {group.items.map(renderMaterialCard)}
-                  </div>
-                </section>
+          {/* This week's materials: the server orders them oldest first, so the
+              number is the order they were shared in. */}
+          {materials.length > 0 && (
+            <ol className="flex flex-col gap-2.5 m-0 p-0 list-none">
+              {materials.map((material, idx) => (
+                <li key={material.materialId} className="flex items-start gap-3">
+                  <span className="w-6 h-6 mt-3 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center shrink-0">
+                    {(pagination.page - 1) * pagination.limit + idx + 1}
+                  </span>
+                  <div className="flex-1 min-w-0">{renderMaterialCard(material)}</div>
+                </li>
               ))}
-            </div>
+            </ol>
           )}
 
           {/* Pagination */}

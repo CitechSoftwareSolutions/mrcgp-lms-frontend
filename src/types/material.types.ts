@@ -114,10 +114,37 @@ export interface MaterialUploader {
   email: string;
 }
 
+/** The team a student belongs to in a course: format x delivery mode */
+export type StudentTeam = "ONLINE_INDIVIDUAL" | "ONLINE_GROUP" | "PHYSICAL_INDIVIDUAL" | "PHYSICAL_GROUP";
+
+export const STUDENT_TEAMS: StudentTeam[] = ["ONLINE_INDIVIDUAL", "ONLINE_GROUP", "PHYSICAL_INDIVIDUAL", "PHYSICAL_GROUP"];
+
+export const STUDENT_TEAM_LABELS: Record<StudentTeam, string> = {
+  ONLINE_INDIVIDUAL: "Online · Individual",
+  ONLINE_GROUP: "Online · Group",
+  PHYSICAL_INDIVIDUAL: "Physical · Individual",
+  PHYSICAL_GROUP: "Physical · Group",
+};
+
+/**
+ * How a material audience reads. [] (or every team) is everyone; the two
+ * format pairs read as "All Online" / "All Physical".
+ */
+export function formatAudience(teams: StudentTeam[] | null | undefined): string {
+  const list = teams ?? [];
+  if (list.length === 0 || list.length === STUDENT_TEAMS.length) return "Everyone";
+  const has = (t: StudentTeam) => list.includes(t);
+  if (list.length === 2 && has("ONLINE_INDIVIDUAL") && has("ONLINE_GROUP")) return "All Online";
+  if (list.length === 2 && has("PHYSICAL_INDIVIDUAL") && has("PHYSICAL_GROUP")) return "All Physical";
+  return STUDENT_TEAMS.filter(has).map((t) => STUDENT_TEAM_LABELS[t]).join(", ");
+}
+
 export interface Material {
   materialId: number;
   moduleId: number;
   batchId: number;
+  /** Teams in the batch who may see it; empty means everyone */
+  audienceTeams?: StudentTeam[];
   category: MaterialCategory;
   materialType: MaterialType;
   /** Week of the course this material belongs to; null when not filed to one. */
@@ -189,6 +216,10 @@ export interface ApiResponse<T> {
 export interface CreateMaterialInput {
   moduleId: number;
   batchId: number;
+  /** Course-wide upload: one copy per listed batch (batchId is ignored when set) */
+  batchIds?: number[];
+  /** Teams who may see it; omit or [] for everyone */
+  audienceTeams?: StudentTeam[];
   category: MaterialCategory;
   materialType: MaterialType;
   /** Omit to leave the material unfiled from any particular week. */
@@ -209,6 +240,8 @@ export interface CreateMaterialInput {
 }
 
 export interface UpdateMaterialInput {
+  /** [] makes it visible to everyone again */
+  audienceTeams?: StudentTeam[];
   title?: string;
   description?: string;
   moduleId?: number;
@@ -239,6 +272,10 @@ export interface BulkMaterialQueueItem {
 export interface CreateMaterialBulkInput {
   moduleId: number;
   batchId: number;
+  /** Course-wide upload: one copy per listed batch (batchId is ignored when set) */
+  batchIds?: number[];
+  /** Teams who may see them; omit or [] for everyone */
+  audienceTeams?: StudentTeam[];
   category: MaterialCategory;
   materialType: MaterialType;
   /** Applied to every item in the batch. */
@@ -254,7 +291,7 @@ export interface CreateMaterialBulkInput {
 /** How a week reads in the UI. null is a material filed under no week. */
 export function formatWeekLabel(weekNumber: number | null | undefined): string {
   return weekNumber === null || weekNumber === undefined
-    ? "No specific week"
+    ? "General"
     : `Week ${weekNumber}`;
 }
 
