@@ -34,6 +34,8 @@ export type CourseModule = {
 export type QuestionOption = {
   option_id: number;
   option_text: string;
+  is_correct?: boolean;
+  explanation?: string | null;
 };
 
 export type PracticeQuestion = {
@@ -43,6 +45,7 @@ export type PracticeQuestion = {
   options: QuestionOption[];
   is_reviewed: boolean;
   selected_option_id: number | null;
+  selected_option_explanation?: string | null;
   user_answer_text?: string | null;
   is_correct?: boolean | null;
   correct_option_id?: number | null;
@@ -69,6 +72,9 @@ export type CheckAnswerResult = {
   is_correct: boolean | null;
   correct_option_id: number | null;
   explanation: string | null;
+  selected_option_id?: number | null;
+  selected_option_explanation?: string | null;
+  options?: QuestionOption[];
 };
 
 import { authStorage } from "@/lib/auth-api";

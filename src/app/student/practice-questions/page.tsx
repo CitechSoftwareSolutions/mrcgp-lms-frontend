@@ -230,24 +230,35 @@ export default function PracticeQuestionsPage() {
 
   // Handle progress update when a question is reviewed
   const handleQuestionReviewed = (questionId: number) => {
-    setQuestions((prevQuestions) =>
-      prevQuestions.map((q) => {
-        if (q.question_id === questionId) {
-          return { ...q, is_reviewed: true };
-        }
-        return q;
-      })
-    );
-
     const moduleId = activeTab === "final" ? null : activeTab;
     if (selectedCourseId) {
       getPracticeQuestions({ studentId, courseId: selectedCourseId, moduleId })
         .then((res) => {
+          if (res?.questions && res.questions.length > 0) {
+            setQuestions(res.questions);
+          } else {
+            setQuestions((prevQuestions) =>
+              prevQuestions.map((q) => {
+                if (q.question_id === questionId) {
+                  return { ...q, is_reviewed: true };
+                }
+                return q;
+              })
+            );
+          }
           if (res?.module_progress) {
             setProgress(res.module_progress);
           }
         })
         .catch(() => {
+          setQuestions((prevQuestions) =>
+            prevQuestions.map((q) => {
+              if (q.question_id === questionId) {
+                return { ...q, is_reviewed: true };
+              }
+              return q;
+            })
+          );
           setProgress((prev) => ({
             ...prev,
             reviewed: Math.min(prev.total, prev.reviewed + 1),
