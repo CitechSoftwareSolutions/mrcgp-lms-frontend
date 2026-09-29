@@ -47,6 +47,8 @@ import {
   BadgePercent,
 } from "lucide-react";
 
+import { ALL_COUNTRIES } from "@/utils/countries";
+
 interface InstallmentRow {
   id: string;
   installmentNo: number;
@@ -55,30 +57,8 @@ interface InstallmentRow {
   periodLabel: string;
 }
 
-const COMMON_COUNTRIES = [
-  "United Kingdom",
-  "Sri Lanka",
-  "United Arab Emirates",
-  "India",
-  "Australia",
-  "Ireland",
-  "Pakistan",
-  "Saudi Arabia",
-  "Qatar",
-  "Oman",
-  "Kuwait",
-  "Bahrain",
-  "Singapore",
-  "Malaysia",
-  "New Zealand",
-  "Canada",
-  "United States",
-  "South Africa",
-  "Nigeria",
-  "Egypt",
-];
-
 function getFallbackSequentialCode() {
+
   const year = new Date().getFullYear();
   return `STU-${year}-0001`;
 }
@@ -1001,9 +981,11 @@ export default function AddNewStudentPage() {
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
                   placeholder="-- Select Country --"
+                  searchable={true}
+                  searchPlaceholder="Search country..."
                   className="font-medium"
                 >
-                  {COMMON_COUNTRIES.map((c) => (
+                  {ALL_COUNTRIES.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
