@@ -52,31 +52,10 @@ import {
 } from "lucide-react";
 
 import { formatCurrency } from "@/utils/currency";
-
-const COMMON_COUNTRIES = [
-  "United Kingdom",
-  "Sri Lanka",
-  "United Arab Emirates",
-  "India",
-  "Australia",
-  "Ireland",
-  "Pakistan",
-  "Saudi Arabia",
-  "Qatar",
-  "Oman",
-  "Kuwait",
-  "Bahrain",
-  "Singapore",
-  "Malaysia",
-  "New Zealand",
-  "Canada",
-  "United States",
-  "South Africa",
-  "Nigeria",
-  "Egypt",
-];
+import { ALL_COUNTRIES } from "@/utils/countries";
 
 export default function AdminEditStudentPage({
+
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -197,7 +176,7 @@ export default function AdminEditStudentPage({
       if (studentData.address) {
         const parts = studentData.address.split(", ");
         if (parts.length > 1) {
-          const matchedCountry = COMMON_COUNTRIES.find(
+          const matchedCountry = ALL_COUNTRIES.find(
             (c) => c.toLowerCase() === parts[parts.length - 1].trim().toLowerCase()
           );
           if (matchedCountry) {
@@ -926,8 +905,10 @@ export default function AdminEditStudentPage({
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
                   icon={<Globe className="w-3.5 h-3.5 text-slate-400" />}
+                  searchable={true}
+                  searchPlaceholder="Search country..."
                 >
-                  {COMMON_COUNTRIES.map((c) => (
+                  {ALL_COUNTRIES.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
