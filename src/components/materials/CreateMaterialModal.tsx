@@ -18,8 +18,12 @@ import {
   CATEGORY_ALLOWED_TYPES,
   isFileBackedType,
   formatWeekLabel,
+  formatAudience,
   MAX_WEEK_NUMBER,
+  StudentTeam,
 } from "../../types/material.types";
+import { MaterialAudiencePicker } from "./MaterialAudiencePicker";
+import { getCourseTeams } from "../../utils/course";
 import {
   AlertCircleIcon,
   EyeIcon,
@@ -69,6 +73,12 @@ export function CreateMaterialModal({
   // Which week of the course these materials belong to. "" means no particular
   // week, which is a legitimate choice, not an unfinished form.
   const [weekNumber, setWeekNumber] = useState<number | "">("");
+
+  // Where it goes: one batch, or several batches of the course at once
+  const [targetMode, setTargetMode] = useState<"BATCH" | "COURSE">("BATCH");
+  const [selectedBatchIds, setSelectedBatchIds] = useState<number[]>([]);
+  // Who in those batches may see it. [] means everyone
+  const [audienceTeams, setAudienceTeams] = useState<StudentTeam[]>([]);
 
   // Multi-material bulk queue state
   const [queuedItems, setQueuedItems] = useState<BulkMaterialQueueItem[]>([]);
@@ -133,8 +143,11 @@ export function CreateMaterialModal({
   const handleCourseChange = (newCourseId: number | "") => {
     setSelectedCourseId(newCourseId);
     setModuleId("");
-    // A week only means something within its course, so it does not carry over.
+    // A week, the chosen batches and the teams only mean something within
+    // their course, so none of them carry over.
     setWeekNumber("");
+    setSelectedBatchIds([]);
+    setAudienceTeams([]);
 
     if (newCourseId && batchId) {
       const isBatchValid = batches.some(
@@ -154,6 +167,7 @@ export function CreateMaterialModal({
       if (match && match.courseId && Number(match.courseId) !== Number(selectedCourseId)) {
         setSelectedCourseId(match.courseId);
         setModuleId("");
+        setAudienceTeams([]);
       }
     }
   };
@@ -166,6 +180,22 @@ export function CreateMaterialModal({
     selectedCourse && Number(selectedCourse.durationWeeks) > 0
       ? Math.min(Number(selectedCourse.durationWeeks), MAX_WEEK_NUMBER)
       : 0;
+
+  // Teams the selected course offers (its Online/Physical x Individual/Group prices)
+  const courseTeams = getCourseTeams(selectedCourse);
+  const courseBatches = selectedCourseId
+    ? batches.filter((b) => Number(b.courseId) === Number(selectedCourseId))
+    : [];
+  const allCourseBatchesSelected =
+    courseBatches.length > 0 && courseBatches.every((b) => selectedBatchIds.includes(Number(b.batchId)));
+
+  const toggleTargetBatch = (id: number) => {
+    setSelectedBatchIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  // The batch(es) the upload goes to
+  const targetBatchIds = targetMode === "COURSE" ? selectedBatchIds : batchId ? [Number(batchId)] : [];
+  const hasTarget = targetBatchIds.length > 0;
 
   // Fetch modules when course changes
   // REQUIREMENT 1: If course has only 1 module (single unified course), auto-assign moduleId!
@@ -223,6 +253,9 @@ export function CreateMaterialModal({
       setSingleTextContent("");
       setDeadlineAt("");
       setWeekNumber("");
+      setTargetMode("BATCH");
+      setSelectedBatchIds([]);
+      setAudienceTeams([]);
       setVisibility("VISIBLE");
       setAllowDownload(true);
       setErrorMessage(null);
@@ -314,8 +347,12 @@ export function CreateMaterialModal({
       setErrorMessage("A valid Module is required.");
       return;
     }
-    if (!batchId || Number(batchId) <= 0) {
+    if (targetMode === "BATCH" && (!batchId || Number(batchId) <= 0)) {
       setErrorMessage("A valid Batch is required.");
+      return;
+    }
+    if (targetMode === "COURSE" && selectedBatchIds.length === 0) {
+      setErrorMessage("Select at least one batch of this course.");
       return;
     }
 
@@ -370,7 +407,9 @@ export function CreateMaterialModal({
         // Single non-file submit (or backwards compatible single upload)
         await onSubmit({
           moduleId: Number(moduleId),
-          batchId: Number(batchId),
+          batchId: targetBatchIds[0],
+          batchIds: targetMode === "COURSE" ? targetBatchIds : undefined,
+          audienceTeams,
           category,
           materialType,
           title: finalItems[0].title,
@@ -388,7 +427,9 @@ export function CreateMaterialModal({
         // Bulk or multi-file creation
         const bulkPayload: CreateMaterialBulkInput = {
           moduleId: Number(moduleId),
-          batchId: Number(batchId),
+          batchId: targetBatchIds[0],
+          batchIds: targetMode === "COURSE" ? targetBatchIds : undefined,
+          audienceTeams,
           category,
           materialType,
           weekNumber: weekNumber === "" ? undefined : Number(weekNumber),
@@ -536,10 +577,44 @@ export function CreateMaterialModal({
           )}
         </div>
 
+        {/* STEP 3a — Send to one batch, or to several batches of a course */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Send To *
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              ["BATCH", "One Batch", "Pick a single batch"],
+              ["COURSE", "Course", "Pick some or all of its batches"],
+            ] as const).map(([mode, label, hint]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => {
+                  setTargetMode(mode);
+                  setErrorMessage(null);
+                }}
+                className={`p-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
+                  targetMode === mode
+                    ? "border-primary bg-primary/5 ring-1 ring-primary"
+                    : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600"
+                }`}
+              >
+                <span className="text-xs font-bold text-slate-900 dark:text-white block">{label}</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400">{hint}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* STEP 3 — Course, Module & Batch Selectors (Dynamic Module Hiding & 2-Way Filter) */}
         <div
           className={`grid grid-cols-1 ${
-            !isSingleModule && modules.length > 1 ? "sm:grid-cols-3" : "sm:grid-cols-2"
+            [true, !isSingleModule, targetMode === "BATCH"].filter(Boolean).length === 3
+              ? "sm:grid-cols-3"
+              : [true, !isSingleModule, targetMode === "BATCH"].filter(Boolean).length === 2
+              ? "sm:grid-cols-2"
+              : ""
           } gap-3`}
         >
           {/* Select Course */}
@@ -595,6 +670,7 @@ export function CreateMaterialModal({
           )}
 
           {/* Target Cohort / Batch with 2-Way Filter & Auto-selection */}
+          {targetMode === "BATCH" && (
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Target Cohort / Batch *
@@ -623,14 +699,78 @@ export function CreateMaterialModal({
               />
             )}
           </div>
+          )}
         </div>
+
+        {/* STEP 3a-2 — Batches of the course (course-wide upload) */}
+        {targetMode === "COURSE" && selectedCourseId && (
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Batches *</label>
+              {courseBatches.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedBatchIds(allCourseBatchesSelected ? [] : courseBatches.map((b) => Number(b.batchId)))
+                  }
+                  className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  {allCourseBatchesSelected ? "Clear all" : "Select all"}
+                </button>
+              )}
+            </div>
+            {courseBatches.length === 0 ? (
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0">This course has no batches yet.</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
+                {courseBatches.map((b) => (
+                  <label
+                    key={`target-batch-${b.batchId}`}
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${
+                      selectedBatchIds.includes(Number(b.batchId))
+                        ? "border-primary/60 bg-primary/5 text-slate-900 dark:text-white"
+                        : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedBatchIds.includes(Number(b.batchId))}
+                      onChange={() => toggleTargetBatch(Number(b.batchId))}
+                      className="w-3.5 h-3.5 rounded accent-primary"
+                    />
+                    <span className="truncate">
+                      {b.batchName} <span className="text-slate-400">({b.status})</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* STEP 3a-3 — Which teams of those batches may see it */}
+        {selectedCourseId && (
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Who Can See It *
+            </label>
+            <MaterialAudiencePicker availableTeams={courseTeams} value={audienceTeams} onChange={setAudienceTeams} />
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 m-0">
+              Visible to: <strong>{formatAudience(audienceTeams)}</strong>
+              {targetMode === "COURSE" && selectedBatchIds.length > 0
+                ? ` in ${selectedBatchIds.length} batch${selectedBatchIds.length === 1 ? "" : "es"}`
+                : ""}
+              .
+            </p>
+          </div>
+        )}
 
         {/* STEP 3b — Course Week. Optional: a standing reference that belongs to
             no particular week is filed without one and grouped separately for
             the student. */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Course Week
+            Week
           </label>
           {courseWeekCount > 0 ? (
             <select
@@ -651,7 +791,7 @@ export function CreateMaterialModal({
               type="number"
               min={1}
               max={MAX_WEEK_NUMBER}
-              placeholder="Leave blank for no specific week"
+              placeholder="Leave blank for General"
               value={weekNumber}
               onChange={(e) => setWeekNumber(e.target.value ? Number(e.target.value) : "")}
               disabled={!selectedCourseId}
@@ -659,7 +799,7 @@ export function CreateMaterialModal({
           )}
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 m-0">
             {selectedCourseId
-              ? "Students browse a course week by week. Leave this blank to file the material outside any week."
+              ? "Students open a week to see its materials, oldest first. Choose General for material that belongs to no particular week."
               : "Choose a course first."}
           </p>
         </div>
@@ -979,7 +1119,7 @@ export function CreateMaterialModal({
               !materialType ||
               !selectedCourseId ||
               (!isSingleModule && !moduleId) ||
-              !batchId
+              !hasTarget
             }
             className="cursor-pointer"
           >

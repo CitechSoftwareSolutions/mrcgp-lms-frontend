@@ -28,6 +28,8 @@ import {
   MaterialPagination,
   CreateMaterialInput,
   CreateMaterialBulkInput,
+  StudentTeam,
+  formatAudience,
 } from "@/types/material.types";
 import type {
   MaterialFilterCourseOption,
@@ -235,6 +237,16 @@ export default function AdminMaterialsPage() {
     }
   };
 
+  // Throws on failure so the drawer can keep the edit open and show why
+  const handleUpdateAudience = async (material: Material, teams: StudentTeam[]) => {
+    await updateMaterial(material.materialId, { audienceTeams: teams });
+    addToast("success", `"${material.title}" is now visible to: ${formatAudience(teams)}.`, "Audience Updated");
+    loadMaterials();
+    if (detailMaterial && detailMaterial.materialId === material.materialId) {
+      setDetailMaterial((prev) => (prev ? { ...prev, audienceTeams: teams } : null));
+    }
+  };
+
   const handleToggleDownload = async (material: Material) => {
     const nextAllowDownload = !material.allowDownload;
     try {
@@ -359,6 +371,7 @@ export default function AdminMaterialsPage() {
         onDeleteClick={(mat) => setDeleteModalMaterial(mat)}
         onToggleVisibility={handleToggleVisibility}
         onToggleDownload={handleToggleDownload}
+        onUpdateAudience={handleUpdateAudience}
       />
 
       <DeleteMaterialModal

@@ -42,6 +42,8 @@ export interface ExamEligibilityRecord {
 export interface EnrollmentDetail {
   enrollmentId: number;
   batchId: number;
+  /** The student's team in this course */
+  team?: "ONLINE_INDIVIDUAL" | "ONLINE_GROUP" | "PHYSICAL_INDIVIDUAL" | "PHYSICAL_GROUP";
   accessStatus: "OPEN" | "CLOSED";
   status: "ACTIVE" | "SUSPENDED" | "COMPLETED";
   enrolledAt?: string;
@@ -183,6 +185,8 @@ export interface CreateStudentPayload {
   courseId?: number | string;
   batchId?: number | string;
   enrollmentType?: "INDIVIDUAL" | "BATCH";
+  /** The student's team in the course (Online/Physical x Individual/Group) */
+  team?: "ONLINE_INDIVIDUAL" | "ONLINE_GROUP" | "PHYSICAL_INDIVIDUAL" | "PHYSICAL_GROUP";
   startDate?: string;
   endDate?: string;
   paymentPlan?: {
@@ -272,7 +276,11 @@ export async function fetchStudentById(id: number | string): Promise<StudentReco
 export async function updateStudentEnrollmentAccess(
   studentId: number | string,
   batchId: number | string,
-  payload: { accessStatus?: "OPEN" | "CLOSED"; status?: "ACTIVE" | "SUSPENDED" | "COMPLETED" }
+  payload: {
+    accessStatus?: "OPEN" | "CLOSED";
+    status?: "ACTIVE" | "SUSPENDED" | "COMPLETED";
+    team?: "ONLINE_INDIVIDUAL" | "ONLINE_GROUP" | "PHYSICAL_INDIVIDUAL" | "PHYSICAL_GROUP";
+  }
 ) {
   const res = await authFetch(`${API_BASE}/students/${studentId}/batches/${batchId}`, {
     method: "PATCH",
@@ -288,7 +296,7 @@ export async function updateStudentEnrollmentAccess(
 
 export async function assignStudentBatch(
   studentId: number | string,
-  payload: { batchId: number | string; accessStatus?: "OPEN" | "CLOSED" }
+  payload: { batchId: number | string; accessStatus?: "OPEN" | "CLOSED"; team?: "ONLINE_INDIVIDUAL" | "ONLINE_GROUP" | "PHYSICAL_INDIVIDUAL" | "PHYSICAL_GROUP" }
 ) {
   const res = await authFetch(`${API_BASE}/students/${studentId}/batches`, {
     method: "POST",

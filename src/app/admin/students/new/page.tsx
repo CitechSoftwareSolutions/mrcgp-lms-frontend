@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { StudentTeamSelect } from "@/components/common/StudentTeamSelect";
+import { StudentTeam } from "@/types/material.types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -142,6 +144,8 @@ export default function AddNewStudentPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [selectedBatchId, setSelectedBatchId] = useState<string>("");
+  // The student's team in the chosen course; decides which materials they see
+  const [team, setTeam] = useState<StudentTeam | "">("");
 
   // Section 2: Personal Details
   const [fullName, setFullName] = useState("");
@@ -461,6 +465,7 @@ export default function AddNewStudentPage() {
         courseId: selectedCourseId,
         batchId: enrollmentType === "BATCH" ? selectedBatchId : undefined,
         enrollmentType,
+        ...(team && { team }),
         startDate: enrollmentType === "INDIVIDUAL" ? startDate : undefined,
         endDate: enrollmentType === "INDIVIDUAL" ? endDate : undefined,
         paymentPlan: {
@@ -890,6 +895,10 @@ export default function AddNewStudentPage() {
                   </UISelect>
                 )}
               </div>
+            )}
+
+            {selectedCourseId && (
+              <StudentTeamSelect courseId={Number(selectedCourseId)} value={team} onChange={setTeam} />
             )}
           </div>
         </div>
