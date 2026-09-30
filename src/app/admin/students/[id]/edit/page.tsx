@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, use } from "react";
+import { StudentTeamSelect } from "@/components/common/StudentTeamSelect";
+import { StudentTeam, STUDENT_TEAM_LABELS } from "@/types/material.types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -84,6 +86,8 @@ export default function AdminEditStudentPage({
   const [showAddEnrollment, setShowAddEnrollment] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [newBatchId, setNewBatchId] = useState<string>("");
+  const [newTeam, setNewTeam] = useState<StudentTeam | "">("");
+  const [savingTeamEnrollmentId, setSavingTeamEnrollmentId] = useState<number | null>(null);
   const [newAccessStatus, setNewAccessStatus] = useState<"OPEN" | "CLOSED">("OPEN");
   const [addingEnrollment, setAddingEnrollment] = useState(false);
 
@@ -324,6 +328,23 @@ export default function AdminEditStudentPage({
     }
   };
 
+  // Change which team the student is in for one enrollment
+  const handleChangeTeam = async (batchId: number, nextTeam: StudentTeam) => {
+    if (!student) return;
+    const enrollment = student.enrollments?.find((e) => e.batchId === batchId);
+    setSavingTeamEnrollmentId(enrollment?.enrollmentId ?? null);
+    try {
+      await updateStudentEnrollmentAccess(student.studentId, batchId, { team: nextTeam });
+      showToast("success", `Team changed to ${STUDENT_TEAM_LABELS[nextTeam]}`);
+      const updated = await fetchStudentById(studentId);
+      setStudent(updated);
+    } catch (err: unknown) {
+      showToast("error", err instanceof Error ? err.message : "Failed to change the student's team");
+    } finally {
+      setSavingTeamEnrollmentId(null);
+    }
+  };
+
   // Add Enrollment
   const handleAddNewEnrollment = async () => {
     if (!student || !newBatchId) {
@@ -336,6 +357,7 @@ export default function AdminEditStudentPage({
       await assignStudentBatch(student.studentId, {
         batchId: Number(newBatchId),
         accessStatus: newAccessStatus,
+        ...(newTeam && { team: newTeam }),
       });
 
       showToast("success", "Student successfully enrolled into cohort");
@@ -648,6 +670,14 @@ export default function AdminEditStudentPage({
                   )}
                 </div>
 
+                {/* Team in the chosen course */}
+                <StudentTeamSelect
+                  courseId={selectedCourseId ? Number(selectedCourseId) : null}
+                  value={newTeam}
+                  onChange={setNewTeam}
+                  compact
+                />
+
                 {/* Initial LMS Access */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -771,6 +801,20 @@ export default function AdminEditStudentPage({
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
+                    </div>
+
+                    {/* Team: which materials the student sees in this course */}
+                    <div className="max-w-xs">
+                      <StudentTeamSelect
+                        courseId={course?.courseId ?? null}
+                        value={enrollment.team ?? "ONLINE_GROUP"}
+                        onChange={(next) => {
+                          if (next !== (enrollment.team ?? "ONLINE_GROUP")) handleChangeTeam(enrollment.batchId, next);
+                        }}
+                        autoSelect={false}
+                        compact
+                        disabled={savingTeamEnrollmentId === enrollment.enrollmentId}
+                      />
                     </div>
 
                     {/* Enrollment Details Strip */}

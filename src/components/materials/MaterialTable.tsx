@@ -1,5 +1,5 @@
 import React from "react";
-import { Material, formatWeekLabel } from "../../types/material.types";
+import { Material, formatWeekLabel, formatAudience } from "../../types/material.types";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { getMaterialDownloadUrl } from "../../services/material.service";
@@ -168,6 +168,16 @@ export function MaterialTable({
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         <LayersIcon className="w-3 h-3 text-slate-400 dark:text-slate-500" />
                         {mat.batch?.batchName || `Batch #${mat.batchId}`}
+                      </span>
+                      <span
+                        className={`inline-flex self-start items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                          (mat.audienceTeams?.length ?? 0) === 0
+                            ? "bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700"
+                            : "bg-primary/10 text-primary border-primary/20"
+                        }`}
+                        title="Who can see it"
+                      >
+                        {formatAudience(mat.audienceTeams)}
                       </span>
                     </div>
                   </td>

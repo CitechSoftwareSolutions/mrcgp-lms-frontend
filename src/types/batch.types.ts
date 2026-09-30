@@ -55,6 +55,8 @@ export interface AssignStudentInput {
   studentCode: string;
   accessStatus?: AccessStatus;
   status?: EnrollmentStatus;
+  /** The student's team in the course (Online/Physical x Individual/Group) */
+  team?: "ONLINE_INDIVIDUAL" | "ONLINE_GROUP" | "PHYSICAL_INDIVIDUAL" | "PHYSICAL_GROUP";
 }
 
 export interface EnrollmentResult {

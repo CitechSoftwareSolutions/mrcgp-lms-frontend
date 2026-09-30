@@ -7,6 +7,8 @@ import { UserPlusIcon, AlertCircleIcon, UsersIcon } from "../ui/Icons";
 import { ApiError } from "../../services/api";
 import { StudentRecord } from "../../lib/student-api";
 import { StudentPicker } from "./StudentPicker";
+import { StudentTeamSelect } from "../common/StudentTeamSelect";
+import { StudentTeam } from "../../types/material.types";
 
 interface AssignStudentModalProps {
   isOpen: boolean;
@@ -24,6 +26,7 @@ export function AssignStudentModal({
   const [student, setStudent] = useState<StudentRecord | null>(null);
   const [accessStatus, setAccessStatus] = useState<AccessStatus>("OPEN");
   const [status, setStatus] = useState<EnrollmentStatus>("ACTIVE");
+  const [team, setTeam] = useState<StudentTeam | "">("");
 
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -34,6 +37,7 @@ export function AssignStudentModal({
     setStudent(null);
     setAccessStatus("OPEN");
     setStatus("ACTIVE");
+    setTeam("");
     setError(null);
     onClose();
   }
@@ -53,6 +57,7 @@ export function AssignStudentModal({
         studentCode: student.studentCode,
         accessStatus,
         status,
+        ...(team && { team }),
       });
 
       handleClose();
@@ -108,6 +113,9 @@ export function AssignStudentModal({
 
         {/* Type part of an ID, name or email; only students not already in this batch are listed */}
         <StudentPicker batchId={batch.batchId} value={student} onChange={setStudent} disabled={isSubmitting} />
+
+        {/* The student's team in this course: decides which materials they see */}
+        <StudentTeamSelect courseId={batch.courseId} value={team} onChange={setTeam} disabled={isSubmitting} />
 
         {/* Enrollment Access & Status */}
         <div className="grid grid-cols-2 gap-3">
