@@ -35,8 +35,9 @@ export default function TakeMockExamPage({ params }: { params: Promise<{ attempt
   const [selectedAnswers, setSelectedAnswers] = useState<{ [qId: number]: number }>({});
   const [markedQuestions, setMarkedQuestions] = useState<{ [qId: number]: boolean }>({});
 
-  // Countdown timer
+  // Countdown / Elapsed timer
   const [secondsRemaining, setSecondsRemaining] = useState<number>(3600);
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
 
@@ -58,9 +59,14 @@ export default function TakeMockExamPage({ params }: { params: Promise<{ attempt
                 ? "Lesson Modular Mock Exam"
                 : "Mixed Curriculum Mock Exam"
             );
-            const duration = (parsed.exam?.duration_mins || 60) * 60;
-            setSecondsRemaining(duration);
-            setDurationMins(parsed.exam?.duration_mins || 60);
+            const dMins =
+              parsed.exam?.duration_mins !== undefined && parsed.exam?.duration_mins !== null
+                ? Number(parsed.exam.duration_mins)
+                : 60;
+            setDurationMins(dMins);
+            if (dMins > 0) {
+              setSecondsRemaining(dMins * 60);
+            }
             setLoading(false);
             return;
           }
@@ -77,8 +83,18 @@ export default function TakeMockExamPage({ params }: { params: Promise<{ attempt
           setExamTitle(
             data.mockExam.examSource === "final_mock"
               ? "Final Mock Qualification Examination"
-              : "Mock Examination"
+              : data.mockExam.examSource === "lesson"
+              ? "Lesson Modular Mock Exam"
+              : "Mixed Curriculum Mock Exam"
           );
+          const dMins =
+            data.mockExam.durationMins !== undefined && data.mockExam.durationMins !== null
+              ? Number(data.mockExam.durationMins)
+              : 60;
+          setDurationMins(dMins);
+          if (dMins > 0) {
+            setSecondsRemaining(dMins * 60);
+          }
         }
       })
       .catch((err) => {
@@ -87,8 +103,17 @@ export default function TakeMockExamPage({ params }: { params: Promise<{ attempt
       .finally(() => setLoading(false));
   }, [attemptId]);
 
-  // Live Timer Interval
+  // Live Timer Interval (Countdown for timed exams, Elapsed count for unlimited time)
   useEffect(() => {
+    if (durationMins === 0) {
+      // Unlimited mode: count elapsed seconds upwards
+      const interval = setInterval(() => {
+        setElapsedSeconds((prev) => prev + 1);
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+
+    // Timed mode: count down to auto-submission
     if (secondsRemaining <= 0) return;
     const interval = setInterval(() => {
       setSecondsRemaining((prev) => {
@@ -102,7 +127,7 @@ export default function TakeMockExamPage({ params }: { params: Promise<{ attempt
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [secondsRemaining]);
+  }, [secondsRemaining, durationMins]);
 
   const currentQ: MockExamQuestion | undefined = questions[currentIndex];
   const progressPct = questions.length > 0 ? Math.round(((currentIndex + 1) / questions.length) * 100) : 0;
@@ -144,7 +169,7 @@ export default function TakeMockExamPage({ params }: { params: Promise<{ attempt
     }
   };
 
-  const isLowTime = secondsRemaining < 300;
+  const isLowTime = durationMins > 0 && secondsRemaining < 300;
 
   if (loading) {
     return (
@@ -172,18 +197,27 @@ export default function TakeMockExamPage({ params }: { params: Promise<{ attempt
         </div>
 
         {/* Live Timer */}
-        <div
-          className={`flex items-center gap-2 rounded-full px-4 py-1.5 border transition-all ${
-            isLowTime
-              ? "bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-600 font-bold animate-pulse"
-              : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
-          }`}
-        >
-          <Clock className={`w-4 h-4 ${isLowTime ? "text-rose-600" : "text-emerald-600"}`} />
-          <span className="text-xs font-bold tracking-wide tabular-nums">
-            {formatTime(secondsRemaining)} remaining
-          </span>
-        </div>
+        {durationMins === 0 ? (
+          <div className="flex items-center gap-2 rounded-full px-4 py-1.5 border bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold transition-all shadow-2xs">
+            <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <span className="text-xs font-bold tracking-wide tabular-nums">
+              ∞ Unlimited Time ({formatTime(elapsedSeconds)} elapsed)
+            </span>
+          </div>
+        ) : (
+          <div
+            className={`flex items-center gap-2 rounded-full px-4 py-1.5 border transition-all ${
+              isLowTime
+                ? "bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-600 font-bold animate-pulse"
+                : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+            }`}
+          >
+            <Clock className={`w-4 h-4 ${isLowTime ? "text-rose-600" : "text-emerald-600"}`} />
+            <span className="text-xs font-bold tracking-wide tabular-nums">
+              {formatTime(secondsRemaining)} remaining
+            </span>
+          </div>
+        )}
       </header>
 
       {/* Main Content Area */}

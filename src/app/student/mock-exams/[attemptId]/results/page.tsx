@@ -148,32 +148,24 @@ export default function MockExamResultsPage({ params }: { params: Promise<{ atte
                   </Link>
                 </div>
               </div>
-            ) : results?.attempts_remaining === 0 ? (
-              <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900 flex items-start gap-3.5">
-                <div className="p-2 bg-rose-600 text-white rounded-xl shrink-0 mt-0.5">
-                  <Lock className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-extrabold text-rose-900 dark:text-rose-200">
-                    Attempts Limit Reached
-                  </h4>
-                  <p className="text-xs text-rose-700 dark:text-rose-400 mt-0.5 leading-relaxed">
-                    You have used all 3 final mock attempts. Please contact your instructor or administrator to reset your attempts so you can re-qualify.
-                  </p>
-                </div>
-              </div>
             ) : (
               <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 flex items-start gap-3.5">
-                <div className="p-2 bg-amber-600 text-white rounded-xl shrink-0 mt-0.5">
+                <div className="p-2 bg-amber-600 text-white rounded-xl shrink-0 mt-0.5 shadow-sm">
                   <RefreshCw className="w-5 h-5" />
                 </div>
                 <div>
                   <h4 className="text-sm font-extrabold text-amber-900 dark:text-amber-200">
-                    {results?.attempts_remaining ?? 2} Final Mock Attempts Remaining
+                    Unlimited Final Mock Practice Available
                   </h4>
                   <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5 leading-relaxed">
-                    Score at or above the course cutoff threshold to permanently unlock the Final Exam.
+                    Score at or above the course cutoff threshold on any attempt to unlock the official Final Exam. You can retake this exam as many times as you like.
                   </p>
+                  <Link
+                    href="/student/mock-exams"
+                    className="inline-flex items-center gap-1.5 mt-3 px-4 py-2 bg-amber-600 text-white font-bold text-xs rounded-xl shadow-xs hover:bg-amber-700 transition-all"
+                  >
+                    Retake Final Mock Exam <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </div>
             )}

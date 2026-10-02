@@ -882,18 +882,12 @@ export default function AdminViewStudentDetailPage({
           {/* Metrics Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="p-4 bg-slate-50/70 dark:bg-slate-800/60 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-1">
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider">Attempts Used</p>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider">Attempts Taken</p>
               <p className="text-xl font-bold text-slate-900 dark:text-white">
-                {mockStatus?.attempts_used ?? 0}{" "}
-                <span className="text-xs font-normal text-slate-400 dark:text-slate-500">
-                  / {mockStatus?.max_attempts ?? 3}
-                </span>
+                {mockStatus?.attempts_used ?? 0}
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {mockStatus
-                  ? Math.max(mockStatus.max_attempts - mockStatus.attempts_used, 0)
-                  : 3}{" "}
-                attempts remaining
+                Unlimited practice allowed
               </p>
             </div>
 

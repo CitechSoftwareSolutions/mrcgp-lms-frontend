@@ -61,8 +61,9 @@ export type SubmitMockExamResponse = {
 
 export type FinalMockStatus = {
   attempts_used: number;
-  max_attempts: number;
-  attempts_remaining: number;
+  max_attempts?: number | null;
+  attempts_remaining?: number | null;
+  is_unlimited?: boolean;
   is_eligible: boolean;
   cutoff_marks: number;
   last_reset_at?: string | null;
@@ -161,8 +162,9 @@ export async function getFinalMockStatusApi(
   // Safe fallback default
   return {
     attempts_used: 0,
-    max_attempts: 3,
-    attempts_remaining: 3,
+    max_attempts: null,
+    attempts_remaining: null,
+    is_unlimited: true,
     is_eligible: false,
     cutoff_marks: 70,
     last_reset_at: null,
