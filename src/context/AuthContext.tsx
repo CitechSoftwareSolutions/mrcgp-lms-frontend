@@ -8,6 +8,7 @@ import {
   logoutUser,
   firstTimePasswordResetApi,
   checkSessionApi,
+  checkActiveRoleInBrowser,
   mediaActivity,
   UserSession,
   LoginPayload,
@@ -44,7 +45,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const handleAutoLogout = useCallback(
     (reason: "session_expired" | "concurrent_tab" | "concurrent_browser") => {
       const activeRole = roleRef.current || getActiveRole();
-      authStorage.clearAuth(activeRole);
+      if (reason === "concurrent_tab") {
+        // Another tab has claimed the session. Only clear THIS tab's local sessionStorage!
+        authStorage.clearTabSession(activeRole);
+      } else {
+        authStorage.clearAuth(activeRole);
+      }
       setUser(null);
       if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
         router.push(`/login?reason=${reason}`);
@@ -53,16 +59,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [router]
   );
 
-  // Single Tab enforcement per role via role-scoped BroadcastChannel
+  const handleDuplicateSession = useCallback(
+    (reason: "concurrent_tab") => {
+      handleAutoLogout(reason);
+    },
+    [handleAutoLogout]
+  );
+
+  // Single Tab enforcement per role via BroadcastChannel
   useSessionSync({
     user,
     role: (user?.role as any) || null,
-    onDuplicateSession: (reason) => {
-      handleAutoLogout(reason);
-    },
+    onDuplicateSession: handleDuplicateSession,
   });
 
-  // Hydrate auth session on mount
+  // Hydrate auth session on mount strictly from this tab's sessionStorage
+  // If user opens a new URL tab directly, sessionStorage is empty, sending them to /login
   useEffect(() => {
     try {
       const detectedRole = getActiveRole();
@@ -179,6 +191,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(true);
       try {
         const data = await loginUser(credentials);
+        const role = data.user.role as "ADMIN" | "STUDENT";
+
+        // Enforce single active tab per role in the browser
+        const isAlreadyActive = await checkActiveRoleInBrowser(role);
+        if (isAlreadyActive) {
+          authStorage.clearTabSession(role);
+          const err: any = new Error(
+            role === "STUDENT"
+              ? "A student account is already active in another tab. You cannot open two student accounts at the same time."
+              : "An admin account is already active in another tab. You cannot open two admin accounts at the same time."
+          );
+          err.isDuplicateRole = true;
+          throw err;
+        }
+
         setUser(data.user);
 
         // Smart RBAC Redirection
@@ -201,12 +228,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(true);
       try {
         const data = await firstTimePasswordResetApi(payload);
+        const role = data.user.role as "ADMIN" | "STUDENT";
+
+        // Enforce single active tab per role in the browser
+        const isAlreadyActive = await checkActiveRoleInBrowser(role);
+        if (isAlreadyActive) {
+          authStorage.clearTabSession(role);
+          const err: any = new Error(
+            role === "STUDENT"
+              ? "A student account is already active in another tab. You cannot open two student accounts at the same time."
+              : "An admin account is already active in another tab. You cannot open two admin accounts at the same time."
+          );
+          err.isDuplicateRole = true;
+          throw err;
+        }
+
         setUser(data.user);
 
         if (data.user.role === "ADMIN") {
-          router.push("/admin/courses");
+          router.push("/admin/dashboard");
         } else {
-          router.push("/student/learn");
+          router.push("/student/dashboard");
         }
 
         return data.user;

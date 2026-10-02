@@ -1,10 +1,13 @@
 import React, { useState } from "react";
+import { CheckCircle2 } from "lucide-react";
 import {
+  Course,
+  CourseCoverChange,
   CreateCourseInput,
   CourseStatus,
-  DeliveryMode,
   CoursePaymentType,
   ExamType,
+  FreeCourseNotifyResult,
 } from "../../types/course.types";
 import { Modal } from "../ui/Modal";
 import { ConfirmationModal } from "../ui/ConfirmationModal";
@@ -13,13 +16,28 @@ import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { CourseScheduleBuilder, ScheduleBuilderValues } from "./CourseScheduleBuilder";
-import { formatCurrency, formatCurrencyDecimal } from "../../utils/currency";
+import { formatCurrency } from "../../utils/currency";
 import { serializeCourseOverviewMetadata, DEFAULT_CURRICULUM_TOPICS } from "./CourseProgramOverview";
+import { CoursePricingEditor } from "./CoursePricingEditor";
+import { CourseCoverPicker } from "./CourseCoverPicker";
+import { FreeCourseSharePanel } from "./FreeCourseSharePanel";
+import {
+  CoursePricingState,
+  defaultPricingState,
+  validatePricing,
+  buildDeliveryOptions,
+  buildPhysicalVenue,
+  legacyPrice,
+  DELIVERY_MODES,
+} from "./coursePricing";
+import { COURSE_FORMATS, COURSE_FORMAT_LABELS } from "../../utils/course";
+import { notifyStudentsAboutFreeCourse } from "../../services/course.service";
 
 interface CreateCourseModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: CreateCourseInput) => Promise<void>;
+  /** Creates the course (and uploads its cover), resolving to the created course */
+  onSubmit: (data: CreateCourseInput, cover: CourseCoverChange) => Promise<Course>;
 }
 
 const CURRENCIES = [
@@ -52,12 +70,12 @@ export function CreateCourseModal({
     { moduleName: "Module 2", description: "" },
   ]);
 
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+
   // STEP 2: Delivery & Pricing
   const [currencyCode, setCurrencyCode] = useState("GBP");
-  const [modeIndividual, setModeIndividual] = useState(true);
-  const [modeGroup, setModeGroup] = useState(true);
-  const [individualPrice, setIndividualPrice] = useState<string>("00.00");
-  const [groupPrice, setGroupPrice] = useState<string>("00.00");
+  const [pricing, setPricing] = useState<CoursePricingState>(defaultPricingState);
+  const [notifyStudentsOnCreate, setNotifyStudentsOnCreate] = useState(true);
 
   const [payFull, setPayFull] = useState(true);
   const [payTwoInstallments, setPayTwoInstallments] = useState(true);
@@ -113,18 +131,26 @@ export function CreateCourseModal({
   const [apiError, setApiError] = useState<string | null>(null);
   const [confirmCreateOpen, setConfirmCreateOpen] = useState(false);
 
+  // Set once a free course is created: the modal then shows its share panel
+  const [createdFreeCourse, setCreatedFreeCourse] = useState<{
+    courseId: number;
+    courseName: string;
+    notifyResult: FreeCourseNotifyResult | null;
+    notifyError: string | null;
+  } | null>(null);
+
   function resetForm() {
     setCurrentStep(1);
     setConfirmCreateOpen(false);
+    setCreatedFreeCourse(null);
     setCourseName("");
     setDescription("");
     setDurationWeeks(12);
     setStatus("DRAFT");
+    setCoverFile(null);
     setCurrencyCode("GBP");
-    setModeIndividual(true);
-    setModeGroup(true);
-    setIndividualPrice("00.00");
-    setGroupPrice("00.00");
+    setPricing(defaultPricingState());
+    setNotifyStudentsOnCreate(true);
     setPayFull(true);
     setPayTwoInstallments(true);
     setPayMonthly(false);
@@ -201,27 +227,9 @@ export function CreateCourseModal({
     }
 
     if (step === 2) {
-      if (!modeIndividual && !modeGroup) {
-        errs.deliveryMode = "At least one delivery mode (Individual or Group) must be selected.";
-      }
+      Object.assign(errs, validatePricing(pricing));
 
-      if (modeIndividual) {
-        if (individualPrice === "" || isNaN(Number(individualPrice))) {
-          errs.individualPrice = "Individual price is required.";
-        } else if (Number(individualPrice) < 0) {
-          errs.individualPrice = "Price cannot be negative.";
-        }
-      }
-
-      if (modeGroup) {
-        if (groupPrice === "" || isNaN(Number(groupPrice))) {
-          errs.groupPrice = "Group price is required.";
-        } else if (Number(groupPrice) < 0) {
-          errs.groupPrice = "Price cannot be negative.";
-        }
-      }
-
-      if (!payFull && !payTwoInstallments && !payMonthly) {
+      if (!pricing.isFree && !payFull && !payTwoInstallments && !payMonthly) {
         errs.paymentOptions = "Select at least one accepted payment option.";
       }
     }
@@ -357,23 +365,19 @@ export function CreateCourseModal({
     setApiError(null);
 
     try {
-      // 1. Build delivery options
-      const deliveryOptions: Array<{ mode: DeliveryMode; price: number }> = [];
-      if (modeIndividual) {
-        deliveryOptions.push({ mode: "INDIVIDUAL", price: Number(individualPrice) });
-      }
-      if (modeGroup) {
-        deliveryOptions.push({ mode: "GROUP", price: Number(groupPrice) });
-      }
+      // 1. Build delivery options (one per enabled format and mode; none when free)
+      const deliveryOptions = buildDeliveryOptions(pricing);
 
-      // 2. Build payment options
+      // 2. Build payment options (nothing is billed for a free course)
       const paymentOptions: CoursePaymentType[] = [];
-      if (payFull) paymentOptions.push("FULL_PAYMENT");
-      if (payTwoInstallments) paymentOptions.push("TWO_INSTALLMENTS");
-      if (payMonthly) paymentOptions.push("MONTHLY");
+      if (!pricing.isFree) {
+        if (payFull) paymentOptions.push("FULL_PAYMENT");
+        if (payTwoInstallments) paymentOptions.push("TWO_INSTALLMENTS");
+        if (payMonthly) paymentOptions.push("MONTHLY");
+      }
 
       // 3. Fallback legacy price for backward compatibility
-      const fallbackPrice = modeGroup ? Number(groupPrice) : Number(individualPrice);
+      const fallbackPrice = legacyPrice(pricing);
 
       // 4. Initial batch payload if selected
       let initialBatchData = undefined;
@@ -511,20 +515,46 @@ export function CreateCourseModal({
           ? `${description.trim()}\n\n${metadataTag}`
           : metadataTag;
 
-        await onSubmit({
-          courseName: courseName.trim(),
-          description: finalDescription,
-          durationWeeks: Number(durationWeeks),
-          price: fallbackPrice,
-          currencyCode,
-          status,
-          deliveryOptions,
-          paymentOptions,
-          initialBatch: initialBatchData,
-          modules: modulesPayload,
-        });
+        const created = await onSubmit(
+          {
+            courseName: courseName.trim(),
+            description: finalDescription,
+            durationWeeks: Number(durationWeeks),
+            price: fallbackPrice,
+            currencyCode,
+            status,
+            isFree: pricing.isFree,
+            physicalVenue: buildPhysicalVenue(pricing),
+            deliveryOptions,
+            paymentOptions,
+            initialBatch: initialBatchData,
+            modules: modulesPayload,
+          },
+          { file: coverFile }
+        );
 
-        handleClose();
+        if (!pricing.isFree) {
+          handleClose();
+          return;
+        }
+
+        // Free course: optionally announce it, then show the copyable share details.
+        // A failed notification must not hide the fact that the course was created.
+        let notifyResult: FreeCourseNotifyResult | null = null;
+        let notifyError: string | null = null;
+        if (notifyStudentsOnCreate && status === "ACTIVE") {
+          try {
+            notifyResult = await notifyStudentsAboutFreeCourse(created.courseId);
+          } catch (err) {
+            notifyError = err instanceof Error ? err.message : "Could not notify students.";
+          }
+        }
+        setCreatedFreeCourse({
+          courseId: created.courseId,
+          courseName: created.courseName,
+          notifyResult,
+          notifyError,
+        });
     } catch (err) {
       setApiError(err instanceof Error ? err.message : "Failed to create course.");
     } finally {
@@ -536,12 +566,43 @@ export function CreateCourseModal({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Create New Course & Delivery"
-      subtitle="Step-based curriculum definition, pricing configuration, and scheduling."
+      title={createdFreeCourse ? "Free Course Created" : "Create New Course & Delivery"}
+      subtitle={
+        createdFreeCourse
+          ? "Share the public link so anyone can join without logging in."
+          : "Step-based curriculum definition, pricing configuration, and scheduling."
+      }
       maxWidth="xl"
     >
+      {createdFreeCourse ? (
+        <div className="flex flex-col gap-4">
+          <div className="flex items-start gap-3 p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/60 dark:bg-emerald-950/30">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+            <div className="text-xs text-emerald-950 dark:text-emerald-100">
+              <span className="font-bold block">&quot;{createdFreeCourse.courseName}&quot; was created as a free course.</span>
+              <span className="text-[11px] text-emerald-800 dark:text-emerald-300">
+                Copy the message below to share it anywhere. You can also find it later under the course&apos;s
+                &quot;Pricing &amp; Modes&quot; tab.
+              </span>
+            </div>
+          </div>
+
+          <FreeCourseSharePanel
+            courseId={createdFreeCourse.courseId}
+            initialNotifyResult={createdFreeCourse.notifyResult}
+            initialNotifyError={createdFreeCourse.notifyError}
+          />
+
+          <div className="flex justify-end pt-3 border-t border-slate-100 dark:border-slate-800">
+            <Button type="button" variant="primary" onClick={handleClose}>
+              Done
+            </Button>
+          </div>
+        </div>
+      ) : (
+      <>
       {/* Step Progress Header */}
-      <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-200">
+      <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-200 dark:border-slate-800">
         <button
           type="button"
           onClick={() => handleStepClick(1)}
@@ -552,18 +613,18 @@ export function CreateCourseModal({
               currentStep === 1
                 ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30"
                 : currentStep > 1
-                ? "bg-emerald-100 text-emerald-800 group-hover:bg-emerald-200"
-                : "bg-slate-100 text-slate-500"
+                ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 group-hover:bg-emerald-200 dark:group-hover:bg-emerald-900"
+                : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}
           >
             1
           </span>
-          <span className={`text-xs font-semibold ${currentStep === 1 ? "text-slate-900" : "text-slate-500 group-hover:text-slate-700"}`}>
+          <span className={`text-xs font-semibold ${currentStep === 1 ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200"}`}>
             Details
           </span>
         </button>
 
-        <div className="w-6 h-0.5 bg-slate-200" />
+        <div className="w-6 h-0.5 bg-slate-200 dark:bg-slate-700" />
 
         <button
           type="button"
@@ -575,18 +636,18 @@ export function CreateCourseModal({
               currentStep === 2
                 ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30"
                 : currentStep > 2
-                ? "bg-emerald-100 text-emerald-800 group-hover:bg-emerald-200"
-                : "bg-slate-100 text-slate-500"
+                ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 group-hover:bg-emerald-200 dark:group-hover:bg-emerald-900"
+                : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}
           >
             2
           </span>
-          <span className={`text-xs font-semibold ${currentStep === 2 ? "text-slate-900" : "text-slate-500 group-hover:text-slate-700"}`}>
+          <span className={`text-xs font-semibold ${currentStep === 2 ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200"}`}>
             Delivery &amp; Pricing
           </span>
         </button>
 
-        <div className="w-6 h-0.5 bg-slate-200" />
+        <div className="w-6 h-0.5 bg-slate-200 dark:bg-slate-700" />
 
         <button
           type="button"
@@ -598,18 +659,18 @@ export function CreateCourseModal({
               currentStep === 3
                 ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30"
                 : currentStep > 3
-                ? "bg-emerald-100 text-emerald-800 group-hover:bg-emerald-200"
-                : "bg-slate-100 text-slate-500"
+                ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 group-hover:bg-emerald-200 dark:group-hover:bg-emerald-900"
+                : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}
           >
             3
           </span>
-          <span className={`text-xs font-semibold ${currentStep === 3 ? "text-slate-900" : "text-slate-500 group-hover:text-slate-700"}`}>
+          <span className={`text-xs font-semibold ${currentStep === 3 ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200"}`}>
             Delivery Batch
           </span>
         </button>
 
-        <div className="w-6 h-0.5 bg-slate-200" />
+        <div className="w-6 h-0.5 bg-slate-200 dark:bg-slate-700" />
 
         <button
           type="button"
@@ -618,19 +679,19 @@ export function CreateCourseModal({
         >
           <span
             className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
-              currentStep === 4 ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30" : "bg-slate-100 text-slate-500"
+              currentStep === 4 ? "bg-emerald-600 text-white ring-2 ring-emerald-600/30" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}
           >
             4
           </span>
-          <span className={`text-xs font-semibold ${currentStep === 4 ? "text-slate-900" : "text-slate-500 group-hover:text-slate-700"}`}>
+          <span className={`text-xs font-semibold ${currentStep === 4 ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200"}`}>
             Exams &amp; Review
           </span>
         </button>
       </div>
 
       {apiError && (
-        <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700">
+        <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg text-xs text-rose-700 dark:text-rose-300">
           {apiError}
         </div>
       )}
@@ -653,12 +714,12 @@ export function CreateCourseModal({
             />
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-slate-800">
-                Description <span className="text-slate-400 font-normal">(Optional)</span>
+              <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                Description <span className="text-slate-400 dark:text-slate-500 font-normal">(Optional)</span>
               </label>
               <textarea
                 rows={3}
-                className="w-full text-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors"
+                className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors"
                 placeholder="Clinical syllabus scope, curriculum topics, exam competencies..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -717,13 +778,15 @@ export function CreateCourseModal({
               </Select>
             </div>
 
+            <CourseCoverPicker file={coverFile} onFileChange={setCoverFile} />
+
             {/* Course Module Structure */}
-            <div className="flex flex-col gap-3 p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+            <div className="flex flex-col gap-3 p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700 rounded-xl">
               <div>
-                <span className="text-xs font-semibold text-slate-900 block">
+                <span className="text-xs font-semibold text-slate-900 dark:text-white block">
                   Course Structure &amp; Modules
                 </span>
-                <span className="text-[11px] text-slate-500 block mt-0.5">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                   Choose whether this course operates as a single unified course or with multiple distinct modules.
                 </span>
               </div>
@@ -734,8 +797,8 @@ export function CreateCourseModal({
                   onClick={() => setModuleStructure("single")}
                   className={`p-3 rounded-lg border text-left transition-all ${
                     moduleStructure === "single"
-                      ? "border-emerald-600 bg-emerald-50/50 text-emerald-950 ring-1 ring-emerald-600"
-                      : "border-slate-200 bg-white hover:border-slate-300 text-slate-700"
+                      ? "border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-200 ring-1 ring-emerald-600"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300"
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -746,7 +809,7 @@ export function CreateCourseModal({
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1 leading-normal">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-normal">
                     Runs as a unified course — no separate module sections or badges.
                   </div>
                 </button>
@@ -756,8 +819,8 @@ export function CreateCourseModal({
                   onClick={() => setModuleStructure("modular")}
                   className={`p-3 rounded-lg border text-left transition-all ${
                     moduleStructure === "modular"
-                      ? "border-emerald-600 bg-emerald-50/50 text-emerald-950 ring-1 ring-emerald-600"
-                      : "border-slate-200 bg-white hover:border-slate-300 text-slate-700"
+                      ? "border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-200 ring-1 ring-emerald-600"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300"
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -768,7 +831,7 @@ export function CreateCourseModal({
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1 leading-normal">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-normal">
                     Multiple structured modules with separate banners, curriculum, and notes.
                   </div>
                 </button>
@@ -776,27 +839,27 @@ export function CreateCourseModal({
 
               {/* Single unified curriculum definition */}
               {moduleStructure === "single" && (
-                <div className="mt-2 pt-3 border-t border-slate-200 flex flex-col gap-2">
+                <div className="mt-2 pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-col gap-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-700">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Unified Course Curriculum Topics
                     </span>
                     <button
                       type="button"
                       onClick={() => setSingleCurriculumText(DEFAULT_CURRICULUM_TOPICS.join("\n"))}
-                      className="text-[11px] text-emerald-700 hover:text-emerald-800 font-medium underline"
+                      className="text-[11px] text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 font-medium underline"
                     >
                       Reset to Default Topics
                     </button>
                   </div>
                   <textarea
                     rows={6}
-                    className="w-full text-xs font-mono rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                     placeholder="Add curriculum topics (one per line)..."
                     value={singleCurriculumText}
                     onChange={(e) => setSingleCurriculumText(e.target.value)}
                   />
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     Add as many curriculum points as needed (one topic per line). Each topic appears as an interactive verified checklist item in the Course Overview.
                   </span>
                 </div>
@@ -804,11 +867,11 @@ export function CreateCourseModal({
 
               {/* Multi-module definition inputs */}
               {moduleStructure === "modular" && (
-                <div className="mt-2 pt-3 border-t border-slate-200 flex flex-col gap-2.5">
-                  <span className="text-xs font-semibold text-slate-700">Initial Modules</span>
+                <div className="mt-2 pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-col gap-2.5">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Initial Modules</span>
                   {initialModules.map((mod, idx) => (
                     <div key={idx} className="flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
                       <input
@@ -820,7 +883,7 @@ export function CreateCourseModal({
                           updated[idx].moduleName = e.target.value;
                           setInitialModules(updated);
                         }}
-                        className="flex-1 text-xs rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        className="flex-1 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                       />
                       {initialModules.length > 2 && (
                         <button
@@ -841,7 +904,7 @@ export function CreateCourseModal({
                         { moduleName: `Module ${initialModules.length + 1}`, description: "" },
                       ])
                     }
-                    className="text-xs text-emerald-700 font-semibold hover:text-emerald-800 self-start mt-1 flex items-center gap-1"
+                    className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold hover:text-emerald-800 dark:hover:text-emerald-300 self-start mt-1 flex items-center gap-1"
                   >
                     + Add Another Module
                   </button>
@@ -868,123 +931,55 @@ export function CreateCourseModal({
               ))}
             </Select>
 
-            {/* Delivery Modes Selection */}
-            <div className="flex flex-col gap-2 p-3 bg-slate-50 border border-slate-200/90 rounded-xl">
-              <span className="text-xs font-semibold text-slate-900">
-                Supported Delivery Modes
-              </span>
-              <span className="text-[11px] text-slate-500">
-                Enable one or both modes with their respective tuition prices.
-              </span>
+            <CoursePricingEditor
+              value={pricing}
+              onChange={(next) => {
+                setPricing(next);
+                if (Object.keys(errors).length) setErrors({});
+              }}
+              currencyCode={currencyCode}
+              errors={errors}
+              idPrefix="create-course"
+            />
 
-              {errors.deliveryMode && (
-                <div className="text-xs text-rose-600 font-medium">{errors.deliveryMode}</div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
-                {/* Individual Mode */}
-                <div
-                  className={`p-3 rounded-lg border transition-all ${
-                    modeIndividual
-                      ? "border-emerald-500 bg-emerald-50/40"
-                      : "border-slate-200 bg-white opacity-70"
-                  }`}
-                >
-                  <label className="flex items-center gap-2 cursor-pointer mb-2">
-                    <input
-                      type="checkbox"
-                      checked={modeIndividual}
-                      onChange={(e) => setModeIndividual(e.target.checked)}
-                      className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
-                    />
-                    <span className="text-xs font-bold text-slate-800">
-                      Individual 1-on-1 Delivery
-                    </span>
-                  </label>
-                  {modeIndividual && (
-                    <Input
-                      label={`Individual Tuition Price (${currencyCode})`}
-                      type="text"
-                      inputMode="decimal"
-                      required
-                      placeholder="650.00"
-                      value={individualPrice}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (val === "" || /^\d*\.?\d*$/.test(val)) {
-                          setIndividualPrice(val);
-                        }
-                      }}
-                      onBlur={() => {
-                        if (individualPrice !== "") {
-                          setIndividualPrice(formatCurrencyDecimal(individualPrice));
-                        }
-                      }}
-                      error={errors.individualPrice}
-                    />
-                  )}
-                </div>
-
-                {/* Group Mode */}
-                <div
-                  className={`p-3 rounded-lg border transition-all ${
-                    modeGroup
-                      ? "border-emerald-500 bg-emerald-50/40"
-                      : "border-slate-200 bg-white opacity-70"
-                  }`}
-                >
-                  <label className="flex items-center gap-2 cursor-pointer mb-2">
-                    <input
-                      type="checkbox"
-                      checked={modeGroup}
-                      onChange={(e) => setModeGroup(e.target.checked)}
-                      className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
-                    />
-                    <span className="text-xs font-bold text-slate-800">
-                      Group / Cohort Batch Delivery
-                    </span>
-                  </label>
-                  {modeGroup && (
-                    <Input
-                      label={`Group Tuition Price (${currencyCode})`}
-                      type="text"
-                      inputMode="decimal"
-                      required
-                      placeholder="450.00"
-                      value={groupPrice}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (val === "" || /^\d*\.?\d*$/.test(val)) {
-                          setGroupPrice(val);
-                        }
-                      }}
-                      onBlur={() => {
-                        if (groupPrice !== "") {
-                          setGroupPrice(formatCurrencyDecimal(groupPrice));
-                        }
-                      }}
-                      error={errors.groupPrice}
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
+            {pricing.isFree && (
+              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={notifyStudentsOnCreate}
+                  onChange={(e) => setNotifyStudentsOnCreate(e.target.checked)}
+                  className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                />
+                <span>
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                    Notify all students when the course is created
+                  </span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                    Sends an announcement with a copyable message and the public link.{" "}
+                    {status === "ACTIVE"
+                      ? "The course is Active, so it will be sent right away."
+                      : "Only sent for Active courses: this course is not Active yet, so you can notify students later from its Pricing & Modes tab."}
+                  </span>
+                </span>
+              </label>
+            )}
 
             {/* Allowed Payment Options */}
-            <div className="flex flex-col gap-2 p-3 bg-slate-50 border border-slate-200/90 rounded-xl">
-              <span className="text-xs font-semibold text-slate-900">
+            {!pricing.isFree && (
+            <div className="flex flex-col gap-2 p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700 rounded-xl">
+              <span className="text-xs font-semibold text-slate-900 dark:text-white">
                 Accepted Payment Options
               </span>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Choose which financial installment options are offered at student enrollment.
               </span>
 
               {errors.paymentOptions && (
-                <div className="text-xs text-rose-600 font-medium">{errors.paymentOptions}</div>
+                <div className="text-xs text-rose-600 dark:text-rose-400 font-medium">{errors.paymentOptions}</div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-1">
-                <label className="flex items-start gap-2 p-2.5 bg-white border border-slate-200 rounded-lg cursor-pointer hover:border-slate-300">
+                <label className="flex items-start gap-2 p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer hover:border-slate-300 dark:hover:border-slate-600">
                   <input
                     type="checkbox"
                     checked={payFull}
@@ -992,12 +987,12 @@ export function CreateCourseModal({
                     className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
                   />
                   <div>
-                    <div className="text-xs font-semibold text-slate-800">Full Payment</div>
-                    <div className="text-[10px] text-slate-500">100% upfront on enrollment</div>
+                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Full Payment</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">100% upfront on enrollment</div>
                   </div>
                 </label>
 
-                <label className="flex items-start gap-2 p-2.5 bg-white border border-slate-200 rounded-lg cursor-pointer hover:border-slate-300">
+                <label className="flex items-start gap-2 p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer hover:border-slate-300 dark:hover:border-slate-600">
                   <input
                     type="checkbox"
                     checked={payTwoInstallments}
@@ -1005,12 +1000,12 @@ export function CreateCourseModal({
                     className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
                   />
                   <div>
-                    <div className="text-xs font-semibold text-slate-800">Two Installments</div>
-                    <div className="text-[10px] text-slate-500">50% on start + 50% midpoint</div>
+                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Two Installments</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">50% on start + 50% midpoint</div>
                   </div>
                 </label>
 
-                <label className="flex items-start gap-2 p-2.5 bg-white border border-slate-200 rounded-lg cursor-pointer hover:border-slate-300">
+                <label className="flex items-start gap-2 p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer hover:border-slate-300 dark:hover:border-slate-600">
                   <input
                     type="checkbox"
                     checked={payMonthly}
@@ -1018,19 +1013,20 @@ export function CreateCourseModal({
                     className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
                   />
                   <div>
-                    <div className="text-xs font-semibold text-slate-800">Monthly Payments</div>
-                    <div className="text-[10px] text-slate-500">Spread across cohort duration</div>
+                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Monthly Payments</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">Spread across cohort duration</div>
                   </div>
                 </label>
               </div>
             </div>
+            )}
           </div>
         )}
 
         {/* STEP 3: Initial Delivery (Optional Batch Setup) */}
         {currentStep === 3 && (
           <div className="flex flex-col gap-4">
-            <div className="p-3.5 bg-emerald-50/60 border border-emerald-200/90 rounded-xl">
+            <div className="p-3.5 bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/90 dark:border-emerald-800/60 rounded-xl">
               <label className="flex items-center gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
@@ -1039,10 +1035,10 @@ export function CreateCourseModal({
                   className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
                 />
                 <div>
-                  <span className="text-xs font-bold text-emerald-950">
+                  <span className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                     Configure an Initial Group Batch & Schedule Now
                   </span>
-                  <div className="text-[11px] text-emerald-800">
+                  <div className="text-[11px] text-emerald-800 dark:text-emerald-400">
                     If unchecked, course creation will complete without a batch. You can create delivery batches later.
                   </div>
                 </div>
@@ -1097,8 +1093,8 @@ export function CreateCourseModal({
                 </div>
 
                 {/* Recurring Schedule Builder */}
-                <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-xl">
-                  <span className="text-xs font-bold text-slate-900 block mb-3">
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700 rounded-xl">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white block mb-3">
                     Weekly Live Lesson Schedule Builder
                   </span>
                   <CourseScheduleBuilder
@@ -1116,13 +1112,13 @@ export function CreateCourseModal({
         {currentStep === 4 && (
           <div className="flex flex-col gap-4">
             {configureInitialBatch ? (
-              <div className="flex flex-col gap-3.5 p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+              <div className="flex flex-col gap-3.5 p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700 rounded-xl">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-xs font-bold text-slate-900">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
                       Mock Exam Scheduling
                     </span>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
                       Schedule practice tests for cohort assessment.
                     </div>
                   </div>
@@ -1132,7 +1128,7 @@ export function CreateCourseModal({
                 </div>
 
                 {mockExams.length === 0 ? (
-                  <div className="text-xs text-slate-400 italic p-3 text-center bg-white rounded-lg border border-slate-200">
+                  <div className="text-xs text-slate-400 dark:text-slate-400 italic p-3 text-center bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
                     No mock exams added. Click &quot;+ Add Mock Exam&quot; to add one.
                   </div>
                 ) : (
@@ -1140,12 +1136,12 @@ export function CreateCourseModal({
                     {mockExams.map((m, idx) => (
                       <div
                         key={idx}
-                        className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 bg-white border border-slate-200 rounded-lg"
+                        className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
                       >
                         <div className="flex-1 min-w-[140px]">
                           <input
                             type="text"
-                            className="w-full text-xs px-2 py-1.5 border border-slate-200 rounded font-medium"
+                            className="w-full text-xs px-2 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded font-medium"
                             value={m.title}
                             onChange={(e) => {
                               const v = e.target.value;
@@ -1159,7 +1155,7 @@ export function CreateCourseModal({
                         <div className="w-32">
                           <input
                             type="date"
-                            className="w-full text-xs px-2 py-1.5 border border-slate-200 rounded font-mono"
+                            className="w-full text-xs px-2 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded font-mono"
                             value={m.date}
                             onChange={(e) => {
                               const v = e.target.value;
@@ -1172,7 +1168,7 @@ export function CreateCourseModal({
                         <div className="flex items-center gap-1 font-mono text-[11px]">
                           <input
                             type="time"
-                            className="w-16 px-1 py-1 border border-slate-200 rounded"
+                            className="w-16 px-1 py-1 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded"
                             value={m.startTime}
                             onChange={(e) => {
                               const v = e.target.value;
@@ -1181,10 +1177,10 @@ export function CreateCourseModal({
                               );
                             }}
                           />
-                          <span>–</span>
+                          <span className="text-slate-500 dark:text-slate-400">–</span>
                           <input
                             type="time"
-                            className="w-16 px-1 py-1 border border-slate-200 rounded"
+                            className="w-16 px-1 py-1 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded"
                             value={m.endTime}
                             onChange={(e) => {
                               const v = e.target.value;
@@ -1193,17 +1189,17 @@ export function CreateCourseModal({
                               );
                             }}
                           />
-                          <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-sans font-semibold">
+                          <span className="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded font-sans font-semibold">
                             {getExamDurationDisplay(m.startTime, m.endTime)}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <div className="flex items-center gap-1 text-[11px] text-slate-500">
+                          <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                             <span>Total:</span>
                             <input
                               type="number"
                               min={1}
-                              className="w-14 text-xs px-1.5 py-1 border border-slate-200 rounded font-semibold text-slate-800"
+                              className="w-14 text-xs px-1.5 py-1 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded font-semibold text-slate-800 dark:text-slate-100"
                               value={m.totalMarks}
                               onChange={(e) => {
                                 const v = Number(e.target.value);
@@ -1213,13 +1209,13 @@ export function CreateCourseModal({
                               }}
                             />
                           </div>
-                          <div className="flex items-center gap-1 text-[11px] text-slate-500">
+                          <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                             <span>Pass:</span>
                             <input
                               type="number"
                               min={0}
                               max={m.totalMarks}
-                              className="w-14 text-xs px-1.5 py-1 border border-slate-200 rounded font-semibold text-slate-800"
+                              className="w-14 text-xs px-1.5 py-1 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded font-semibold text-slate-800 dark:text-slate-100"
                               value={m.passMarks}
                               onChange={(e) => {
                                 const v = Number(e.target.value);
@@ -1244,7 +1240,7 @@ export function CreateCourseModal({
                 )}
 
                 {/* Optional Final Exam */}
-                <div className="pt-2 border-t border-slate-200/80">
+                <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700">
                   <label className="flex items-center gap-2 cursor-pointer mb-2">
                     <input
                       type="checkbox"
@@ -1252,13 +1248,13 @@ export function CreateCourseModal({
                       onChange={(e) => setScheduleFinalExam(e.target.checked)}
                       className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
                     />
-                    <span className="text-xs font-bold text-slate-800">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                       Schedule Final Exam Now (Optional)
                     </span>
                   </label>
 
                   {scheduleFinalExam && (
-                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3 bg-white border border-slate-200 rounded-lg items-end">
+                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg items-end">
                       <div className="sm:col-span-2">
                         <Input
                           label="Final Exam Date"
@@ -1283,9 +1279,9 @@ export function CreateCourseModal({
                           onChange={(e) => setFinalExamEndTime(e.target.value)}
                         />
                       </div>
-                      <div className="text-xs text-slate-500 pb-2">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 pb-2">
                         Duration:{" "}
-                        <span className="font-semibold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded text-[11px]">
+                        <span className="font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded text-[11px]">
                           {getExamDurationDisplay(finalExamStartTime, finalExamEndTime)}
                         </span>
                       </div>
@@ -1313,72 +1309,93 @@ export function CreateCourseModal({
                 </div>
               </div>
             ) : (
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600">
-                <span className="font-semibold text-slate-800">Batch Scheduling Deferred:</span> No initial batch is being created at this time. Mock and final exams can be scheduled against future cohorts under the Course Details page.
+              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-600 dark:text-slate-400">
+                <span className="font-semibold text-slate-800 dark:text-slate-200">Batch Scheduling Deferred:</span> No initial batch is being created at this time. Mock and final exams can be scheduled against future cohorts under the Course Details page.
               </div>
             )}
 
             {/* Complete Configuration Summary Card */}
-            <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-xs flex flex-col gap-3">
-              <span className="text-xs font-bold text-slate-900 uppercase tracking-wider text-[11px] pb-1 border-b border-slate-100">
+            <div className="p-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xs flex flex-col gap-3">
+              <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px] pb-1 border-b border-slate-100 dark:border-slate-700">
                 Course Review Summary
               </span>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Course Name</span>
-                  <span className="font-semibold text-slate-900">{courseName || "—"}</span>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Course Name</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{courseName || "—"}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Academic Weeks</span>
-                  <span className="font-semibold text-slate-900">{durationWeeks} weeks</span>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Academic Weeks</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{durationWeeks} weeks</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Currency</span>
-                  <span className="font-semibold text-slate-900">{currencyCode}</span>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Currency</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{currencyCode}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Initial Status</span>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Initial Status</span>
                   <Badge variant={status === "ACTIVE" ? "success" : status === "INACTIVE" ? "danger" : "neutral"} size="sm">
                     {status}
                   </Badge>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-100">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-100 dark:border-slate-700">
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Configured Delivery Modes</span>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">
+                    {pricing.isFree ? "Course Access" : "Formats & Prices"}
+                  </span>
                   <div className="flex flex-col gap-1 mt-0.5">
-                    {modeIndividual && (
-                      <span className="font-medium text-slate-800">
-                        Individual: {formatCurrency(individualPrice, currencyCode)}
-                      </span>
-                    )}
-                    {modeGroup && (
-                      <span className="font-medium text-slate-800">
-                        Group / Batch: {formatCurrency(groupPrice, currencyCode)}
-                      </span>
+                    {pricing.isFree ? (
+                      <Badge variant="success" size="sm">Free Course</Badge>
+                    ) : (
+                      COURSE_FORMATS.filter((f) => pricing.formats[f].enabled).map((format) => (
+                        <span key={format} className="font-medium text-slate-800 dark:text-slate-200">
+                          <span className="font-bold">{COURSE_FORMAT_LABELS[format]}:</span>{" "}
+                          {DELIVERY_MODES.filter((m) => pricing.formats[format][m].enabled)
+                            .map(
+                              (m) =>
+                                `${m === "INDIVIDUAL" ? "Individual" : "Group"} ${formatCurrency(
+                                  pricing.formats[format][m].price,
+                                  currencyCode
+                                )}`
+                            )
+                            .join(" · ")}
+                          {format === "PHYSICAL" && buildPhysicalVenue(pricing) && (
+                            <span className="block text-[11px] font-normal text-slate-500 dark:text-slate-400 whitespace-pre-line">
+                              Venue: {buildPhysicalVenue(pricing)}
+                            </span>
+                          )}
+                        </span>
+                      ))
                     )}
                   </div>
                 </div>
 
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Accepted Payment Plans</span>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Accepted Payment Plans</span>
                   <div className="flex flex-wrap gap-1 mt-1">
-                    {payFull && <Badge variant="success" size="sm">Full Payment</Badge>}
-                    {payTwoInstallments && <Badge variant="neutral" size="sm">Two Installments</Badge>}
-                    {payMonthly && <Badge variant="neutral" size="sm">Monthly Payments</Badge>}
+                    {pricing.isFree ? (
+                      <span className="text-slate-500 dark:text-slate-400">None: no fees are charged</span>
+                    ) : (
+                      <>
+                        {payFull && <Badge variant="success" size="sm">Full Payment</Badge>}
+                        {payTwoInstallments && <Badge variant="neutral" size="sm">Two Installments</Badge>}
+                        {payMonthly && <Badge variant="neutral" size="sm">Monthly Payments</Badge>}
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
 
               {configureInitialBatch && (
-                <div className="pt-2 border-t border-slate-100 text-xs">
-                  <span className="text-slate-400 block text-[11px]">Initial Batch & Delivery</span>
-                  <span className="font-semibold text-slate-900">
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-700 text-xs">
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Initial Batch & Delivery</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">
                     {batchName} ({batchType === "CORE_THEORY" ? "Core Theory" : "Rapid Revision"})
                   </span>
-                  <span className="text-slate-500 block text-[11px]">
+                  <span className="text-slate-500 dark:text-slate-400 block text-[11px]">
                     Starts {scheduleValues.startDate} • {durationWeeks} live sessions • {mockExams.length} mock exam(s)
                     {scheduleFinalExam && " • Final exam scheduled"}
                   </span>
@@ -1389,7 +1406,7 @@ export function CreateCourseModal({
         )}
 
         {/* Wizard Footer Controls */}
-        <div className="flex items-center justify-between pt-3 border-t border-slate-100 mt-2">
+        <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 mt-2">
           {currentStep > 1 ? (
             <Button type="button" variant="outline" onClick={handleBack} disabled={isSubmitting}>
               ← Back
@@ -1418,6 +1435,8 @@ export function CreateCourseModal({
           </div>
         </div>
       </form>
+      </>
+      )}
 
       <ConfirmationModal
         isOpen={confirmCreateOpen}

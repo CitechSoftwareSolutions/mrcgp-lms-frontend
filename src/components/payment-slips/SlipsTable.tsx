@@ -29,29 +29,29 @@ function EmptyState({ status, isFiltering }: { status: SlipStatusFilter; isFilte
     ? "When a student uploads a bank slip it will appear here for you to review."
     : "Slips students upload for their payments will be listed here.";
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-12 text-center">
-      <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-4">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-12 text-center">
+      <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 mx-auto flex items-center justify-center mb-4">
         <FileTextIcon className="w-6 h-6" />
       </div>
-      <h3 className="text-base font-bold text-slate-900 mb-1">{title}</h3>
-      <p className="text-xs text-slate-500 max-w-sm mx-auto">{text}</p>
+      <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">{title}</h3>
+      <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">{text}</p>
     </div>
   );
 }
 
 function LoadingRows() {
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
       <div className="p-6 space-y-4">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="animate-pulse flex items-center justify-between gap-4 py-3 border-b border-slate-100 last:border-0">
+          <div key={i} className="animate-pulse flex items-center justify-between gap-4 py-3 border-b border-slate-100 dark:border-slate-800 last:border-0">
             <div className="w-1/4 space-y-2">
-              <div className="h-4 bg-slate-200 rounded w-3/4" />
-              <div className="h-3 bg-slate-100 rounded w-1/2" />
+              <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-3/4" />
+              <div className="h-3 bg-slate-100 dark:bg-slate-800 rounded w-1/2" />
             </div>
-            <div className="w-1/4 h-4 bg-slate-100 rounded" />
-            <div className="w-1/6 h-4 bg-slate-100 rounded" />
-            <div className="w-24 h-6 bg-slate-100 rounded-full" />
+            <div className="w-1/4 h-4 bg-slate-100 dark:bg-slate-800 rounded" />
+            <div className="w-1/6 h-4 bg-slate-100 dark:bg-slate-800 rounded" />
+            <div className="w-24 h-6 bg-slate-100 dark:bg-slate-800 rounded-full" />
           </div>
         ))}
       </div>

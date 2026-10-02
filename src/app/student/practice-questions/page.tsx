@@ -22,7 +22,6 @@ import {
   GraduationCap,
   Check,
 } from "lucide-react";
-import { PaymentOverdueBanner } from "@/components/common/PaymentOverdueBanner";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function PracticeQuestionsPage() {
@@ -274,29 +273,37 @@ export default function PracticeQuestionsPage() {
   const currentQuestion = questions[currentQuestionIndex] || null;
 
   return (
-    <div className="w-full max-w-5xl mx-auto space-y-6">
-      {/* Universal Payment Overdue Banner */}
-      <PaymentOverdueBanner />
-
+    <div className="w-full space-y-6 font-sans text-slate-800 dark:text-slate-200 pb-12">
       {/* Page Header & Enrolled Course Selector */}
-      <header className="space-y-4 border-b border-outline-variant/60 pb-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-xs">
-                <GraduationCap className="w-5 h-5" />
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">
-                Practice Questions
-              </h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-primary text-on-primary rounded-xl shadow-xs">
+              <GraduationCap className="w-5 h-5" />
             </div>
-            <p className="text-sm font-body-md text-on-surface-variant">
-              Select your enrolled course and module to practice self-study revision questions one by one.
-            </p>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+              Practice Questions
+            </h1>
           </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+            Select your enrolled course and module to practice self-study revision questions one by one.
+          </p>
 
-          {/* Actions & Profile in Top Right */}
-          <div className="flex items-center gap-3">
+          {progress.total > 0 && (
+            <div className="flex items-center gap-2 mt-3 flex-wrap">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                Total: {progress.total}
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary/10 dark:bg-primary/20 text-primary dark:text-emerald-300 border border-primary/20 dark:border-primary/40">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                Reviewed: {progress.reviewed}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Actions & Course Selector in Top Right */}
+        <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
             {/* Premium Custom Enrolled Course Selector */}
             {courses.length > 0 && (
               <div className="relative" ref={dropdownRef}>
@@ -402,8 +409,7 @@ export default function PracticeQuestionsPage() {
               </div>
             )}
           </div>
-        </div>
-      </header>
+      </div>
 
       {/* No Enrolled Courses State */}
       {!coursesLoading && courses.length === 0 ? (

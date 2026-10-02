@@ -332,7 +332,7 @@ export default function AdminStudentsListPage() {
   };
 
   return (
-    <div className="space-y-6 font-sans text-slate-800 pb-12">
+    <div className="space-y-6 font-sans text-slate-800 dark:text-slate-200 pb-12">
       {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200">
@@ -354,28 +354,31 @@ export default function AdminStudentsListPage() {
       )}
 
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
         <div>
-          <div className="flex items-center gap-2.5 mb-1">
+          <div className="flex items-center gap-2.5">
             <div className="p-2 bg-primary text-on-primary rounded-xl shadow-xs">
-              <UserCheck className="w-5 h-5" />
+              <Users className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
               Student Directory
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-bold border border-primary/20">
-                {pagination.total} Students
-              </span>
             </h1>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
             View and manage students, cohort allocations, payment plans, and student profiles.
           </p>
+
+          <div className="flex items-center gap-2 mt-3 flex-wrap">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+              Total: {pagination.total}
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
           <Link
             href="/admin/students/new"
-            className="px-4 py-2.5 bg-primary hover:opacity-90 text-on-primary rounded-xl text-xs font-bold transition-all shadow-xs hover:shadow flex items-center gap-1.5 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary hover:opacity-90 text-on-primary rounded-xl text-xs font-semibold shadow-xs cursor-pointer transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>Add Student</span>
@@ -952,22 +955,22 @@ export default function AdminStudentsListPage() {
       {/* ========================================================= */}
       {deleteModalOpen && selectedStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-150 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-150 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-black text-slate-900">Delete Student Account?</h3>
-                <p className="text-xs text-slate-500">{selectedStudent.user?.fullName} ({selectedStudent.studentCode || `STU-${selectedStudent.studentId}`})</p>
+                <h3 className="text-base font-black text-slate-900 dark:text-white">Delete Student Account?</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{selectedStudent.user?.fullName} ({selectedStudent.studentCode || `STU-${selectedStudent.studentId}`})</p>
               </div>
             </div>
 
-            <div className="p-3.5 bg-rose-50/60 rounded-2xl border border-rose-200 text-rose-950 text-xs leading-relaxed">
-              <p className="font-bold text-rose-800 mb-1">Confirm Permanent Deletion</p>
-              <p className="text-slate-600">
+            <div className="p-3.5 bg-rose-50/60 dark:bg-rose-950/30 rounded-2xl border border-rose-200 dark:border-rose-800 text-rose-950 dark:text-rose-200 text-xs leading-relaxed">
+              <p className="font-bold text-rose-800 dark:text-rose-300 mb-1">Confirm Permanent Deletion</p>
+              <p className="text-slate-600 dark:text-slate-300">
                 Are you sure you want to delete student{" "}
-                <span className="font-bold text-slate-900">{selectedStudent.user?.fullName}</span>? All enrolled courses, cohort batches, progress records, and login credentials will be permanently removed.
+                <span className="font-bold text-slate-900 dark:text-white">{selectedStudent.user?.fullName}</span>? All enrolled courses, cohort batches, progress records, and login credentials will be permanently removed.
               </p>
             </div>
 
@@ -975,7 +978,7 @@ export default function AdminStudentsListPage() {
               <button
                 type="button"
                 onClick={() => setDeleteModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -997,44 +1000,44 @@ export default function AdminStudentsListPage() {
       {/* ========================================================= */}
       {viewModalOpen && selectedStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 animate-in fade-in zoom-in-95 duration-150 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full p-6 animate-in fade-in zoom-in-95 duration-150 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
-                <h3 className="text-base font-bold text-slate-900">{selectedStudent.user?.fullName}</h3>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">{selectedStudent.user?.fullName}</h3>
                 <p className="text-xs font-mono font-semibold text-primary">
                   {selectedStudent.studentCode || `STU-${selectedStudent.studentId}`}
                 </p>
               </div>
               <button
                 onClick={() => setViewModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-2.5 text-xs text-slate-700">
+            <div className="space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
               <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-slate-400" />
+                <Mail className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                 <span className="font-semibold">{selectedStudent.user?.email}</span>
               </div>
               <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-slate-400" />
+                <Phone className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                 <span>{selectedStudent.user?.phone || "No phone provided"}</span>
               </div>
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-slate-400" />
+                <Calendar className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                 <span>
                   DOB: {formatDate(selectedStudent.dob)}
                 </span>
               </div>
               <div className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-slate-400 mt-0.5" />
+                <MapPin className="w-4 h-4 text-slate-400 dark:text-slate-500 mt-0.5" />
                 <span>{selectedStudent.address || "No address provided"}</span>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
               <Link
                 href={`/admin/students/${selectedStudent.studentId}`}
                 className="px-4 py-2 rounded-xl bg-primary hover:opacity-90 text-on-primary text-xs font-semibold cursor-pointer transition-all shadow-xs"
@@ -1043,7 +1046,7 @@ export default function AdminStudentsListPage() {
               </Link>
               <button
                 onClick={() => setViewModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer hover:bg-slate-50"
+                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Close
               </button>
@@ -1057,26 +1060,26 @@ export default function AdminStudentsListPage() {
       {/* ========================================================= */}
       {bulkDeleteModalOpen && selectedStudentIds.length > 0 && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-150 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-150 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-black text-slate-900">
+                <h3 className="text-base font-black text-slate-900 dark:text-white">
                   Delete {selectedStudentIds.length} Student Accounts?
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Permanent removal of selected student accounts
                 </p>
               </div>
             </div>
 
-            <div className="p-3.5 bg-rose-50/60 rounded-2xl border border-rose-200 text-rose-950 text-xs leading-relaxed space-y-1">
-              <p className="font-bold text-rose-800">Warning: Permanent Bulk Action</p>
-              <p className="text-slate-600">
+            <div className="p-3.5 bg-rose-50/60 dark:bg-rose-950/30 rounded-2xl border border-rose-200 dark:border-rose-800 text-rose-950 dark:text-rose-200 text-xs leading-relaxed space-y-1">
+              <p className="font-bold text-rose-800 dark:text-rose-300">Warning: Permanent Bulk Action</p>
+              <p className="text-slate-600 dark:text-slate-300">
                 Are you sure you want to permanently delete{" "}
-                <span className="font-bold text-slate-900">{selectedStudentIds.length} selected students</span>? All their cohort enrollments, course records, and login credentials will be removed.
+                <span className="font-bold text-slate-900 dark:text-white">{selectedStudentIds.length} selected students</span>? All their cohort enrollments, course records, and login credentials will be removed.
               </p>
             </div>
 
@@ -1085,7 +1088,7 @@ export default function AdminStudentsListPage() {
                 type="button"
                 onClick={() => setBulkDeleteModalOpen(false)}
                 disabled={actionLoading}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 Cancel
               </button>

@@ -103,7 +103,7 @@ export default function StudentFeedbackPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
+    <div className="w-full space-y-6 font-sans text-slate-800 dark:text-slate-200 pb-12">
       {/* Toast Notification */}
       {toastMsg && (
         <div className="fixed top-20 right-6 z-50 bg-emerald-800 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-bold animate-in slide-in-from-top duration-200">
@@ -112,30 +112,44 @@ export default function StudentFeedbackPage() {
         </div>
       )}
 
-      {/* Hero Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
-        <div className="flex items-start gap-3.5">
-          <div className="p-3 bg-primary/10 text-primary dark:text-emerald-400 rounded-2xl border border-primary/20 shrink-0 mt-0.5">
-            <MessageSquare className="w-6 h-6 text-primary dark:text-emerald-400" />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-primary text-on-primary rounded-xl shadow-xs">
+              <MessageSquare className="w-5 h-5" />
+            </div>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
               Feedback & Evaluations
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed max-w-2xl">
-              Your voice shapes our curriculum. Share feedback on your courses, video lectures, and mock quizzes to help tutors continuously elevate teaching standards.
-            </p>
           </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+            Share feedback on your courses, video lectures, and mock quizzes to help tutors continuously elevate teaching standards.
+          </p>
+
+          {totalCount > 0 && (
+            <div className="flex items-center gap-2 mt-3 flex-wrap">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                Total: {totalCount}
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary/10 dark:bg-primary/20 text-primary dark:text-emerald-300 border border-primary/20 dark:border-primary/40">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                Resolved: {resolvedCount}
+              </span>
+            </div>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-xs transition-all shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Share Feedback</span>
-        </button>
+        <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary hover:opacity-90 text-on-primary font-semibold text-xs rounded-xl shadow-xs transition-all shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Share Feedback</span>
+          </button>
+        </div>
       </div>
 
       {/* KPI Cards */}
@@ -261,7 +275,7 @@ export default function StudentFeedbackPage() {
               <button
                 type="button"
                 onClick={() => setStatusFilter("ALL")}
-                className="text-xs text-primary font-bold hover:underline cursor-pointer"
+                className="text-xs text-primary dark:text-emerald-400 font-bold hover:underline cursor-pointer"
               >
                 Reset filter
               </button>
@@ -357,7 +371,7 @@ export default function StudentFeedbackPage() {
                   })}
                 </span>
                 {item.isAnonymous && (
-                  <span className="text-slate-400 italic">Submitted Anonymously</span>
+                  <span className="text-slate-400 dark:text-slate-500 italic">Submitted Anonymously</span>
                 )}
               </div>
             </div>

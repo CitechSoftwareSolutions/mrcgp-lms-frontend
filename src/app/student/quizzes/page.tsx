@@ -84,21 +84,29 @@ export default function StudentQuizzesPage() {
   });
 
   return (
-    <div className="w-full text-slate-900 dark:text-slate-100">
+    <div className="w-full space-y-6 font-sans text-slate-800 dark:text-slate-200 pb-12">
       {/* Page Header */}
-      <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-primary text-on-primary rounded-xl shadow-xs">
               <HelpCircle className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
               Quizzes
             </h1>
           </div>
-          <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
-            Manage your upcoming quizzes and review your past exam performance.
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+            Manage your scheduled quizzes, test your knowledge, and review past exam performance.
           </p>
+
+          {quizzes.length > 0 && (
+            <div className="flex items-center gap-2 mt-3 flex-wrap">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                Total: {quizzes.length}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 

@@ -17,6 +17,8 @@ import {
   MATERIAL_TYPE_ACCEPT,
   CATEGORY_ALLOWED_TYPES,
   isFileBackedType,
+  formatWeekLabel,
+  MAX_WEEK_NUMBER,
 } from "../../types/material.types";
 import {
   AlertCircleIcon,
@@ -64,6 +66,9 @@ export function CreateMaterialModal({
   const [visibility, setVisibility] = useState<MaterialVisibility>("VISIBLE");
   const [allowDownload, setAllowDownload] = useState(true);
   const [deadlineAt, setDeadlineAt] = useState("");
+  // Which week of the course these materials belong to. "" means no particular
+  // week, which is a legitimate choice, not an unfinished form.
+  const [weekNumber, setWeekNumber] = useState<number | "">("");
 
   // Multi-material bulk queue state
   const [queuedItems, setQueuedItems] = useState<BulkMaterialQueueItem[]>([]);
@@ -128,6 +133,8 @@ export function CreateMaterialModal({
   const handleCourseChange = (newCourseId: number | "") => {
     setSelectedCourseId(newCourseId);
     setModuleId("");
+    // A week only means something within its course, so it does not carry over.
+    setWeekNumber("");
 
     if (newCourseId && batchId) {
       const isBatchValid = batches.some(
@@ -150,6 +157,15 @@ export function CreateMaterialModal({
       }
     }
   };
+
+  // Week options come from the course's own length, so an administrator cannot
+  // file a material into a week the course does not have. A course with no
+  // usable duration falls back to a free-typed number, bounded by the backend.
+  const selectedCourse = courses.find((c) => Number(c.courseId) === Number(selectedCourseId));
+  const courseWeekCount =
+    selectedCourse && Number(selectedCourse.durationWeeks) > 0
+      ? Math.min(Number(selectedCourse.durationWeeks), MAX_WEEK_NUMBER)
+      : 0;
 
   // Fetch modules when course changes
   // REQUIREMENT 1: If course has only 1 module (single unified course), auto-assign moduleId!
@@ -206,6 +222,7 @@ export function CreateMaterialModal({
       setSingleFileUrl("");
       setSingleTextContent("");
       setDeadlineAt("");
+      setWeekNumber("");
       setVisibility("VISIBLE");
       setAllowDownload(true);
       setErrorMessage(null);
@@ -357,6 +374,7 @@ export function CreateMaterialModal({
           category,
           materialType,
           title: finalItems[0].title,
+          weekNumber: weekNumber === "" ? undefined : Number(weekNumber),
           description: description.trim() || undefined,
           file: finalItems[0].file,
           fileUrl: finalItems[0].fileUrl,
@@ -373,6 +391,7 @@ export function CreateMaterialModal({
           batchId: Number(batchId),
           category,
           materialType,
+          weekNumber: weekNumber === "" ? undefined : Number(weekNumber),
           description: description.trim() || undefined,
           allowDownload,
           visibility,
@@ -604,6 +623,45 @@ export function CreateMaterialModal({
               />
             )}
           </div>
+        </div>
+
+        {/* STEP 3b — Course Week. Optional: a standing reference that belongs to
+            no particular week is filed without one and grouped separately for
+            the student. */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            Course Week
+          </label>
+          {courseWeekCount > 0 ? (
+            <select
+              value={weekNumber}
+              onChange={(e) => setWeekNumber(e.target.value ? Number(e.target.value) : "")}
+              disabled={!selectedCourseId}
+              className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"
+            >
+              <option value="">{formatWeekLabel(null)}</option>
+              {Array.from({ length: courseWeekCount }, (_, i) => i + 1).map((week) => (
+                <option key={`week-${week}`} value={week}>
+                  {formatWeekLabel(week)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <Input
+              type="number"
+              min={1}
+              max={MAX_WEEK_NUMBER}
+              placeholder="Leave blank for no specific week"
+              value={weekNumber}
+              onChange={(e) => setWeekNumber(e.target.value ? Number(e.target.value) : "")}
+              disabled={!selectedCourseId}
+            />
+          )}
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 m-0">
+            {selectedCourseId
+              ? "Students browse a course week by week. Leave this blank to file the material outside any week."
+              : "Choose a course first."}
+          </p>
         </div>
 
         {/* STEP 4 — Material Content & File-backed Multi-Upload Queue */}

@@ -5,6 +5,86 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 
+interface PasswordCondition {
+  id: string;
+  label: string;
+  met: boolean;
+}
+
+interface PasswordAnalysis {
+  conditions: PasswordCondition[];
+  metCount: number;
+  strengthLabel: string;
+  strengthColor: string;
+  strengthTextColor: string;
+  activeBars: number;
+}
+
+function evaluatePassword(password: string): PasswordAnalysis {
+  const conditions: PasswordCondition[] = [
+    { id: "length", label: "At least 8 characters", met: password.length >= 8 },
+    { id: "upper", label: "Uppercase letter (A-Z)", met: /[A-Z]/.test(password) },
+    { id: "lower", label: "Lowercase letter (a-z)", met: /[a-z]/.test(password) },
+    { id: "number", label: "One number (0-9)", met: /[0-9]/.test(password) },
+    { id: "special", label: "Special symbol (!@#$...)", met: /[^A-Za-z0-9]/.test(password) },
+  ];
+
+  const metCount = conditions.filter((c) => c.met).length;
+
+  if (!password) {
+    return {
+      conditions,
+      metCount: 0,
+      strengthLabel: "Enter a password",
+      strengthColor: "bg-slate-200",
+      strengthTextColor: "text-slate-400",
+      activeBars: 0,
+    };
+  }
+
+  if (metCount <= 2) {
+    return {
+      conditions,
+      metCount,
+      strengthLabel: "Weak",
+      strengthColor: "bg-rose-500",
+      strengthTextColor: "text-rose-600",
+      activeBars: 1,
+    };
+  }
+
+  if (metCount === 3) {
+    return {
+      conditions,
+      metCount,
+      strengthLabel: "Fair",
+      strengthColor: "bg-amber-500",
+      strengthTextColor: "text-amber-600",
+      activeBars: 2,
+    };
+  }
+
+  if (metCount === 4) {
+    return {
+      conditions,
+      metCount,
+      strengthLabel: "Good",
+      strengthColor: "bg-emerald-500",
+      strengthTextColor: "text-emerald-600",
+      activeBars: 3,
+    };
+  }
+
+  return {
+    conditions,
+    metCount,
+    strengthLabel: password.length >= 12 ? "Very Strong" : "Strong",
+    strengthColor: "bg-emerald-600",
+    strengthTextColor: "text-emerald-700",
+    activeBars: 4,
+  };
+}
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -20,6 +100,8 @@ function LoginForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const pwdAnalysis = evaluatePassword(newPassword);
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -62,8 +144,8 @@ function LoginForm() {
         return;
       }
 
-      // If user came via onboarding link (initial query param), transition to First-Time Password Change step
-      const hasInitialParam = Boolean(searchParams.get("initial"));
+      // If user came via onboarding link (initial or password query param), transition to First-Time Password Change step
+      const hasInitialParam = Boolean(searchParams.get("initial") || searchParams.get("password"));
       if (hasInitialParam) {
         setIsFirstTimeMode(true);
         return;
@@ -111,7 +193,7 @@ function LoginForm() {
         currentPassword: password,
         newPassword,
       });
-      // firstTimeLogin automatically redirects to /student/learn
+      // firstTimeLogin automatically redirects to /student/dashboard
     } catch (err: any) {
       if (err.errors) {
         setFieldErrors(err.errors);
@@ -357,10 +439,15 @@ function LoginForm() {
                     id="newPassword"
                     name="newPassword"
                     type={showNewPassword ? "text" : "password"}
-                    placeholder="At least 8 characters"
+                    placeholder="Create a strong password"
                     autoComplete="new-password"
                     value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      if (fieldErrors.newPassword) {
+                        setFieldErrors((prev) => ({ ...prev, newPassword: "" }));
+                      }
+                    }}
                   />
                   <button
                     aria-label="Toggle new password visibility"
@@ -383,6 +470,61 @@ function LoginForm() {
                 {fieldErrors.newPassword && (
                   <p className="text-[11px] text-rose-600 font-medium mt-1">{fieldErrors.newPassword}</p>
                 )}
+
+                {/* Password Strength & Criteria Card */}
+                <div className="mt-2.5 p-3 rounded-xl bg-slate-50/90 border border-slate-200/80 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-500 font-medium">Password Strength:</span>
+                    <span className={`font-semibold transition-colors duration-200 ${pwdAnalysis.strengthTextColor}`}>
+                      {pwdAnalysis.strengthLabel}
+                    </span>
+                  </div>
+
+                  {/* 4 Segmented Strength Indicator */}
+                  <div className="grid grid-cols-4 gap-1.5 h-1.5 w-full">
+                    {[0, 1, 2, 3].map((barIdx) => (
+                      <div
+                        key={barIdx}
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          barIdx < pwdAnalysis.activeBars
+                            ? pwdAnalysis.strengthColor
+                            : "bg-slate-200"
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Password Conditions Checklist */}
+                  <div className="pt-2 border-t border-slate-200/60">
+                    <p className="text-[11px] font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
+                      <svg className="w-3.5 h-3.5 text-[#0E9F6E]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                      </svg>
+                      <span>To make it strong, include:</span>
+                    </p>
+                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-1">
+                      {pwdAnalysis.conditions.map((cond) => (
+                        <li
+                          key={cond.id}
+                          className={`flex items-center gap-1.5 text-[11px] transition-colors duration-150 ${
+                            cond.met ? "text-emerald-700 font-medium" : "text-slate-400"
+                          }`}
+                        >
+                          {cond.met ? (
+                            <svg className="w-3.5 h-3.5 text-[#0E9F6E] shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                          ) : (
+                            <span className="w-3.5 h-3.5 flex items-center justify-center shrink-0">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+                            </span>
+                          )}
+                          <span>{cond.label}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               </div>
 
               {/* Confirm Password Field */}
@@ -401,7 +543,12 @@ function LoginForm() {
                     placeholder="Re-enter your new password"
                     autoComplete="new-password"
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      if (fieldErrors.confirmPassword) {
+                        setFieldErrors((prev) => ({ ...prev, confirmPassword: "" }));
+                      }
+                    }}
                   />
                   <button
                     aria-label="Toggle confirm password visibility"
@@ -421,6 +568,25 @@ function LoginForm() {
                     )}
                   </button>
                 </div>
+                {confirmPassword && newPassword && (
+                  <div className="flex items-center gap-1.5 mt-1.5 text-[11px]">
+                    {newPassword === confirmPassword ? (
+                      <span className="text-emerald-700 font-medium flex items-center gap-1">
+                        <svg className="w-3.5 h-3.5 text-[#0E9F6E]" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                        Passwords match
+                      </span>
+                    ) : (
+                      <span className="text-rose-500 font-medium flex items-center gap-1">
+                        <svg className="w-3.5 h-3.5 text-rose-500" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                        </svg>
+                        Passwords do not match
+                      </span>
+                    )}
+                  </div>
+                )}
                 {fieldErrors.confirmPassword && (
                   <p className="text-[11px] text-rose-600 font-medium mt-1">{fieldErrors.confirmPassword}</p>
                 )}

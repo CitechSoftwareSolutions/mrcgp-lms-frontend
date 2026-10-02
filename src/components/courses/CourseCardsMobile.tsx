@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Course } from "../../types/course.types";
 import { CourseStatusBadge } from "../ui/Badge";
 import { Button } from "../ui/Button";
-import { formatCurrency } from "../../utils/currency";
+import { stripCourseMetadata, getCourseCoverUrl } from "@/utils/course";
+import { CoursePriceSummary } from "./CoursePriceSummary";
 import {
   ClockIcon,
   EditIcon,
@@ -35,9 +36,7 @@ export function CourseCardsMobile({
   return (
     <div className="grid grid-cols-1 gap-3 md:hidden">
       {courses.map((course) => {
-        const formattedPrice = formatCurrency(course.price, course.currencyCode);
-        const groupOpt = course.deliveryOptions?.find((o) => o.mode === "GROUP");
-        const indOpt = course.deliveryOptions?.find((o) => o.mode === "INDIVIDUAL");
+        const coverUrl = getCourseCoverUrl(course.courseId, course.coverImageKey);
 
         const cardSelected = selectable && Boolean(isSelected?.(course.courseId));
 
@@ -51,6 +50,16 @@ export function CourseCardsMobile({
                 : "border-slate-200/90 hover:border-emerald-300"
             }`}
           >
+            {coverUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={coverUrl}
+                alt=""
+                className="w-full aspect-[16/7] rounded-lg object-cover border border-slate-200 bg-slate-100"
+                loading="lazy"
+              />
+            )}
+
             {/* Header: Title & Badge */}
             <div className="flex items-start justify-between gap-2">
               {selectable && (
@@ -81,9 +90,9 @@ export function CourseCardsMobile({
             </div>
 
             {/* Description Snippet */}
-            {course.description && (
-              <p className="text-xs text-slate-600 line-clamp-2">
-                {course.description}
+            {stripCourseMetadata(course.description) && (
+              <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
+                {stripCourseMetadata(course.description)}
               </p>
             )}
 
@@ -98,8 +107,8 @@ export function CourseCardsMobile({
               </div>
               <div>
                 <span className="text-slate-400 text-[11px] block">Tuition Price</span>
-                <span className="text-emerald-700 font-semibold mt-0.5 block">
-                  {groupOpt ? formatCurrency(groupOpt.price, course.currencyCode) : indOpt ? formatCurrency(indOpt.price, course.currencyCode) : formattedPrice}
+                <span className="mt-0.5 block">
+                  <CoursePriceSummary course={course} />
                 </span>
               </div>
             </div>

@@ -196,3 +196,47 @@ export interface BatchSummaryResult {
     endDate: string | null;
   };
 }
+
+/** GET /api/payments/overdue: one row per overdue installment */
+export interface OverdueInstallmentRow {
+  installmentId: number;
+  installmentNo: number;
+  amountDue: number;
+  dueDate: string;
+  status: InstallmentStatus;
+  daysOverdue: number;
+  enrollmentId: number;
+  studentId: number;
+  studentName: string | null;
+  studentCode: string | null;
+  studentEmail: string | null;
+  studentPhone: string | null;
+  batchId: number | null;
+  batchName: string | null;
+  courseId: number | null;
+  courseName: string | null;
+}
+
+export interface OverdueSummary {
+  asOf: string;
+  totalOverdueAmount: number;
+  totalOverdueInstallments: number;
+  studentsAffected: number;
+}
+
+export interface OverdueListParams {
+  page?: number;
+  limit?: number;
+  courseId?: number;
+  batchId?: number;
+  /** Matches a student's name or student code */
+  search?: string;
+  sortBy?: "dueDate" | "amountDue";
+  sortOrder?: "asc" | "desc";
+}
+
+export interface OverdueListResult {
+  installments: OverdueInstallmentRow[];
+  summary: OverdueSummary;
+  pagination: PaymentPagination;
+}

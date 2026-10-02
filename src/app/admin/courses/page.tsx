@@ -22,10 +22,13 @@ import {
   createCourse,
   updateCourse,
   deleteCourse,
+  uploadCourseCover,
+  removeCourseCover,
 } from "@/services/course.service";
 import { ApiError } from "@/services/api";
 import {
   Course,
+  CourseCoverChange,
   CourseFilters,
   CourseStatus,
   CreateCourseInput,
@@ -172,18 +175,58 @@ export default function AdminCoursesPage() {
   }, [filters]);
 
   // Handlers
-  const handleCreateCourse = async (input: CreateCourseInput) => {
-    const created = await createCourse(input);
-    addToast("success", `"${created.courseName}" was created successfully.`, "Course Created");
-    await Promise.all([loadCourses(), loadAllCourses()]);
+  // Applies a cover image change once the course itself is saved. The course is
+  // already stored by then, so a failure is reported without undoing the save.
+  // Resolves to the resulting cover key, or undefined when nothing changed.
+  const applyCoverChange = async (
+    courseId: number,
+    cover: CourseCoverChange
+  ): Promise<string | null | undefined> => {
+    if (!cover.file && !cover.remove) return undefined;
+    try {
+      if (cover.file) {
+        return (await uploadCourseCover(courseId, cover.file)).coverImageKey;
+      }
+      await removeCourseCover(courseId);
+      return null;
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : "Unknown error";
+      addToast(
+        "warning",
+        `The course was saved, but the cover image could not be ${cover.file ? "uploaded" : "removed"}: ${reason}`,
+        "Cover Image"
+      );
+      return undefined;
+    }
   };
 
-  const handleUpdateCourse = async (courseId: number, input: UpdateCourseInput) => {
+  const handleCreateCourse = async (input: CreateCourseInput, cover: CourseCoverChange): Promise<Course> => {
+    const created = await createCourse(input);
+    const coverImageKey = await applyCoverChange(created.courseId, cover);
+    addToast("success", `"${created.courseName}" was created successfully.`, "Course Created");
+    await Promise.all([loadCourses(), loadAllCourses()]);
+    return coverImageKey === undefined ? created : { ...created, coverImageKey };
+  };
+
+  const handleUpdateCourse = async (courseId: number, input: UpdateCourseInput, cover: CourseCoverChange) => {
     const updated = await updateCourse(courseId, input);
+    const coverImageKey = await applyCoverChange(courseId, cover);
     addToast("success", `"${updated.courseName}" has been updated.`, "Course Updated");
+    const venueNotice = updated.venueNotification;
+    if (venueNotice?.error) {
+      addToast("warning", `The venue was saved, but ${venueNotice.error.toLowerCase()}.`, "Venue Changed");
+    } else if (venueNotice?.notified) {
+      addToast(
+        "info",
+        `${venueNotice.recipientCount} enrolled student${venueNotice.recipientCount === 1 ? " was" : "s were"} notified of the new venue.`,
+        "Venue Changed"
+      );
+    } else if (venueNotice) {
+      addToast("info", "The venue was updated. No students are enrolled yet, so no one was notified.", "Venue Changed");
+    }
     // If details drawer is open for this course, update it
     if (detailDrawerCourse?.courseId === courseId) {
-      setDetailDrawerCourse(updated);
+      setDetailDrawerCourse(coverImageKey === undefined ? updated : { ...updated, coverImageKey });
     }
     await Promise.all([loadCourses(), loadAllCourses()]);
   };

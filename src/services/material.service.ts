@@ -27,6 +27,7 @@ export async function createMaterialsBulk(
       batchId: input.batchId,
       category: input.category,
       materialType: input.materialType,
+      weekNumber: input.weekNumber ?? undefined,
       title: item.title,
       description: input.description,
       fileUrl: item.fileUrl,
@@ -60,8 +61,12 @@ export async function getMaterials(
   if (filters.page) params.append("page", filters.page.toString());
   if (filters.limit) params.append("limit", filters.limit.toString());
   if (filters.search) params.append("search", filters.search);
+  if (filters.courseId) params.append("courseId", filters.courseId.toString());
   if (filters.moduleId) params.append("moduleId", filters.moduleId.toString());
   if (filters.batchId) params.append("batchId", filters.batchId.toString());
+  if (filters.weekNumber !== undefined) {
+    params.append("weekNumber", String(filters.weekNumber));
+  }
   if (filters.category) params.append("category", filters.category);
   if (filters.materialType) params.append("materialType", filters.materialType);
   if (filters.visibility) params.append("visibility", filters.visibility);
@@ -122,6 +127,10 @@ export async function createMaterial(
   formData.append("materialType", input.materialType);
   formData.append("title", input.title);
 
+  if (input.weekNumber !== undefined && input.weekNumber !== null) {
+    formData.append("weekNumber", input.weekNumber.toString());
+  }
+
   if (input.description) {
     formData.append("description", input.description);
   }
@@ -177,6 +186,10 @@ export async function updateMaterial(
   if (input.batchId) formData.append("batchId", input.batchId.toString());
   if (input.category) formData.append("category", input.category);
   if (input.materialType) formData.append("materialType", input.materialType);
+  // An explicit null unfiles the material from its week; undefined leaves it be.
+  if (input.weekNumber !== undefined) {
+    formData.append("weekNumber", input.weekNumber === null ? "" : input.weekNumber.toString());
+  }
   if (input.file) formData.append("file", input.file);
   if (input.fileUrl) formData.append("fileUrl", input.fileUrl);
   if (input.textContent !== undefined) formData.append("textContent", input.textContent);
