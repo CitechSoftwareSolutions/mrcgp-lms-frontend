@@ -113,11 +113,11 @@ export default function MockExamsLandingPage() {
               <Layers className="w-5 h-5" />
             </div>
             <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Mock Exams
+              Practice Questions
             </h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            Generate custom simulated exam papers tailored to your revision schedule or mixed practice.
+            Generate custom simulated practice papers tailored to your revision schedule or mixed practice.
           </p>
         </div>
 
@@ -128,7 +128,7 @@ export default function MockExamsLandingPage() {
               <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Course:</span>
               <select
                 id="course-selector"
-                aria-label="Filter mock exams by course"
+                aria-label="Filter practice questions by course"
                 value={selectedCourseId || ""}
                 onChange={(e) => setSelectedCourseId(Number(e.target.value))}
                 className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-primary shadow-xs cursor-pointer"
