@@ -1,0 +1,1135 @@
+import React, { useState } from "react";
+import {
+  CreateCourseInput,
+  CourseStatus,
+  DeliveryMode,
+  CoursePaymentType,
+  ExamType,
+} from "../../types/course.types";
+import { Modal } from "../ui/Modal";
+import { Input } from "../ui/Input";
+import { Select } from "../ui/Select";
+import { Button } from "../ui/Button";
+import { Badge } from "../ui/Badge";
+import { CourseScheduleBuilder, ScheduleBuilderValues } from "./CourseScheduleBuilder";
+import { formatCurrency, formatCurrencyDecimal } from "../../utils/currency";
+
+interface CreateCourseModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (data: CreateCourseInput) => Promise<void>;
+}
+
+const CURRENCIES = [
+  { code: "GBP", label: "GBP — British Pound (£)" },
+  { code: "USD", label: "USD — US Dollar ($)" },
+  { code: "EUR", label: "EUR — Euro (€)" },
+  { code: "LKR", label: "LKR — Sri Lankan Rupee (Rs)" },
+];
+
+export function CreateCourseModal({
+  isOpen,
+  onClose,
+  onSubmit,
+}: CreateCourseModalProps) {
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
+
+  // STEP 1: Details
+  const [courseName, setCourseName] = useState("");
+  const [description, setDescription] = useState("");
+  const [durationWeeks, setDurationWeeks] = useState<number | "">(12);
+  const [status, setStatus] = useState<CourseStatus>("DRAFT");
+
+  // STEP 2: Delivery & Pricing
+  const [currencyCode, setCurrencyCode] = useState("GBP");
+  const [modeIndividual, setModeIndividual] = useState(true);
+  const [modeGroup, setModeGroup] = useState(true);
+  const [individualPrice, setIndividualPrice] = useState<string>("650.00");
+  const [groupPrice, setGroupPrice] = useState<string>("450.00");
+
+  const [payFull, setPayFull] = useState(true);
+  const [payTwoInstallments, setPayTwoInstallments] = useState(true);
+  const [payMonthly, setPayMonthly] = useState(false);
+
+  // STEP 3: Initial Delivery (Optional Batch & Schedule)
+  const [configureInitialBatch, setConfigureInitialBatch] = useState(false);
+  const [batchName, setBatchName] = useState("Autumn 2026 Cohort 1");
+  const [batchType, setBatchType] = useState<"CORE_THEORY" | "RAPID_REVISION">("CORE_THEORY");
+  const [capacity, setCapacity] = useState<number | "">(50);
+  const [accessStatus, setAccessStatus] = useState<"OPEN" | "CLOSED">("OPEN");
+
+  const [scheduleValues, setScheduleValues] = useState<ScheduleBuilderValues>({
+    startDate: "2026-10-12",
+    academicWeeks: 12,
+    recurringDay: 6, // Saturday
+    startTime: "18:00",
+    endTime: "20:00",
+    timezone: "Europe/London",
+    liveUrl: "",
+  });
+
+  // STEP 4: Exams
+  const [mockExams, setMockExams] = useState<
+    Array<{
+      title: string;
+      date: string;
+      startTime: string;
+      endTime: string;
+      totalMarks: number;
+      passMarks: number;
+    }>
+  >([
+    {
+      title: "Mock Exam 1 — Clinical Problem Solving",
+      date: "2026-11-14",
+      startTime: "09:00",
+      endTime: "11:00",
+      totalMarks: 100,
+      passMarks: 50,
+    },
+  ]);
+
+  const [scheduleFinalExam, setScheduleFinalExam] = useState(false);
+  const [finalExamDate, setFinalExamDate] = useState("2026-12-19");
+  const [finalExamStartTime, setFinalExamStartTime] = useState("09:00");
+  const [finalExamEndTime, setFinalExamEndTime] = useState("12:00");
+  const [finalExamTotalMarks, setFinalExamTotalMarks] = useState(100);
+  const [finalExamPassMarks, setFinalExamPassMarks] = useState(50);
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  function resetForm() {
+    setCurrentStep(1);
+    setCourseName("");
+    setDescription("");
+    setDurationWeeks(12);
+    setStatus("DRAFT");
+    setCurrencyCode("GBP");
+    setModeIndividual(true);
+    setModeGroup(true);
+    setIndividualPrice("650.00");
+    setGroupPrice("450.00");
+    setPayFull(true);
+    setPayTwoInstallments(true);
+    setPayMonthly(false);
+    setConfigureInitialBatch(false);
+    setBatchName("Autumn 2026 Cohort 1");
+    setBatchType("CORE_THEORY");
+    setCapacity(50);
+    setAccessStatus("OPEN");
+    setScheduleValues({
+      startDate: "2026-10-12",
+      academicWeeks: 12,
+      recurringDay: 6,
+      startTime: "18:00",
+      endTime: "20:00",
+      timezone: "Europe/London",
+      liveUrl: "",
+    });
+    setMockExams([
+      {
+        title: "Mock Exam 1 — Clinical Problem Solving",
+        date: "2026-11-14",
+        startTime: "09:00",
+        endTime: "11:00",
+        totalMarks: 100,
+        passMarks: 50,
+      },
+    ]);
+    setScheduleFinalExam(false);
+    setFinalExamDate("2026-12-19");
+    setFinalExamStartTime("09:00");
+    setFinalExamEndTime("12:00");
+    setFinalExamTotalMarks(100);
+    setFinalExamPassMarks(50);
+    setErrors({});
+    setApiError(null);
+  }
+
+  function handleClose() {
+    resetForm();
+    onClose();
+  }
+
+  // Update schedule academic weeks whenever step 1 durationWeeks changes
+  function handleDurationChange(weeks: number | "") {
+    setDurationWeeks(weeks);
+    if (typeof weeks === "number" && weeks > 0) {
+      setScheduleValues((prev) => ({ ...prev, academicWeeks: weeks }));
+    }
+  }
+
+  function validateStep(step: number): boolean {
+    const errs: Record<string, string> = {};
+
+    if (step === 1) {
+      if (!courseName.trim()) {
+        errs.courseName = "Course name is required.";
+      } else if (courseName.trim().length < 3) {
+        errs.courseName = "Course name must be at least 3 characters.";
+      }
+
+      if (durationWeeks === "" || !Number.isInteger(Number(durationWeeks))) {
+        errs.durationWeeks = "Academic Weeks must be a positive integer.";
+      } else if (Number(durationWeeks) < 1) {
+        errs.durationWeeks = "Academic Weeks must be at least 1.";
+      }
+    }
+
+    if (step === 2) {
+      if (!modeIndividual && !modeGroup) {
+        errs.deliveryMode = "At least one delivery mode (Individual or Group) must be selected.";
+      }
+
+      if (modeIndividual) {
+        if (individualPrice === "" || isNaN(Number(individualPrice))) {
+          errs.individualPrice = "Individual price is required.";
+        } else if (Number(individualPrice) < 0) {
+          errs.individualPrice = "Price cannot be negative.";
+        }
+      }
+
+      if (modeGroup) {
+        if (groupPrice === "" || isNaN(Number(groupPrice))) {
+          errs.groupPrice = "Group price is required.";
+        } else if (Number(groupPrice) < 0) {
+          errs.groupPrice = "Price cannot be negative.";
+        }
+      }
+
+      if (!payFull && !payTwoInstallments && !payMonthly) {
+        errs.paymentOptions = "Select at least one accepted payment option.";
+      }
+    }
+
+    if (step === 3 && configureInitialBatch) {
+      if (!batchName.trim()) {
+        errs.batchName = "Batch name is required.";
+      }
+      if (capacity === "" || Number(capacity) < 1) {
+        errs.capacity = "Capacity must be at least 1.";
+      }
+      if (!scheduleValues.startDate) {
+        errs.startDate = "Cohort start date is required.";
+      }
+      if (scheduleValues.liveUrl && scheduleValues.liveUrl.trim()) {
+        try {
+          const parsed = new URL(scheduleValues.liveUrl.trim());
+          if (parsed.protocol !== "https:") {
+            errs.liveUrl = "Live lesson URL must use secure https://";
+          } else if (parsed.username || parsed.password) {
+            errs.liveUrl = "URLs with embedded credentials or secrets are not permitted.";
+          }
+        } catch {
+          errs.liveUrl = "Please enter a valid secure HTTPS URL (e.g. https://zoom.us/j/123456789).";
+        }
+      }
+    }
+
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  }
+
+  function handleNext() {
+    if (!validateStep(currentStep)) return;
+    setCurrentStep((prev) => (prev < 4 ? ((prev + 1) as 1 | 2 | 3 | 4) : prev));
+  }
+
+  function handleBack() {
+    setErrors({});
+    setCurrentStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4) : prev));
+  }
+
+  function getExamDurationDisplay(startTime: string, endTime: string): string {
+    if (!startTime || !endTime) return "—";
+    const [sh, sm] = startTime.split(":").map(Number);
+    const [eh, em] = endTime.split(":").map(Number);
+    const diff = eh * 60 + em - (sh * 60 + sm);
+    if (diff <= 0) return "Invalid";
+    const h = Math.floor(diff / 60);
+    const m = diff % 60;
+    return h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+  }
+
+  function addMockExam() {
+    setMockExams((prev) => [
+      ...prev,
+      {
+        title: `Mock Exam ${prev.length + 1}`,
+        date: "2026-11-28",
+        startTime: "09:00",
+        endTime: "11:00",
+        totalMarks: 100,
+        passMarks: 50,
+      },
+    ]);
+  }
+
+  function removeMockExam(index: number) {
+    setMockExams((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setApiError(null);
+
+    // Validate all steps
+    if (!validateStep(1) || !validateStep(2)) return;
+    if (configureInitialBatch && !validateStep(3)) return;
+
+    setIsSubmitting(true);
+
+    try {
+      // 1. Build delivery options
+      const deliveryOptions: Array<{ mode: DeliveryMode; price: number }> = [];
+      if (modeIndividual) {
+        deliveryOptions.push({ mode: "INDIVIDUAL", price: Number(individualPrice) });
+      }
+      if (modeGroup) {
+        deliveryOptions.push({ mode: "GROUP", price: Number(groupPrice) });
+      }
+
+      // 2. Build payment options
+      const paymentOptions: CoursePaymentType[] = [];
+      if (payFull) paymentOptions.push("FULL_PAYMENT");
+      if (payTwoInstallments) paymentOptions.push("TWO_INSTALLMENTS");
+      if (payMonthly) paymentOptions.push("MONTHLY");
+
+      // 3. Fallback legacy price for backward compatibility
+      const fallbackPrice = modeGroup ? Number(groupPrice) : Number(individualPrice);
+
+      // 4. Initial batch payload if selected
+      let initialBatchData = undefined;
+      if (configureInitialBatch) {
+        // Calculate generated session dates
+        const base = new Date(scheduleValues.startDate);
+        const weeks = Number(durationWeeks);
+        const targetDay = Number(scheduleValues.recurringDay);
+        const [startH, startM] = scheduleValues.startTime.split(":").map(Number);
+        const [endH, endM] = scheduleValues.endTime.split(":").map(Number);
+
+        const sessions = [];
+        for (let w = 0; w < weeks; w++) {
+          const d = new Date(base.getTime());
+          d.setDate(d.getDate() + w * 7);
+          const curDay = d.getDay();
+          const diff = (targetDay - curDay + 7) % 7;
+          d.setDate(d.getDate() + diff);
+
+          const sStart = new Date(d);
+          sStart.setHours(startH, startM, 0, 0);
+
+          const sEnd = new Date(d);
+          sEnd.setHours(endH, endM, 0, 0);
+
+          sessions.push({
+            sessionNumber: w + 1,
+            title: `Week ${w + 1} — ${batchType === "CORE_THEORY" ? "Core Theory" : "Rapid Revision"}`,
+            scheduledStartAt: sStart.toISOString(),
+            scheduledEndAt: sEnd.toISOString(),
+            timezone: scheduleValues.timezone,
+            liveUrl: scheduleValues.liveUrl?.trim() || null,
+          });
+        }
+
+        // Exams array
+        const examsPayload: Array<{
+          title: string;
+          examType: ExamType;
+          startAt: string;
+          endAt: string;
+          totalMarks: number;
+          passMarks: number;
+        }> = [];
+
+        for (const m of mockExams) {
+          const s = new Date(m.date);
+          const [sh, sm] = m.startTime.split(":").map(Number);
+          s.setHours(sh, sm, 0, 0);
+
+          const e = new Date(m.date);
+          const [eh, em] = m.endTime.split(":").map(Number);
+          e.setHours(eh, em, 0, 0);
+
+          examsPayload.push({
+            title: m.title,
+            examType: "MOCK",
+            startAt: s.toISOString(),
+            endAt: e.toISOString(),
+            totalMarks: Number(m.totalMarks) || 100,
+            passMarks: Number(m.passMarks) || 50,
+          });
+        }
+
+        if (scheduleFinalExam) {
+          const fs = new Date(finalExamDate);
+          const [fsh, fsm] = finalExamStartTime.split(":").map(Number);
+          fs.setHours(fsh, fsm, 0, 0);
+
+          const fe = new Date(finalExamDate);
+          const [feh, fem] = finalExamEndTime.split(":").map(Number);
+          fe.setHours(feh, fem, 0, 0);
+
+          examsPayload.push({
+            title: "Final Board Readiness Assessment",
+            examType: "FINAL",
+            startAt: fs.toISOString(),
+            endAt: fe.toISOString(),
+            totalMarks: Number(finalExamTotalMarks) || 100,
+            passMarks: Number(finalExamPassMarks) || 50,
+          });
+        }
+
+        initialBatchData = {
+          batchName: batchName.trim(),
+          batchType,
+          capacity: Number(capacity),
+          accessStatus,
+          status: "ACTIVE" as const,
+          startDate: scheduleValues.startDate,
+          sessions,
+          exams: examsPayload,
+        };
+      }
+
+      await onSubmit({
+        courseName: courseName.trim(),
+        description: description.trim().length > 0 ? description.trim() : null,
+        durationWeeks: Number(durationWeeks),
+        price: fallbackPrice,
+        currencyCode,
+        status,
+        deliveryOptions,
+        paymentOptions,
+        initialBatch: initialBatchData,
+      });
+
+      handleClose();
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : "Failed to create course.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title="Create New Course & Delivery"
+      subtitle="Step-based curriculum definition, pricing configuration, and scheduling."
+      maxWidth="xl"
+    >
+      {/* Step Progress Header */}
+      <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-200">
+        <div className="flex items-center gap-2">
+          <span
+            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+              currentStep === 1
+                ? "bg-emerald-600 text-white"
+                : currentStep > 1
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-slate-100 text-slate-500"
+            }`}
+          >
+            1
+          </span>
+          <span className={`text-xs font-semibold ${currentStep === 1 ? "text-slate-900" : "text-slate-500"}`}>
+            Details
+          </span>
+        </div>
+
+        <div className="w-6 h-0.5 bg-slate-200" />
+
+        <div className="flex items-center gap-2">
+          <span
+            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+              currentStep === 2
+                ? "bg-emerald-600 text-white"
+                : currentStep > 2
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-slate-100 text-slate-500"
+            }`}
+          >
+            2
+          </span>
+          <span className={`text-xs font-semibold ${currentStep === 2 ? "text-slate-900" : "text-slate-500"}`}>
+            Delivery & Pricing
+          </span>
+        </div>
+
+        <div className="w-6 h-0.5 bg-slate-200" />
+
+        <div className="flex items-center gap-2">
+          <span
+            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+              currentStep === 3
+                ? "bg-emerald-600 text-white"
+                : currentStep > 3
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-slate-100 text-slate-500"
+            }`}
+          >
+            3
+          </span>
+          <span className={`text-xs font-semibold ${currentStep === 3 ? "text-slate-900" : "text-slate-500"}`}>
+            Delivery Batch
+          </span>
+        </div>
+
+        <div className="w-6 h-0.5 bg-slate-200" />
+
+        <div className="flex items-center gap-2">
+          <span
+            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+              currentStep === 4 ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-500"
+            }`}
+          >
+            4
+          </span>
+          <span className={`text-xs font-semibold ${currentStep === 4 ? "text-slate-900" : "text-slate-500"}`}>
+            Exams & Review
+          </span>
+        </div>
+      </div>
+
+      {apiError && (
+        <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700">
+          {apiError}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {/* STEP 1: Details */}
+        {currentStep === 1 && (
+          <div className="flex flex-col gap-4">
+            <Input
+              label="Course Name"
+              required
+              placeholder="e.g. MRCGP AKT & SCA Comprehensive Mastery"
+              value={courseName}
+              onChange={(e) => {
+                setCourseName(e.target.value);
+                if (errors.courseName) setErrors((prev) => ({ ...prev, courseName: "" }));
+              }}
+              error={errors.courseName}
+              helperText="Academic title of the medical curriculum."
+            />
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-semibold text-slate-800">
+                Description <span className="text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <textarea
+                rows={3}
+                className="w-full text-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors"
+                placeholder="Clinical syllabus scope, curriculum topics, exam competencies..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <Input
+                label="Academic Weeks"
+                type="number"
+                step="1"
+                min="1"
+                required
+                placeholder="12"
+                value={durationWeeks === "" ? "" : durationWeeks}
+                onChange={(e) =>
+                  handleDurationChange(
+                    e.target.value === "" ? "" : parseInt(e.target.value, 10)
+                  )
+                }
+                error={errors.durationWeeks}
+                helperText="Total teaching and assessment timeframe in weeks."
+              />
+
+              <Select
+                label="Course Status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as CourseStatus)}
+                helperText="Lifecycle state for administrative discovery."
+              >
+                <option value="DRAFT">Draft — In Preparation</option>
+                <option value="ACTIVE">Active — Available for Batches</option>
+                <option value="INACTIVE">Inactive — Archived</option>
+              </Select>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2: Delivery & Pricing */}
+        {currentStep === 2 && (
+          <div className="flex flex-col gap-4">
+            {/* Currency Selector */}
+            <Select
+              label="Configured Currency"
+              value={currencyCode}
+              onChange={(e) => setCurrencyCode(e.target.value)}
+              helperText="ISO 4217 standard currency applied to all course pricing options."
+            >
+              {CURRENCIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
+              ))}
+            </Select>
+
+            {/* Delivery Modes Selection */}
+            <div className="flex flex-col gap-2 p-3 bg-slate-50 border border-slate-200/90 rounded-xl">
+              <span className="text-xs font-semibold text-slate-900">
+                Supported Delivery Modes
+              </span>
+              <span className="text-[11px] text-slate-500">
+                Enable one or both modes with their respective tuition prices.
+              </span>
+
+              {errors.deliveryMode && (
+                <div className="text-xs text-rose-600 font-medium">{errors.deliveryMode}</div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
+                {/* Individual Mode */}
+                <div
+                  className={`p-3 rounded-lg border transition-all ${
+                    modeIndividual
+                      ? "border-emerald-500 bg-emerald-50/40"
+                      : "border-slate-200 bg-white opacity-70"
+                  }`}
+                >
+                  <label className="flex items-center gap-2 cursor-pointer mb-2">
+                    <input
+                      type="checkbox"
+                      checked={modeIndividual}
+                      onChange={(e) => setModeIndividual(e.target.checked)}
+                      className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                    />
+                    <span className="text-xs font-bold text-slate-800">
+                      Individual 1-on-1 Delivery
+                    </span>
+                  </label>
+                  {modeIndividual && (
+                    <Input
+                      label={`Individual Tuition Price (${currencyCode})`}
+                      type="text"
+                      inputMode="decimal"
+                      required
+                      placeholder="650.00"
+                      value={individualPrice}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "" || /^\d*\.?\d*$/.test(val)) {
+                          setIndividualPrice(val);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (individualPrice !== "") {
+                          setIndividualPrice(formatCurrencyDecimal(individualPrice));
+                        }
+                      }}
+                      error={errors.individualPrice}
+                    />
+                  )}
+                </div>
+
+                {/* Group Mode */}
+                <div
+                  className={`p-3 rounded-lg border transition-all ${
+                    modeGroup
+                      ? "border-emerald-500 bg-emerald-50/40"
+                      : "border-slate-200 bg-white opacity-70"
+                  }`}
+                >
+                  <label className="flex items-center gap-2 cursor-pointer mb-2">
+                    <input
+                      type="checkbox"
+                      checked={modeGroup}
+                      onChange={(e) => setModeGroup(e.target.checked)}
+                      className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                    />
+                    <span className="text-xs font-bold text-slate-800">
+                      Group / Cohort Batch Delivery
+                    </span>
+                  </label>
+                  {modeGroup && (
+                    <Input
+                      label={`Group Tuition Price (${currencyCode})`}
+                      type="text"
+                      inputMode="decimal"
+                      required
+                      placeholder="450.00"
+                      value={groupPrice}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "" || /^\d*\.?\d*$/.test(val)) {
+                          setGroupPrice(val);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (groupPrice !== "") {
+                          setGroupPrice(formatCurrencyDecimal(groupPrice));
+                        }
+                      }}
+                      error={errors.groupPrice}
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Allowed Payment Options */}
+            <div className="flex flex-col gap-2 p-3 bg-slate-50 border border-slate-200/90 rounded-xl">
+              <span className="text-xs font-semibold text-slate-900">
+                Accepted Payment Options
+              </span>
+              <span className="text-[11px] text-slate-500">
+                Choose which financial installment options are offered at student enrollment.
+              </span>
+
+              {errors.paymentOptions && (
+                <div className="text-xs text-rose-600 font-medium">{errors.paymentOptions}</div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-1">
+                <label className="flex items-start gap-2 p-2.5 bg-white border border-slate-200 rounded-lg cursor-pointer hover:border-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={payFull}
+                    onChange={(e) => setPayFull(e.target.checked)}
+                    className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                  />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-800">Full Payment</div>
+                    <div className="text-[10px] text-slate-500">100% upfront on enrollment</div>
+                  </div>
+                </label>
+
+                <label className="flex items-start gap-2 p-2.5 bg-white border border-slate-200 rounded-lg cursor-pointer hover:border-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={payTwoInstallments}
+                    onChange={(e) => setPayTwoInstallments(e.target.checked)}
+                    className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                  />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-800">Two Installments</div>
+                    <div className="text-[10px] text-slate-500">50% on start + 50% midpoint</div>
+                  </div>
+                </label>
+
+                <label className="flex items-start gap-2 p-2.5 bg-white border border-slate-200 rounded-lg cursor-pointer hover:border-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={payMonthly}
+                    onChange={(e) => setPayMonthly(e.target.checked)}
+                    className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                  />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-800">Monthly Payments</div>
+                    <div className="text-[10px] text-slate-500">Spread across cohort duration</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3: Initial Delivery (Optional Batch Setup) */}
+        {currentStep === 3 && (
+          <div className="flex flex-col gap-4">
+            <div className="p-3.5 bg-emerald-50/60 border border-emerald-200/90 rounded-xl">
+              <label className="flex items-center gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={configureInitialBatch}
+                  onChange={(e) => setConfigureInitialBatch(e.target.checked)}
+                  className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                />
+                <div>
+                  <span className="text-xs font-bold text-emerald-950">
+                    Configure an Initial Group Batch & Schedule Now
+                  </span>
+                  <div className="text-[11px] text-emerald-800">
+                    If unchecked, course creation will complete without a batch. You can create delivery batches later.
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            {configureInitialBatch && (
+              <div className="flex flex-col gap-4 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <Input
+                    label="Batch Name"
+                    required
+                    placeholder="e.g. Autumn 2026 Core Cohort"
+                    value={batchName}
+                    onChange={(e) => setBatchName(e.target.value)}
+                    error={errors.batchName}
+                  />
+
+                  <Select
+                    label="Curriculum Offering Type"
+                    value={batchType}
+                    onChange={(e) =>
+                      setBatchType(e.target.value as "CORE_THEORY" | "RAPID_REVISION")
+                    }
+                    helperText="Reuses existing approved BatchType domain classification."
+                  >
+                    <option value="CORE_THEORY">Core Theory</option>
+                    <option value="RAPID_REVISION">Rapid Revision</option>
+                  </Select>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <Input
+                    label="Cohort Capacity"
+                    type="number"
+                    min="1"
+                    value={capacity === "" ? "" : capacity}
+                    onChange={(e) =>
+                      setCapacity(e.target.value === "" ? "" : parseInt(e.target.value, 10))
+                    }
+                    error={errors.capacity}
+                  />
+
+                  <Select
+                    label="Enrollment Access"
+                    value={accessStatus}
+                    onChange={(e) => setAccessStatus(e.target.value as "OPEN" | "CLOSED")}
+                  >
+                    <option value="OPEN">Open — Accepting Students</option>
+                    <option value="CLOSED">Closed — Registration Locked</option>
+                  </Select>
+                </div>
+
+                {/* Recurring Schedule Builder */}
+                <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-xl">
+                  <span className="text-xs font-bold text-slate-900 block mb-3">
+                    Weekly Live Lesson Schedule Builder
+                  </span>
+                  <CourseScheduleBuilder
+                    values={scheduleValues}
+                    onChange={(updated) => setScheduleValues((prev) => ({ ...prev, ...updated }))}
+                    errors={errors}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* STEP 4: Exams & Review */}
+        {currentStep === 4 && (
+          <div className="flex flex-col gap-4">
+            {configureInitialBatch ? (
+              <div className="flex flex-col gap-3.5 p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-bold text-slate-900">
+                      Mock Exam Scheduling
+                    </span>
+                    <div className="text-[11px] text-slate-500">
+                      Schedule practice tests for cohort assessment.
+                    </div>
+                  </div>
+                  <Button type="button" size="sm" variant="outline" onClick={addMockExam}>
+                    + Add Mock Exam
+                  </Button>
+                </div>
+
+                {mockExams.length === 0 ? (
+                  <div className="text-xs text-slate-400 italic p-3 text-center bg-white rounded-lg border border-slate-200">
+                    No mock exams added. Click &quot;+ Add Mock Exam&quot; to add one.
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {mockExams.map((m, idx) => (
+                      <div
+                        key={idx}
+                        className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 bg-white border border-slate-200 rounded-lg"
+                      >
+                        <div className="flex-1 min-w-[140px]">
+                          <input
+                            type="text"
+                            className="w-full text-xs px-2 py-1.5 border border-slate-200 rounded font-medium"
+                            value={m.title}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              setMockExams((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, title: v } : item))
+                              );
+                            }}
+                            placeholder="Exam Title"
+                          />
+                        </div>
+                        <div className="w-32">
+                          <input
+                            type="date"
+                            className="w-full text-xs px-2 py-1.5 border border-slate-200 rounded font-mono"
+                            value={m.date}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              setMockExams((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, date: v } : item))
+                              );
+                            }}
+                          />
+                        </div>
+                        <div className="flex items-center gap-1 font-mono text-[11px]">
+                          <input
+                            type="time"
+                            className="w-16 px-1 py-1 border border-slate-200 rounded"
+                            value={m.startTime}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              setMockExams((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, startTime: v } : item))
+                              );
+                            }}
+                          />
+                          <span>–</span>
+                          <input
+                            type="time"
+                            className="w-16 px-1 py-1 border border-slate-200 rounded"
+                            value={m.endTime}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              setMockExams((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, endTime: v } : item))
+                              );
+                            }}
+                          />
+                          <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-sans font-semibold">
+                            {getExamDurationDisplay(m.startTime, m.endTime)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1 text-[11px] text-slate-500">
+                            <span>Total:</span>
+                            <input
+                              type="number"
+                              min={1}
+                              className="w-14 text-xs px-1.5 py-1 border border-slate-200 rounded font-semibold text-slate-800"
+                              value={m.totalMarks}
+                              onChange={(e) => {
+                                const v = Number(e.target.value);
+                                setMockExams((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, totalMarks: v } : item))
+                                );
+                              }}
+                            />
+                          </div>
+                          <div className="flex items-center gap-1 text-[11px] text-slate-500">
+                            <span>Pass:</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={m.totalMarks}
+                              className="w-14 text-xs px-1.5 py-1 border border-slate-200 rounded font-semibold text-slate-800"
+                              value={m.passMarks}
+                              onChange={(e) => {
+                                const v = Number(e.target.value);
+                                setMockExams((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, passMarks: v } : item))
+                                );
+                              }}
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeMockExam(idx)}
+                            className="text-rose-500 hover:text-rose-700 text-xs font-bold px-1"
+                            title="Remove Exam"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Optional Final Exam */}
+                <div className="pt-2 border-t border-slate-200/80">
+                  <label className="flex items-center gap-2 cursor-pointer mb-2">
+                    <input
+                      type="checkbox"
+                      checked={scheduleFinalExam}
+                      onChange={(e) => setScheduleFinalExam(e.target.checked)}
+                      className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                    />
+                    <span className="text-xs font-bold text-slate-800">
+                      Schedule Final Exam Now (Optional)
+                    </span>
+                  </label>
+
+                  {scheduleFinalExam && (
+                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 p-3 bg-white border border-slate-200 rounded-lg items-end">
+                      <div className="sm:col-span-2">
+                        <Input
+                          label="Final Exam Date"
+                          type="date"
+                          value={finalExamDate}
+                          onChange={(e) => setFinalExamDate(e.target.value)}
+                        />
+                      </div>
+                      <div>
+                        <Input
+                          label="Start Time"
+                          type="time"
+                          value={finalExamStartTime}
+                          onChange={(e) => setFinalExamStartTime(e.target.value)}
+                        />
+                      </div>
+                      <div>
+                        <Input
+                          label="End Time"
+                          type="time"
+                          value={finalExamEndTime}
+                          onChange={(e) => setFinalExamEndTime(e.target.value)}
+                        />
+                      </div>
+                      <div className="text-xs text-slate-500 pb-2">
+                        Duration:{" "}
+                        <span className="font-semibold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded text-[11px]">
+                          {getExamDurationDisplay(finalExamStartTime, finalExamEndTime)}
+                        </span>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <Input
+                          label="Total Marks"
+                          type="number"
+                          min={1}
+                          value={finalExamTotalMarks}
+                          onChange={(e) => setFinalExamTotalMarks(Number(e.target.value))}
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <Input
+                          label="Pass Marks"
+                          type="number"
+                          min={0}
+                          max={finalExamTotalMarks}
+                          value={finalExamPassMarks}
+                          onChange={(e) => setFinalExamPassMarks(Number(e.target.value))}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600">
+                <span className="font-semibold text-slate-800">Batch Scheduling Deferred:</span> No initial batch is being created at this time. Mock and final exams can be scheduled against future cohorts under the Course Details page.
+              </div>
+            )}
+
+            {/* Complete Configuration Summary Card */}
+            <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-xs flex flex-col gap-3">
+              <span className="text-xs font-bold text-slate-900 uppercase tracking-wider text-[11px] pb-1 border-b border-slate-100">
+                Course Review Summary
+              </span>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div>
+                  <span className="text-slate-400 block text-[11px]">Course Name</span>
+                  <span className="font-semibold text-slate-900">{courseName || "—"}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[11px]">Academic Weeks</span>
+                  <span className="font-semibold text-slate-900">{durationWeeks} weeks</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[11px]">Currency</span>
+                  <span className="font-semibold text-slate-900">{currencyCode}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[11px]">Initial Status</span>
+                  <Badge variant={status === "ACTIVE" ? "success" : status === "INACTIVE" ? "danger" : "neutral"} size="sm">
+                    {status}
+                  </Badge>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-100">
+                <div>
+                  <span className="text-slate-400 block text-[11px]">Configured Delivery Modes</span>
+                  <div className="flex flex-col gap-1 mt-0.5">
+                    {modeIndividual && (
+                      <span className="font-medium text-slate-800">
+                        Individual: {formatCurrency(individualPrice, currencyCode)}
+                      </span>
+                    )}
+                    {modeGroup && (
+                      <span className="font-medium text-slate-800">
+                        Group / Batch: {formatCurrency(groupPrice, currencyCode)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="text-slate-400 block text-[11px]">Accepted Payment Plans</span>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {payFull && <Badge variant="success" size="sm">Full Payment</Badge>}
+                    {payTwoInstallments && <Badge variant="neutral" size="sm">Two Installments</Badge>}
+                    {payMonthly && <Badge variant="neutral" size="sm">Monthly Payments</Badge>}
+                  </div>
+                </div>
+              </div>
+
+              {configureInitialBatch && (
+                <div className="pt-2 border-t border-slate-100 text-xs">
+                  <span className="text-slate-400 block text-[11px]">Initial Batch & Delivery</span>
+                  <span className="font-semibold text-slate-900">
+                    {batchName} ({batchType === "CORE_THEORY" ? "Core Theory" : "Rapid Revision"})
+                  </span>
+                  <span className="text-slate-500 block text-[11px]">
+                    Starts {scheduleValues.startDate} • {durationWeeks} live sessions • {mockExams.length} mock exam(s)
+                    {scheduleFinalExam && " • Final exam scheduled"}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Wizard Footer Controls */}
+        <div className="flex items-center justify-between pt-3 border-t border-slate-100 mt-2">
+          {currentStep > 1 ? (
+            <Button type="button" variant="outline" onClick={handleBack} disabled={isSubmitting}>
+              ← Back
+            </Button>
+          ) : (
+            <Button type="button" variant="outline" onClick={handleClose} disabled={isSubmitting}>
+              Cancel
+            </Button>
+          )}
+
+          <div className="flex items-center gap-2">
+            {currentStep < 4 ? (
+              <Button type="button" variant="primary" onClick={handleNext}>
+                Next →
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                variant="primary"
+                isLoading={isSubmitting}
+                disabled={isSubmitting}
+              >
+                Create Course
+              </Button>
+            )}
+          </div>
+        </div>
+      </form>
+    </Modal>
+  );
+}

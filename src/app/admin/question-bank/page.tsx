@@ -6,7 +6,7 @@ import { Question } from '@/lib/question-bank/types';
 import { fetchQuestionsFromApi, deleteQuestionApi } from '@/lib/question-bank/api';
 import { QuestionStats } from '@/components/question-bank/QuestionStats';
 import { QuestionTable } from '@/components/question-bank/QuestionTable';
-import { Plus, BookOpen, RefreshCw } from 'lucide-react';
+import { Plus, BookOpen } from 'lucide-react';
 
 export default function QuestionBankDashboardPage() {
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -40,7 +40,7 @@ export default function QuestionBankDashboardPage() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <div className="p-2 bg-[#006c49] text-white rounded-xl shadow-xs">
+              <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-xs shadow-emerald-600/20">
                 <BookOpen className="w-5 h-5" />
               </div>
               <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
@@ -53,25 +53,16 @@ export default function QuestionBankDashboardPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              onClick={refreshQuestions}
-              disabled={loading}
-              className="flex items-center gap-2 px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 font-bold text-xs rounded-xl transition-all"
-              title="Refresh from Database"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              Refresh DB
-            </button>
             <Link
               href="/admin/question-bank/add"
-              className="flex items-center gap-2 px-4 py-2.5 bg-[#006c49] hover:bg-[#005a3c] active:bg-emerald-900 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-900/20 transition-all"
+              className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-600/20 transition-all"
             >
               <Plus className="w-4 h-4" />
               Add New Question
             </Link>
             <Link
               href="/admin/question-bank/bulk-upload"
-              className="flex items-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl transition-all"
+              className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm shadow-emerald-600/20 transition-all"
             >
               Bulk Upload
             </Link>

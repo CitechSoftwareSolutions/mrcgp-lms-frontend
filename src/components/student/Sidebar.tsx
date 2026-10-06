@@ -14,6 +14,7 @@ import {
   Menu,
   X,
   Sparkles,
+  CreditCard,
   Layers,
   BarChart3,
 } from "lucide-react";
@@ -26,6 +27,7 @@ const STUDENT_NAV_ITEMS = [
   { href: "/student/practice-questions", label: "Practice Questions", icon: GraduationCap },
   { href: "/student/mock-exams", label: "Mock Exams", icon: Layers },
   { href: "/student/quizzes", label: "Quizzes", icon: HelpCircle },
+  { href: "/student/payments", label: "Payments", icon: CreditCard },
   { href: "/student/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/student/assessments", label: "Assessments", icon: Award },
 ];
@@ -34,6 +36,19 @@ export const StudentSidebar: React.FC = () => {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, logout } = useAuth();
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    const updateLogo = () => {
+      try {
+        const saved = localStorage.getItem("mrcgp_lms_logo");
+        setLogoUrl(saved || null);
+      } catch (e) {}
+    };
+    updateLogo();
+    window.addEventListener("mrcgp_logo_updated", updateLogo);
+    return () => window.removeEventListener("mrcgp_logo_updated", updateLogo);
+  }, []);
 
   return (
     <>
@@ -71,9 +86,15 @@ export const StudentSidebar: React.FC = () => {
               className="flex items-center gap-3"
               onClick={() => setMobileOpen(false)}
             >
-              <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-md shadow-emerald-600/20">
-                <Sparkles className="w-5 h-5" />
-              </div>
+              {logoUrl ? (
+                <div className="w-10 h-10 rounded-xl overflow-hidden bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center p-1 shadow-xs shrink-0">
+                  <img src={logoUrl} alt="LMS Logo" className="w-full h-full object-contain" />
+                </div>
+              ) : (
+                <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-md shadow-emerald-600/20 shrink-0">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+              )}
               <div>
                 <h1 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-snug">
                   MedLMS Student
@@ -142,9 +163,9 @@ export const StudentSidebar: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => logout()}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-[#006c49] dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-all text-left cursor-pointer"
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-all text-left cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4 text-[#006c49] dark:text-emerald-400" />
+                  <LogOut className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Logout</span>
                 </button>
               </li>

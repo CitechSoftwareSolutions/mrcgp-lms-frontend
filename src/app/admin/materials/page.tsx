@@ -1,0 +1,279 @@
+"use client";
+
+import React, { useState, useEffect, useCallback } from "react";
+import { MaterialManagementHeader, MaterialCounts } from "@/components/materials/MaterialManagementHeader";
+import { MaterialToolbar } from "@/components/materials/MaterialToolbar";
+import { MaterialTable } from "@/components/materials/MaterialTable";
+import { MaterialCardsMobile } from "@/components/materials/MaterialCardsMobile";
+import { MaterialPaginationBar } from "@/components/materials/MaterialPaginationBar";
+import { CreateMaterialModal } from "@/components/materials/CreateMaterialModal";
+import { MaterialDetailDrawer } from "@/components/materials/MaterialDetailDrawer";
+import { DeleteMaterialModal } from "@/components/materials/DeleteMaterialModal";
+import { ToastContainer, ToastMessage } from "@/components/ui/Toast";
+import { Button } from "@/components/ui/Button";
+import { AlertCircleIcon, RefreshCwIcon } from "@/components/ui/Icons";
+import {
+  getMaterials,
+  createMaterial,
+  updateMaterial,
+  deleteMaterial,
+} from "@/services/material.service";
+import { ApiError } from "@/services/api";
+import {
+  Material,
+  MaterialFilters,
+  MaterialPagination,
+  CreateMaterialInput,
+} from "@/types/material.types";
+
+export default function AdminMaterialsPage() {
+  const [materials, setMaterials] = useState<Material[]>([]);
+  const [pagination, setPagination] = useState<MaterialPagination>({
+    page: 1,
+    limit: 20,
+    total: 0,
+    totalPages: 1,
+  });
+  const [counts, setCounts] = useState<MaterialCounts | null>(null);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
+  // Filters State (default pagination: page=1, limit=20, sortBy=uploadedAt, sortOrder=desc)
+  const [filters, setFilters] = useState<MaterialFilters>({
+    page: 1,
+    limit: 20,
+    sortBy: "uploadedAt",
+    sortOrder: "desc",
+  });
+
+  // Modal / Drawer States
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [detailMaterial, setDetailMaterial] = useState<Material | null>(null);
+  const [deleteModalMaterial, setDeleteModalMaterial] = useState<Material | null>(null);
+
+  // Toast Alerts
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const addToast = useCallback(
+    (type: "success" | "error" | "info" | "warning", message: string, title?: string) => {
+      const id = `${Date.now()}-${Math.random()}`;
+      setToasts((prev) => [...prev, { id, type, title, message }]);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 5000);
+    },
+    []
+  );
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  // Fetch summary counts (unfiltered query to derive metrics)
+  const loadCounts = useCallback(async () => {
+    try {
+      const result = await getMaterials({ limit: 100 });
+      const items = result.data;
+      setCounts({
+        total: result.pagination.total,
+        pdf: items.filter((m) => m.materialType === "PDF").length,
+        document: items.filter((m) => m.materialType === "DOCUMENT").length,
+        link: items.filter((m) => m.materialType === "LINK").length,
+        active: items.filter((m) => m.status === "ACTIVE").length,
+      });
+    } catch {
+      // Retain previous counts on transient failure
+    }
+  }, []);
+
+  // Fetch Paginated & Filtered Materials from backend API
+  const loadMaterials = useCallback(async () => {
+    setIsLoading(true);
+    setFetchError(null);
+    try {
+      const result = await getMaterials(filters);
+      setMaterials(result.data);
+      setPagination(result.pagination);
+    } catch (err: unknown) {
+      setMaterials([]);
+      if (err instanceof ApiError && err.statusCode === 401) {
+        setFetchError("Authentication required. Please log in to view materials.");
+      } else if (err instanceof Error) {
+        setFetchError(err.message);
+      } else {
+        setFetchError("Unable to connect to the Material API. Please verify backend availability.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [filters]);
+
+  useEffect(() => {
+    loadMaterials();
+  }, [loadMaterials]);
+
+  useEffect(() => {
+    loadCounts();
+  }, [loadCounts]);
+
+  // Handlers
+  const handleFilterChange = (newFilters: MaterialFilters) => {
+    setFilters(newFilters);
+  };
+
+  const handleResetFilters = () => {
+    setFilters({
+      page: 1,
+      limit: 20,
+      sortBy: "uploadedAt",
+      sortOrder: "desc",
+    });
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setFilters((prev) => ({ ...prev, page: newPage }));
+  };
+
+  const handleLimitChange = (newLimit: number) => {
+    setFilters((prev) => ({ ...prev, limit: newLimit, page: 1 }));
+  };
+
+  const handleCreateMaterial = async (input: CreateMaterialInput) => {
+    await createMaterial(input);
+    addToast("success", `"${input.title}" uploaded successfully.`, "Material Created");
+    loadMaterials();
+    loadCounts();
+  };
+
+  const handleDeleteMaterial = async (materialId: number) => {
+    const title = deleteModalMaterial?.title || "Material";
+    await deleteMaterial(materialId);
+    addToast("info", `"${title}" has been permanently removed.`, "Material Deleted");
+    loadMaterials();
+    loadCounts();
+  };
+
+  const handleToggleVisibility = async (material: Material) => {
+    const isCurrentlyVisible = material.visibility === "VISIBLE" && material.status === "ACTIVE";
+    const newVis = isCurrentlyVisible ? "HIDDEN" : "VISIBLE";
+    const newStatus = isCurrentlyVisible ? "INACTIVE" : "ACTIVE";
+    try {
+      await updateMaterial(material.materialId, { visibility: newVis, status: newStatus });
+      addToast(
+        "success",
+        `"${material.title}" is now ${newVis === "VISIBLE" ? "visible to enrolled students" : "hidden from students"}.`,
+        "Visibility Updated"
+      );
+      loadMaterials();
+      loadCounts();
+      if (detailMaterial && detailMaterial.materialId === material.materialId) {
+        setDetailMaterial((prev) => (prev ? { ...prev, visibility: newVis, status: newStatus } : null));
+      }
+    } catch {
+      addToast("error", "Failed to update material visibility.", "Update Error");
+    }
+  };
+
+  const isFiltering = Boolean(
+    (filters.search && filters.search.trim().length > 0) ||
+      filters.materialType ||
+      filters.status ||
+      filters.visibility
+  );
+
+  return (
+    <div className="space-y-5 p-6 max-w-7xl mx-auto">
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+
+      {/* Header */}
+      <MaterialManagementHeader
+        onCreateClick={() => setIsCreateModalOpen(true)}
+        counts={counts}
+      />
+
+      {/* Toolbar */}
+      <MaterialToolbar
+        filters={filters}
+        onFilterChange={handleFilterChange}
+        onResetFilters={handleResetFilters}
+        onRefresh={() => {
+          loadMaterials();
+          loadCounts();
+        }}
+        isLoading={isLoading}
+      />
+
+      {/* Error state */}
+      {fetchError && (
+        <div className="bg-rose-50 border border-rose-200/80 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800">
+          <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <span className="font-semibold block">Failed to load materials</span>
+            <span className="text-rose-700">{fetchError}</span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => loadMaterials()}
+            leftIcon={<RefreshCwIcon className="w-3.5 h-3.5" />}
+            className="text-rose-800 border-rose-300 hover:bg-rose-100"
+          >
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {/* Content Table / Cards */}
+      <MaterialTable
+        materials={materials}
+        isLoading={isLoading}
+        onViewDetails={(mat) => setDetailMaterial(mat)}
+        onDeleteClick={(mat) => setDeleteModalMaterial(mat)}
+        onToggleVisibility={handleToggleVisibility}
+        onCreateClick={() => setIsCreateModalOpen(true)}
+        isFiltering={isFiltering}
+      />
+
+      <MaterialCardsMobile
+        materials={materials}
+        isLoading={isLoading}
+        onViewDetails={(mat) => setDetailMaterial(mat)}
+        onDeleteClick={(mat) => setDeleteModalMaterial(mat)}
+        onToggleVisibility={handleToggleVisibility}
+      />
+
+      {/* Pagination Bar */}
+      {materials.length > 0 && (
+        <MaterialPaginationBar
+          pagination={pagination}
+          onPageChange={handlePageChange}
+          onLimitChange={handleLimitChange}
+          isLoading={isLoading}
+        />
+      )}
+
+      {/* Modals & Drawers */}
+      <CreateMaterialModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onSubmit={handleCreateMaterial}
+      />
+
+      <MaterialDetailDrawer
+        isOpen={Boolean(detailMaterial)}
+        onClose={() => setDetailMaterial(null)}
+        material={detailMaterial}
+        onDeleteClick={(mat) => setDeleteModalMaterial(mat)}
+        onToggleVisibility={handleToggleVisibility}
+      />
+
+      <DeleteMaterialModal
+        isOpen={Boolean(deleteModalMaterial)}
+        onClose={() => setDeleteModalMaterial(null)}
+        material={deleteModalMaterial}
+        onDelete={handleDeleteMaterial}
+      />
+    </div>
+  );
+}

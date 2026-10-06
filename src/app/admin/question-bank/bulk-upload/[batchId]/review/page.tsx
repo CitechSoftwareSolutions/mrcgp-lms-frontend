@@ -14,7 +14,7 @@ import { BulkUploadItem, discardBulkUpload, fetchAllBulkUploadItems, publishBulk
 import { EMQScenario, GuidelineReference, QuestionOption, QuestionType } from '@/lib/question-bank/types';
 
 const emptyRef: GuidelineReference[] = [];
-const toEditorOptions = (options: BulkUploadItem['options']): QuestionOption[] => options.map((option, index) => ({ id: `bulk_${index}`, label: String.fromCharCode(65 + index), text: option.option_text, isCorrect: option.is_correct }));
+const toEditorOptions = (options: BulkUploadItem['options']): QuestionOption[] => options.map((option, index) => ({ id: `bulk_${index}`, label: String.fromCharCode(65 + index), text: option.option_text, isCorrect: option.is_correct, explanation: option.explanation || '' }));
 
 export default function BulkReviewPage() {
   const params = useParams<{ batchId: string }>();
@@ -45,7 +45,7 @@ export default function BulkReviewPage() {
   if (busy) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-[#006c49]" /></div>;
   if (!draft) return <div className="p-8">{message || 'No questions found.'}</div>;
   const editorOptions = toEditorOptions(draft.options);
-  const setOptions = (options: QuestionOption[]) => setField('options', options.map((option) => ({ option_text: option.text, is_correct: option.isCorrect })));
+  const setOptions = (options: QuestionOption[]) => setField('options', options.map((option) => ({ option_text: option.text, is_correct: option.isCorrect, explanation: option.explanation || '' })));
   const type = draft.question_type as QuestionType;
 
   return <main className="min-h-screen bg-slate-50 px-4 py-6 pb-32 text-slate-900 dark:bg-slate-950 dark:text-slate-100"><div className="mx-auto max-w-5xl">

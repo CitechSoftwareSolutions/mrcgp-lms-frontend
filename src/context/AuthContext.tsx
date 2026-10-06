@@ -12,6 +12,7 @@ interface AuthContextType {
   login: (credentials: LoginPayload) => Promise<UserSession>;
   firstTimeLogin: (payload: { email: string; currentPassword: string; newPassword: string }) => Promise<UserSession>;
   logout: () => Promise<void>;
+  updateUser: (updatedFields: Partial<UserSession>) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -23,16 +24,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<UserSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Hydrate auth session on mount
+  // Hydrate auth session on mount & check session expiration
   useEffect(() => {
     try {
-      const storedUser = authStorage.getUser();
-      const token = authStorage.getAccessToken();
-
-      if (storedUser && token) {
-        setUser(storedUser);
-      } else {
+      if (authStorage.isSessionExpired()) {
+        authStorage.clearAuth();
         setUser(null);
+      } else {
+        const storedUser = authStorage.getUser();
+        const token = authStorage.getAccessToken();
+
+        if (storedUser && token) {
+          setUser(storedUser);
+          authStorage.setLastActive();
+        } else {
+          setUser(null);
+        }
       }
     } catch {
       setUser(null);
@@ -40,6 +47,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(false);
     }
   }, []);
+
+  // Global Inactivity Session Tracker & Auto-Logout Interval
+  useEffect(() => {
+    if (!user) return;
+
+    let lastRecorded = Date.now();
+    const handleActivity = () => {
+      const now = Date.now();
+      // Throttle updating localStorage to once every 15 seconds
+      if (now - lastRecorded > 15 * 1000) {
+        lastRecorded = now;
+        authStorage.setLastActive();
+      }
+    };
+
+    const events = ["mousedown", "keydown", "touchstart", "scroll", "mousemove"];
+    events.forEach((evt) => window.addEventListener(evt, handleActivity, { passive: true }));
+
+    // Periodic check every 10 seconds for session timeout
+    const interval = setInterval(() => {
+      if (authStorage.isSessionExpired()) {
+        authStorage.clearAuth();
+        setUser(null);
+        if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
+          router.push("/login?reason=session_expired");
+        }
+      }
+    }, 10 * 1000);
+
+    return () => {
+      events.forEach((evt) => window.removeEventListener(evt, handleActivity));
+      clearInterval(interval);
+    };
+  }, [user, router]);
 
   const login = useCallback(
     async (credentials: LoginPayload): Promise<UserSession> => {
@@ -50,9 +91,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         // Smart RBAC Redirection
         if (data.user.role === "ADMIN") {
-          router.push("/admin/courses");
+          router.push("/admin/dashboard");
         } else {
-          router.push("/student/learn");
+          router.push("/student/dashboard");
         }
 
         return data.user;
@@ -95,14 +136,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [router]);
 
+  const updateUser = useCallback((updatedFields: Partial<UserSession>) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, ...updatedFields };
+      if (typeof window !== "undefined") {
+        localStorage.setItem("mrcgp_user", JSON.stringify(updated));
+      }
+      return updated;
+    });
+  }, []);
+
   const value = {
     user,
     role: (user?.role as "ADMIN" | "STUDENT") || null,
-    isAuthenticated: !!user && !!authStorage.getAccessToken(),
+    isAuthenticated: !!user && !!authStorage.getAccessToken() && !authStorage.isSessionExpired(),
     isLoading,
     login,
     firstTimeLogin,
     logout,
+    updateUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

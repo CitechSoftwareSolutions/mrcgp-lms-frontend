@@ -15,9 +15,11 @@ import {
 } from '@/lib/recordings-api';
 import SearchBar from '@/components/common/SearchBar';
 import CustomSelect from '@/components/common/CustomSelect';
+import { useSystemDateFormat } from '@/lib/date-utils';
 
 export default function RecordingsDashboardPage() {
   const router = useRouter();
+  const { formatDate } = useSystemDateFormat();
 
   // State
   const [recordings, setRecordings] = useState<RecordingItem[]>([]);
@@ -44,9 +46,6 @@ export default function RecordingsDashboardPage() {
   // Details Modal State
   const [viewingRecording, setViewingRecording] = useState<RecordingItem | null>(null);
 
-  // Global search top bar state
-  const [globalSearch, setGlobalSearch] = useState<string>('');
-
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   // Load initial dropdown data
@@ -67,7 +66,7 @@ export default function RecordingsDashboardPage() {
     setLoading(true);
     try {
       const res = await fetchRecordingsApi({
-        search: search || globalSearch,
+        search: search,
         course_id: selectedCourse,
         batch_id: selectedBatch,
         status: selectedStatus,
@@ -86,7 +85,7 @@ export default function RecordingsDashboardPage() {
 
   useEffect(() => {
     loadRecordings();
-  }, [search, globalSearch, selectedCourse, selectedBatch, selectedStatus, page]);
+  }, [search, selectedCourse, selectedBatch, selectedStatus, page]);
 
   // Close context menu when clicking outside
   useEffect(() => {
@@ -102,7 +101,6 @@ export default function RecordingsDashboardPage() {
   // Clear filters handler
   const handleClearFilters = () => {
     setSearch('');
-    setGlobalSearch('');
     setSelectedCourse('');
     setSelectedBatch('');
     setSelectedStatus('');
@@ -139,54 +137,23 @@ export default function RecordingsDashboardPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 bg-background min-h-screen">
-      {/* TopNavBar Header */}
-      <header className="h-16 bg-surface-container-lowest border-b border-outline-variant flex justify-between items-center px-lg shrink-0 z-10 sticky top-0">
-        <div className="flex items-center w-full max-w-md">
-          <SearchBar
-            value={globalSearch}
-            onChange={setGlobalSearch}
-            placeholder="Search across MedLMS..."
-            showShortcutHint={true}
-          />
+    <div className="flex flex-col gap-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 m-0">Recordings</h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Manage and organize lecture video assets.
+          </p>
         </div>
-        <div className="flex items-center gap-4">
-          <button className="text-on-surface-variant hover:bg-surface-container-low rounded-full p-2 transition-all duration-200 ease-in-out relative">
-            <span className="material-symbols-outlined">notifications</span>
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full"></span>
-          </button>
-          <div className="flex items-center gap-3">
-            <img
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuDtC9NtqEukSt2OB1Sy7CI7thQ681DU6TRJugl8E9V8fDtMlioc8XCYKO2jedCRRikvWFDmN6jegW2vs1jjD6ZsIKlBSZfvIjwNn5Q77avFlLFWgj75o21BQ8-uSwS4FP8Y4rFBrP9PV-Pdcy538Ca_1ts3z5QbcvAk5zphgdxhlZVyPYkZCANky4VybA-3gYBbd5pVQmHd_ER8arLW8ShAGeXzT3cPrW5P8ykwwwH7OWNWz0Nvc0Bh"
-              alt="Dr. Sarah Jenkins"
-              className="w-9 h-9 rounded-full object-cover border border-outline-variant"
-            />
-            <div className="hidden sm:block">
-              <div className="font-label-md text-label-md font-bold text-on-surface">Dr. Sarah Jenkins</div>
-              <div className="font-label-sm text-[11px] text-secondary">System Admin</div>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Canvas Area */}
-      <main className="flex-1 p-lg lg:p-xl flex flex-col gap-lg overflow-y-auto">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h1 className="font-display-lg text-display-lg text-on-surface m-0">Recordings</h1>
-            <p className="font-body-md text-body-md text-secondary mt-1">
-              Manage and organize lecture video assets.
-            </p>
-          </div>
-          <Link
-            href="/admin/recordings/upload"
-            className="bg-primary-container text-on-primary font-label-md text-label-md px-4 py-2.5 rounded-lg flex items-center gap-2 hover:bg-primary-container/90 transition-colors shadow-sm whitespace-nowrap"
-          >
-            <span className="material-symbols-outlined text-[18px]">add</span>
-            Upload Recording
-          </Link>
-        </div>
+        <Link
+          href="/admin/recordings/upload"
+          className="bg-emerald-600 text-white font-semibold text-xs px-4 py-2.5 rounded-lg flex items-center gap-2 hover:bg-emerald-700 transition-colors shadow-xs whitespace-nowrap"
+        >
+          <span className="material-symbols-outlined text-[18px]">add</span>
+          Upload Recording
+        </Link>
+      </div>
 
         {/* Filter Bar */}
         <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col xl:flex-row gap-4 items-center">
@@ -314,13 +281,7 @@ export default function RecordingsDashboardPage() {
                 ) : (
                   recordings.map((rec) => {
                     const isMenuActive = activeMenuId === rec.material_id;
-                    const formattedDate = rec.uploaded_at
-                      ? new Date(rec.uploaded_at).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                        })
-                      : 'Oct 12, 2023';
+                    const formattedDate = formatDate(rec.uploaded_at);
 
                     return (
                       <tr
@@ -510,7 +471,6 @@ export default function RecordingsDashboardPage() {
             </div>
           </div>
         </div>
-      </main>
 
       {/* Delete Confirmation Modal */}
       {deletingRecording && (

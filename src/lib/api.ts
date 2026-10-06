@@ -1,6 +1,6 @@
 import { authFetch } from "./auth-api";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
 
 export { API_BASE };
 
@@ -18,8 +18,8 @@ export type CreateQuestionPayload = {
 
 export class ApiError extends Error {
   errors?: { field: string; message: string }[];
-  data?: any;
-  constructor(message: string, errors?: { field: string; message: string }[], data?: any) {
+  data?: unknown;
+  constructor(message: string, errors?: { field: string; message: string }[], data?: unknown) {
     super(message);
     this.errors = errors;
     this.data = data;
@@ -71,16 +71,19 @@ export type CheckAnswerResult = {
   explanation: string | null;
 };
 
+import { authStorage } from "@/lib/auth-api";
+
 export type Course = {
   course_id: number;
   course_name: string;
+  courseId?: number;
+  courseName?: string;
+  description?: string | null;
+  price?: number | string;
+  durationWeeks?: number;
+  status?: string;
+  createdAt?: string;
 };
-
-export const FALLBACK_COURSES: Course[] = [
-  { course_id: 1, course_name: "MRCGP AKT & SCA Complete Exam Prep" },
-  { course_id: 3, course_name: "MRCGP AKT Preparation" },
-  { course_id: 4, course_name: "MRCGP RCA Clinical Masterclass" },
-];
 
 export const FALLBACK_MODULES: Record<number, CourseModule[]> = {
   1: [
@@ -130,23 +133,76 @@ export async function getCourses(): Promise<Course[]> {
   try {
     const res = await authFetch(`${API_BASE}/courses`);
     const json = await res.json();
-    let rawCourses: any[] = [];
-    if (Array.isArray(json)) rawCourses = json;
-    else if (Array.isArray(json.data)) rawCourses = json.data;
-    else if (json.data && Array.isArray(json.data.courses)) rawCourses = json.data.courses;
-    else if (Array.isArray(json.courses)) rawCourses = json.courses;
+    if (!res.ok || json.success === false) {
+      if (res.status === 401) {
+        authStorage.clearAuth();
+        if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
+          window.location.href = "/login?reason=session_expired";
+        }
+      }
+      throw new ApiError(json.message || "Failed to fetch courses", json.errors);
+    }
 
-    if (rawCourses.length > 0) {
-      return rawCourses.map((c) => ({
-        course_id: c.courseId ?? c.course_id,
-        course_name: c.courseName ?? c.course_name,
-        ...c,
-      }));
+    let rawList: Record<string, unknown>[] = [];
+    if (Array.isArray(json)) rawList = json;
+    else if (Array.isArray(json.data)) rawList = json.data;
+    else if (json.data && Array.isArray(json.data.courses)) rawList = json.data.courses;
+    else if (Array.isArray(json.courses)) rawList = json.courses;
+
+    return rawList.map((item) => {
+      const courseId = (item.courseId as number) ?? (item.course_id as number) ?? 0;
+      const courseName = (item.courseName as string) ?? (item.course_name as string) ?? "";
+      return {
+        course_id: courseId,
+        course_name: courseName,
+        courseId,
+        courseName,
+        description: (item.description as string) ?? null,
+        price: (item.price as string | number) ?? 0,
+        durationWeeks: (item.durationWeeks as number) ?? (item.duration_weeks as number) ?? 0,
+        status: (item.status as string) ?? "DRAFT",
+        createdAt: (item.createdAt as string) ?? (item.created_at as string) ?? "",
+      };
+    });
+  } catch (err: any) {
+    if (err instanceof ApiError) throw err;
+    console.warn("Could not fetch courses from backend API:", err);
+    return [];
+  }
+}
+
+export async function getStudentEnrolledCourses(studentId?: number): Promise<Course[]> {
+  const user = authStorage.getUser();
+  const sId = studentId || user?.student?.studentId || user?.userId;
+  const endpoint = sId
+    ? `${API_BASE}/students/${sId}/courses`
+    : `${API_BASE}/courses/enrolled`;
+
+  try {
+    const res = await authFetch(endpoint);
+    const json = await res.json();
+    if (res.ok && json.success && Array.isArray(json.data)) {
+      return json.data.map((item: any) => {
+        const courseId = (item.courseId as number) ?? (item.course_id as number) ?? 0;
+        const courseName = (item.courseName as string) ?? (item.course_name as string) ?? "";
+        return {
+          course_id: courseId,
+          course_name: courseName,
+          courseId,
+          courseName,
+          description: (item.description as string) ?? null,
+          price: (item.price as string | number) ?? 0,
+          durationWeeks: (item.durationWeeks as number) ?? (item.duration_weeks as number) ?? 0,
+          status: (item.status as string) ?? "ACTIVE",
+          createdAt: (item.createdAt as string) ?? "",
+        };
+      });
     }
   } catch (err) {
-    console.warn("Could not fetch courses from backend API, using fallback list:", err);
+    console.warn("Could not fetch student enrolled courses, trying standard course list:", err);
   }
-  return FALLBACK_COURSES;
+
+  return getCourses();
 }
 
 export async function getCourseModules(courseId: number): Promise<CourseModule[]> {
