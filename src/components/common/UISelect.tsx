@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { ChevronDown, Check } from "lucide-react";
+import { ChevronDown, Check, Search, X } from "lucide-react";
 
 export interface UISelectOption {
   value: string | number;
@@ -24,6 +24,8 @@ export interface UISelectProps {
   helperText?: string;
   required?: boolean;
   disabled?: boolean;
+  searchable?: boolean;
+  searchPlaceholder?: string;
   className?: string;
   wrapperClassName?: string;
   children?: React.ReactNode;
@@ -56,12 +58,16 @@ export const UISelect: React.FC<UISelectProps> = ({
   helperText,
   required,
   disabled = false,
+  searchable = false,
+  searchPlaceholder = "Search...",
   className = "",
   wrapperClassName = "",
   children,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   // Parse options cleanly from either `options` prop or `children` <option> elements
   const parsedOptions = useMemo<UISelectOption[]>(() => {
@@ -89,11 +95,27 @@ export const UISelect: React.FC<UISelectProps> = ({
     return parsedOptions.find((opt) => String(opt.value) === String(value));
   }, [parsedOptions, value]);
 
+  // Filtered options when searching
+  const filteredOptions = useMemo(() => {
+    if (!searchable || !searchQuery.trim()) {
+      return parsedOptions;
+    }
+    const q = searchQuery.toLowerCase().trim();
+    return parsedOptions.filter((opt) => {
+      if (opt.value === "") return true; // keep placeholder option if present
+      const labelMatch = opt.label.toLowerCase().includes(q);
+      const valMatch = String(opt.value).toLowerCase().includes(q);
+      const sublabelMatch = opt.sublabel?.toLowerCase().includes(q);
+      return labelMatch || valMatch || sublabelMatch;
+    });
+  }, [parsedOptions, searchQuery, searchable]);
+
   // Close on outside click
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
+        setSearchQuery("");
       }
     };
 
@@ -105,9 +127,21 @@ export const UISelect: React.FC<UISelectProps> = ({
     };
   }, [isOpen]);
 
+  // Auto focus search input when dropdown opens
+  useEffect(() => {
+    if (isOpen && searchable) {
+      setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 50);
+    } else {
+      setSearchQuery("");
+    }
+  }, [isOpen, searchable]);
+
   const handleSelect = (optValue: string | number) => {
     if (disabled) return;
     setIsOpen(false);
+    setSearchQuery("");
     if (onChange) {
       onChange({
         target: {
@@ -118,8 +152,22 @@ export const UISelect: React.FC<UISelectProps> = ({
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      setIsOpen(false);
+      setSearchQuery("");
+    } else if (e.key === "Enter" && isOpen && filteredOptions.length > 0) {
+      // If user presses enter with a single filtered match or active list
+      const nonPlaceholder = filteredOptions.filter((o) => o.value !== "" && !o.disabled);
+      if (nonPlaceholder.length > 0) {
+        e.preventDefault();
+        handleSelect(nonPlaceholder[0].value);
+      }
+    }
+  };
+
   return (
-    <div className={`w-full relative ${wrapperClassName}`} ref={containerRef}>
+    <div className={`w-full relative ${wrapperClassName}`} ref={containerRef} onKeyDown={handleKeyDown}>
       {label && (
         <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
           {label} {required && <span className="text-rose-500 font-bold">*</span>}
@@ -173,14 +221,46 @@ export const UISelect: React.FC<UISelectProps> = ({
 
       {/* Floating Dropdown Menu */}
       {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-1.5 z-[100] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl shadow-slate-900/10 dark:shadow-black/40 max-h-60 overflow-y-auto p-1.5 animate-in fade-in zoom-in-95 duration-150">
-          {parsedOptions.length === 0 ? (
-            <div className="py-3 px-4 text-center text-xs text-slate-400 font-medium">
-              No options available
+        <div className="absolute left-0 right-0 top-full mt-1.5 z-[100] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl shadow-slate-900/10 dark:shadow-black/40 max-h-64 flex flex-col p-1.5 animate-in fade-in zoom-in-95 duration-150">
+          {/* Optional Search Bar */}
+          {searchable && (
+            <div className="p-1 pb-1.5 border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-slate-900 z-10">
+              <div className="relative flex items-center">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={searchPlaceholder}
+                  className="w-full pl-8 pr-7 py-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-lg text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
+                  onClick={(e) => e.stopPropagation()}
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSearchQuery("");
+                      searchInputRef.current?.focus();
+                    }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
-          ) : (
-            <div className="space-y-0.5">
-              {parsedOptions.map((opt) => {
+          )}
+
+          {/* Options List */}
+          <div className="overflow-y-auto flex-1 p-0.5 space-y-0.5">
+            {filteredOptions.length === 0 ? (
+              <div className="py-4 px-4 text-center text-xs text-slate-400 font-medium">
+                {searchQuery ? `No results for "${searchQuery}"` : "No options available"}
+              </div>
+            ) : (
+              filteredOptions.map((opt) => {
                 const isSelected = String(opt.value) === String(value);
                 const isPlaceholder = opt.value === "";
 
@@ -217,9 +297,9 @@ export const UISelect: React.FC<UISelectProps> = ({
                     )}
                   </button>
                 );
-              })}
-            </div>
-          )}
+              })
+            )}
+          </div>
         </div>
       )}
 

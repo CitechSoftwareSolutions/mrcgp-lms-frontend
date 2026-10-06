@@ -1,5 +1,5 @@
 import React from "react";
-import { Material, formatWeekLabel } from "../../types/material.types";
+import { Material, formatWeekLabel, formatAudience } from "../../types/material.types";
 import { Badge } from "../ui/Badge";
 import { getMaterialDownloadUrl } from "../../services/material.service";
 import {
@@ -113,6 +113,7 @@ export function MaterialCardsMobile({
               <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                 <CalendarIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                 <span>{formatWeekLabel(mat.weekNumber)}</span>
+                <span>· {formatAudience(mat.audienceTeams)}</span>
               </div>
             </div>
 

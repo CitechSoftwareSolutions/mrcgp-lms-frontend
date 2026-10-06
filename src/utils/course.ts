@@ -1,5 +1,6 @@
 import { API_ORIGIN } from "@/services/api";
 import type { CourseDeliveryOption, CourseFormat, DeliveryMode } from "@/types/course.types";
+import type { StudentTeam } from "@/types/material.types";
 
 /**
  * Utilities for course data formatting and sanitization.
@@ -72,4 +73,20 @@ export function summarizeCoursePricing(course: {
 export function getCourseCoverUrl(courseId: number, coverImageKey?: string | null): string | null {
   if (!coverImageKey) return null;
   return `${API_ORIGIN}/api/public/courses/${courseId}/cover?v=${encodeURIComponent(coverImageKey)}`;
+}
+
+/**
+ * The student teams a course offers, from its delivery options (format x mode).
+ * A course without delivery options (legacy or free) is not restricted, so
+ * every team is offered.
+ */
+export function getCourseTeams(course: {
+  isFree?: boolean;
+  deliveryOptions?: CourseDeliveryOption[];
+} | null | undefined): StudentTeam[] {
+  const all: StudentTeam[] = ["ONLINE_INDIVIDUAL", "ONLINE_GROUP", "PHYSICAL_INDIVIDUAL", "PHYSICAL_GROUP"];
+  const options = course?.deliveryOptions ?? [];
+  if (options.length === 0) return all;
+  const offered = new Set(options.map((o) => `${deliveryOptionFormat(o)}_${o.mode}`));
+  return all.filter((team) => offered.has(team));
 }

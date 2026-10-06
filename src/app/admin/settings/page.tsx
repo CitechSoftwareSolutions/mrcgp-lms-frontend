@@ -7,7 +7,6 @@ import {
   Palette,
   Bell,
   Sliders,
-  CreditCard,
   Camera,
   Trash2,
   Lock,
@@ -57,6 +56,7 @@ import {
 } from "@/lib/admin-settings-api";
 import { setStoredDateFormat, setStoredTimezone, formatDate } from "@/lib/date-utils";
 import { applyAdminTheme, applyAdminAccent } from "@/lib/theme-utils";
+import { UISelect } from "@/components/common/UISelect";
 
 type SettingsTab =
   | "profile"
@@ -64,8 +64,7 @@ type SettingsTab =
   | "appearance"
   | "notifications"
   | "branding"
-  | "lms"
-  | "payment";
+  | "lms";
 
 const ACCENT_COLORS = [
   { id: "emerald", name: "Emerald Green", hex: "#006c49", bgClass: "bg-emerald-600" },
@@ -682,7 +681,6 @@ export default function AdminSettingsPage() {
     { id: "notifications" as SettingsTab, label: "Notifications", icon: Bell, desc: "Alerts & event triggers" },
     { id: "branding" as SettingsTab, label: "Branding & Logo", icon: GraduationCap, desc: "Platform logo & headers" },
     { id: "lms" as SettingsTab, label: "Date & Time", icon: Globe, desc: "Timezone & date format" },
-    { id: "payment" as SettingsTab, label: "Payment Settings", icon: CreditCard, desc: "Currency & reminders" },
   ];
 
   if (initialLoading) {
@@ -1987,160 +1985,6 @@ export default function AdminSettingsPage() {
                   >
                     {savingSystem ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                     <span>{savingSystem ? "Saving..." : "Save Date & Time Settings"}</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {/* ========================================== */}
-          {/* TAB 6: PAYMENT SETTINGS */}
-          {/* ========================================== */}
-          {activeTab === "payment" && (
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xs space-y-6 animate-in fade-in duration-200">
-              <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Payment & Financial Rules</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Configure default currency, automatic installment reminder lead times, and official receipt headers.
-                </p>
-              </div>
-
-              <form onSubmit={handleSaveSystemSettings} className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Primary Currency Code
-                    </label>
-                    <select
-                      value={systemSettings.payment.currencyCode}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          payment: {
-                            ...systemSettings.payment,
-                            currencyCode: e.target.value,
-                            currencySymbol: e.target.value === "LKR" ? "Rs." : e.target.value === "USD" ? "$" : "£",
-                          },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:outline-hidden"
-                    >
-                      <option value="LKR">LKR - Sri Lankan Rupee (Rs.)</option>
-                      <option value="USD">USD - US Dollar ($)</option>
-                      <option value="GBP">GBP - British Pound (£)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Currency Symbol
-                    </label>
-                    <input
-                      type="text"
-                      value={systemSettings.payment.currencySymbol}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          payment: { ...systemSettings.payment, currencySymbol: e.target.value },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Installment Reminder Lead Time (Days)
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="30"
-                      value={systemSettings.payment.installmentReminderDays}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          payment: {
-                            ...systemSettings.payment,
-                            installmentReminderDays: parseInt(e.target.value, 10) || 3,
-                          },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                    />
-                    <p className="text-[11px] text-slate-400 mt-1">
-                      Days before installment due date to trigger reminder notifications.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Overdue Grace Period (Days)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      max="30"
-                      value={systemSettings.payment.overdueGraceDays}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          payment: {
-                            ...systemSettings.payment,
-                            overdueGraceDays: parseInt(e.target.value, 10) || 7,
-                          },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                    />
-                    <p className="text-[11px] text-slate-400 mt-1">
-                      Grace days after due date before overdue penalty actions apply.
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                    Official Fee Receipt Header
-                  </label>
-                  <input
-                    type="text"
-                    value={systemSettings.payment.receiptHeader}
-                    onChange={(e) =>
-                      setSystemSettings({
-                        ...systemSettings,
-                        payment: { ...systemSettings.payment, receiptHeader: e.target.value },
-                      })
-                    }
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                    Receipt Footer Terms & Notes
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={systemSettings.payment.receiptNotes}
-                    onChange={(e) =>
-                      setSystemSettings({
-                        ...systemSettings,
-                        payment: { ...systemSettings.payment, receiptNotes: e.target.value },
-                      })
-                    }
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                  />
-                </div>
-
-                <div className="flex justify-end pt-4">
-                  <button
-                    type="submit"
-                    disabled={savingSystem}
-                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center gap-2 cursor-pointer disabled:opacity-60"
-                  >
-                    {savingSystem ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    <span>{savingSystem ? "Saving..." : "Save Payment Rules"}</span>
                   </button>
                 </div>
               </form>

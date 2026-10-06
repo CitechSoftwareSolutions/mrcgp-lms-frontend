@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { StudentTeamSelect } from "@/components/common/StudentTeamSelect";
+import { StudentTeam } from "@/types/material.types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -45,7 +47,11 @@ import {
   SlidersHorizontal,
   Gift,
   BadgePercent,
+  Minus,
+  Wand2,
 } from "lucide-react";
+
+import { ALL_COUNTRIES } from "@/utils/countries";
 
 interface InstallmentRow {
   id: string;
@@ -55,30 +61,8 @@ interface InstallmentRow {
   periodLabel: string;
 }
 
-const COMMON_COUNTRIES = [
-  "United Kingdom",
-  "Sri Lanka",
-  "United Arab Emirates",
-  "India",
-  "Australia",
-  "Ireland",
-  "Pakistan",
-  "Saudi Arabia",
-  "Qatar",
-  "Oman",
-  "Kuwait",
-  "Bahrain",
-  "Singapore",
-  "Malaysia",
-  "New Zealand",
-  "Canada",
-  "United States",
-  "South Africa",
-  "Nigeria",
-  "Egypt",
-];
-
 function getFallbackSequentialCode() {
+
   const year = new Date().getFullYear();
   return `STU-${year}-0001`;
 }
@@ -91,7 +75,10 @@ function calculateInstallmentSchedule(
   count: number
 ): InstallmentRow[] {
   if (count <= 0) return [];
-  const baseAmount = (totalPrice / count).toFixed(2);
+  const totalCents = Math.round(Number(totalPrice || 0) * 100);
+  const baseCents = Math.floor(totalCents / count);
+  const remainderCents = totalCents - baseCents * count;
+
   const rows: InstallmentRow[] = [];
   const start = startDateStr ? new Date(startDateStr) : new Date();
   const totalDays = (durationWeeks || 4) * 7;
@@ -107,10 +94,14 @@ function calculateInstallmentSchedule(
         ? `${i}th Installment (Final)`
         : `${i}th Installment`;
 
+    // Put any remainder cents onto the final milestone so the sum always matches exactly
+    const rowCents = i === count ? baseCents + remainderCents : baseCents;
+    const amount = (rowCents / 100).toFixed(2);
+
     rows.push({
-      id: `inst-${i}-${Date.now()}`,
+      id: `inst-${i}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       installmentNo: i,
-      amount: baseAmount,
+      amount,
       dueDate: due.toISOString().split("T")[0],
       periodLabel: label,
     });
@@ -153,6 +144,8 @@ export default function AddNewStudentPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [selectedBatchId, setSelectedBatchId] = useState<string>("");
+  // The student's team in the chosen course; decides which materials they see
+  const [team, setTeam] = useState<StudentTeam | "">("");
 
   // Section 2: Personal Details
   const [fullName, setFullName] = useState("");
@@ -297,6 +290,15 @@ export default function AddNewStudentPage() {
     } else {
       setSelectedBatchId("");
     }
+    if (targetCourse) {
+      const effStart = (firstActiveBatch?.startDate ? firstActiveBatch.startDate.split("T")[0] : null) || startDate || todayStr;
+      const effEnd = (firstActiveBatch?.endDate ? firstActiveBatch.endDate.split("T")[0] : null) || endDate;
+      const weeks = Number(targetCourse.durationWeeks || 4);
+      const price = Number(targetCourse.price || 0);
+      setInstallments(
+        calculateInstallmentSchedule(price, effStart, effEnd, weeks, installments.length || 2)
+      );
+    }
   };
 
   // Handle Batch Selection Change
@@ -354,6 +356,38 @@ export default function AddNewStudentPage() {
     setInstallments((prev) =>
       prev.map((row) => (row.id === id ? { ...row, [field]: value } : row))
     );
+  };
+
+  const adjustInstallmentAmount = (id: string, delta: number) => {
+    setInstallments((prev) =>
+      prev.map((row) => {
+        if (row.id !== id) return row;
+        const current = parseFloat(row.amount) || 0;
+        const nextVal = Math.max(0, current + delta);
+        return { ...row, amount: nextVal.toFixed(2) };
+      })
+    );
+  };
+
+  const balanceInstallmentToCourseFee = (id: string) => {
+    if (!selectedCourse) return;
+    const otherTotalCents = installments.reduce((sum, row) => {
+      if (row.id === id) return sum;
+      return sum + (Math.round(Number(row.amount) * 100) || 0);
+    }, 0);
+    const targetCents = Math.max(0, feeCents - otherTotalCents);
+    setInstallments((prev) =>
+      prev.map((row) =>
+        row.id === id ? { ...row, amount: (targetCents / 100).toFixed(2) } : row
+      )
+    );
+    showToast("success", "Installment adjusted to balance remaining course fee!");
+  };
+
+  const autoFixInstallmentGap = () => {
+    if (!selectedCourse || installments.length === 0) return;
+    const lastRow = installments[installments.length - 1];
+    balanceInstallmentToCourseFee(lastRow.id);
   };
 
   // Helper: check if payment terms were customized from standard course pricing
@@ -431,6 +465,7 @@ export default function AddNewStudentPage() {
         courseId: selectedCourseId,
         batchId: enrollmentType === "BATCH" ? selectedBatchId : undefined,
         enrollmentType,
+        ...(team && { team }),
         startDate: enrollmentType === "INDIVIDUAL" ? startDate : undefined,
         endDate: enrollmentType === "INDIVIDUAL" ? endDate : undefined,
         paymentPlan: {
@@ -861,6 +896,10 @@ export default function AddNewStudentPage() {
                 )}
               </div>
             )}
+
+            {selectedCourseId && (
+              <StudentTeamSelect courseId={Number(selectedCourseId)} value={team} onChange={setTeam} />
+            )}
           </div>
         </div>
 
@@ -1001,9 +1040,11 @@ export default function AddNewStudentPage() {
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
                   placeholder="-- Select Country --"
+                  searchable={true}
+                  searchPlaceholder="Search country..."
                   className="font-medium"
                 >
-                  {COMMON_COUNTRIES.map((c) => (
+                  {ALL_COUNTRIES.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -1465,24 +1506,55 @@ export default function AddNewStudentPage() {
                         </div>
 
                       <div className="sm:col-span-4">
-                        <label className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500 mb-0.5">
-                          Amount ({currencySymbol})
-                        </label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          placeholder="e.g. 250.00"
-                          className="w-full bg-[#FAFDFB] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-primary"
-                          value={inst.amount}
-                          onChange={(e) =>
-                            updateInstallment(inst.id, "amount", e.target.value)
-                          }
-                          required
-                        />
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500">
+                            Amount ({currencySymbol})
+                          </label>
+                          {installmentGapCents !== 0 && (
+                            <button
+                              type="button"
+                              onClick={() => balanceInstallmentToCourseFee(inst.id)}
+                              className="text-[10px] text-primary hover:text-primary-dark font-bold hover:underline transition-all cursor-pointer"
+                              title="Set this installment's amount so total equals course fee"
+                            >
+                              Auto-Balance
+                            </button>
+                          )}
+                        </div>
+                        <div className="relative flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-[#FAFDFB] dark:bg-slate-800 overflow-hidden focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+                          <button
+                            type="button"
+                            onClick={() => adjustInstallmentAmount(inst.id, -100)}
+                            className="px-2.5 py-2 text-xs font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0 border-r border-slate-200 dark:border-slate-700"
+                            title="Decrease amount by 100"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            placeholder="e.g. 250.00"
+                            className="w-full bg-transparent border-0 p-2 text-xs font-bold text-center text-slate-900 dark:text-slate-100 focus:outline-none"
+                            value={inst.amount}
+                            onChange={(e) =>
+                              updateInstallment(inst.id, "amount", e.target.value)
+                            }
+                            required
+                          />
+                          <button
+                            type="button"
+                            onClick={() => adjustInstallmentAmount(inst.id, 100)}
+                            className="px-2.5 py-2 text-xs font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0 border-l border-slate-200 dark:border-slate-700"
+                            title="Increase amount by 100"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
 
                         <div className="sm:col-span-4">
-                          <label className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500 mb-0.5">
+                          <label className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500 mb-1">
                             Due Date
                           </label>
                           <UIDatePicker
@@ -1515,27 +1587,42 @@ export default function AddNewStudentPage() {
                 {feeCents > 0 && (
                   <div
                     role="status"
-                    className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold ${
+                    className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-xs font-semibold ${
                       installmentGapCents === 0
                         ? "border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-950/40 text-green-800 dark:text-green-300"
                         : "border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300"
                     }`}
                   >
-                    <span className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       {installmentGapCents === 0 ? (
-                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" aria-hidden="true" />
                       ) : (
-                        <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
                       )}
-                      {installmentGapCents === 0
-                        ? "The installments match the course fee"
-                        : installmentGapCents > 0
-                          ? `${formatMoney(installmentGapCents / 100, currencySymbol)} still to allocate`
-                          : `${formatMoney(-installmentGapCents / 100, currencySymbol)} over the course fee`}
-                    </span>
-                    <span>
-                      {formatMoney(installmentTotalCents / 100, currencySymbol)} of {formatMoney(feeCents / 100, currencySymbol)}
-                    </span>
+                      <span>
+                        {installmentGapCents === 0
+                          ? "The installments match the course fee exactly"
+                          : installmentGapCents > 0
+                            ? `${formatMoney(installmentGapCents / 100, currencySymbol)} still to allocate`
+                            : `${formatMoney(-installmentGapCents / 100, currencySymbol)} over the course fee`}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <span className="text-slate-700 dark:text-slate-300">
+                        {formatMoney(installmentTotalCents / 100, currencySymbol)} of {formatMoney(feeCents / 100, currencySymbol)}
+                      </span>
+                      {installmentGapCents !== 0 && (
+                        <button
+                          type="button"
+                          onClick={autoFixInstallmentGap}
+                          className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer flex items-center gap-1.5"
+                        >
+                          <Wand2 className="w-3.5 h-3.5" />
+                          <span>Auto-Adjust to Match Course Fee</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
 

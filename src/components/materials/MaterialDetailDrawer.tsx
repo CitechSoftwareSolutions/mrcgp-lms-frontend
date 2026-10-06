@@ -1,5 +1,8 @@
 import React from "react";
-import { Material, MATERIAL_TYPE_LABELS, formatWeekLabel } from "../../types/material.types";
+import { Material, MATERIAL_TYPE_LABELS, formatWeekLabel, formatAudience, StudentTeam } from "../../types/material.types";
+import { MaterialAudiencePicker } from "./MaterialAudiencePicker";
+import { getCourseById } from "../../services/course.service";
+import { getCourseTeams } from "../../utils/course";
 import { Drawer } from "../ui/Drawer";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -29,6 +32,8 @@ interface MaterialDetailDrawerProps {
   onDeleteClick: (material: Material) => void;
   onToggleVisibility?: (material: Material) => void;
   onToggleDownload?: (material: Material) => void;
+  /** Save a new audience ([] = everyone) */
+  onUpdateAudience?: (material: Material, teams: StudentTeam[]) => Promise<void>;
 }
 
 export function MaterialDetailDrawer({
@@ -38,7 +43,50 @@ export function MaterialDetailDrawer({
   onDeleteClick,
   onToggleVisibility,
   onToggleDownload,
+  onUpdateAudience,
 }: MaterialDetailDrawerProps) {
+  // Editing who can see the material
+  const [audienceDraft, setAudienceDraft] = React.useState<StudentTeam[] | null>(null);
+  const [audienceTeamsOffered, setAudienceTeamsOffered] = React.useState<StudentTeam[]>([]);
+  const [audienceSaving, setAudienceSaving] = React.useState(false);
+  const [audienceError, setAudienceError] = React.useState<string | null>(null);
+  const [editingMaterialId, setEditingMaterialId] = React.useState<number | null>(null);
+
+  // Leaving one material's drawer drops an unsaved audience edit
+  if (material && editingMaterialId !== null && editingMaterialId !== material.materialId) {
+    setEditingMaterialId(null);
+    setAudienceDraft(null);
+    setAudienceError(null);
+  }
+
+  async function startAudienceEdit() {
+    if (!material) return;
+    setAudienceError(null);
+    const courseId = material.batch?.courseId ?? material.module?.courseId;
+    try {
+      const course = courseId ? await getCourseById(Number(courseId)) : null;
+      setAudienceTeamsOffered(getCourseTeams(course));
+    } catch {
+      setAudienceTeamsOffered(getCourseTeams(null));
+    }
+    setEditingMaterialId(material.materialId);
+    setAudienceDraft(material.audienceTeams ?? []);
+  }
+
+  async function saveAudience() {
+    if (!material || !audienceDraft || !onUpdateAudience) return;
+    setAudienceSaving(true);
+    setAudienceError(null);
+    try {
+      await onUpdateAudience(material, audienceDraft);
+      setAudienceDraft(null);
+      setEditingMaterialId(null);
+    } catch (err) {
+      setAudienceError(err instanceof Error ? err.message : "Could not update who can see it.");
+    } finally {
+      setAudienceSaving(false);
+    }
+  }
   if (!material) return null;
 
   const isLink = material.materialType === "LINK";
@@ -231,9 +279,62 @@ export function MaterialDetailDrawer({
               <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                 {material.weekNumber
                   ? "Students find this under that week."
-                  : "Shown outside the week-by-week list."}
+                  : "Shown under General, outside the week-by-week list."}
               </span>
             </div>
+          </div>
+
+          {/* Who can see it */}
+          <div className="mt-3 p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Who Can See It</span>
+              {onUpdateAudience && audienceDraft === null && (
+                <button
+                  type="button"
+                  onClick={startAudienceEdit}
+                  className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  Change
+                </button>
+              )}
+            </div>
+            {audienceDraft === null ? (
+              <p className="text-xs text-slate-900 dark:text-white font-medium m-0">
+                {formatAudience(material.audienceTeams)}
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-normal"> in this batch</span>
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2 mt-1">
+                <MaterialAudiencePicker
+                  availableTeams={audienceTeamsOffered}
+                  value={audienceDraft}
+                  onChange={setAudienceDraft}
+                  disabled={audienceSaving}
+                />
+                {audienceError && <span className="text-[11px] text-rose-600 dark:text-rose-400">{audienceError}</span>}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={saveAudience}
+                    disabled={audienceSaving}
+                    className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[11px] font-bold disabled:opacity-60 cursor-pointer"
+                  >
+                    {audienceSaving ? "Saving..." : "Save"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAudienceDraft(null);
+                      setEditingMaterialId(null);
+                    }}
+                    disabled={audienceSaving}
+                    className="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
