@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   getStudentQuizzesApi,
@@ -17,8 +16,8 @@ import {
   Play,
   HelpCircle,
   ArrowRight,
-  Info,
   Lock,
+  Award,
 } from "lucide-react";
 import { useSystemDateFormat } from "@/lib/date-utils";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
@@ -27,7 +26,6 @@ export default function StudentQuizzesPage() {
   const router = useRouter();
   const { formatDateTime } = useSystemDateFormat();
   const [quizzes, setQuizzes] = useState<StudentQuizItem[]>([]);
-  const [activeTab, setActiveTab] = useState<"upcoming" | "ongoing" | "completed">("upcoming");
   const [loading, setLoading] = useState(true);
   const [startingQuizId, setStartingQuizId] = useState<number | null>(null);
 
@@ -37,16 +35,7 @@ export default function StudentQuizzesPage() {
     const studentId = user?.student?.studentId || user?.userId || 1;
     getStudentQuizzesApi(studentId)
       .then((data) => {
-        const list = data || [];
-        setQuizzes(list);
-
-        // Auto select tab if upcoming is empty but ongoing exists
-        const upcomingCount = list.filter((q) => q.status === "SCHEDULED").length;
-        const ongoingCount = list.filter((q) => q.status === "ONGOING" || (q.attempt && q.attempt.status === "IN_PROGRESS")).length;
-
-        if (upcomingCount === 0 && ongoingCount > 0) {
-          setActiveTab("ongoing");
-        }
+        setQuizzes(data || []);
       })
       .catch(() => setQuizzes([]))
       .finally(() => setLoading(false));
@@ -69,19 +58,10 @@ export default function StudentQuizzesPage() {
     }
   };
 
-  // Filter quizzes by active tab
-  const filteredQuizzes = quizzes.filter((q) => {
-    if (activeTab === "upcoming") {
-      return q.status === "SCHEDULED";
-    }
-    if (activeTab === "ongoing") {
-      return q.status === "ONGOING" || (q.attempt && q.attempt.status === "IN_PROGRESS");
-    }
-    if (activeTab === "completed") {
-      return q.status === "COMPLETED" || (q.attempt && q.attempt.status === "SUBMITTED");
-    }
-    return true;
-  });
+  // Only show ongoing quizzes or quizzes with in-progress attempt
+  const ongoingQuizzes = quizzes.filter(
+    (q) => q.status === "ONGOING" || (q.attempt && q.attempt.status === "IN_PROGRESS")
+  );
 
   return (
     <div className="w-full space-y-6 font-sans text-slate-800 dark:text-slate-200 pb-12">
@@ -97,210 +77,163 @@ export default function StudentQuizzesPage() {
             </h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            Manage your scheduled quizzes, test your knowledge, and review past exam performance.
+            Active and ongoing quizzes available for your enrolled modules. Test your knowledge in real-time.
           </p>
-
-          {quizzes.length > 0 && (
-            <div className="flex items-center gap-2 mt-3 flex-wrap">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                Total: {quizzes.length}
-              </span>
-            </div>
-          )}
         </div>
+
+        {ongoingQuizzes.length > 0 && (
+          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              {ongoingQuizzes.length} {ongoingQuizzes.length === 1 ? "Quiz Live" : "Quizzes Live"}
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* Tabs */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800 mb-8 overflow-x-auto">
-        <button
-          type="button"
-          onClick={() => setActiveTab("upcoming")}
-          className={`px-5 py-3 font-bold text-xs uppercase tracking-wider transition-all border-b-2 cursor-pointer whitespace-nowrap ${
-            activeTab === "upcoming"
-              ? "text-[#006c49] dark:text-emerald-400 border-[#006c49] dark:border-emerald-400"
-              : "text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          Upcoming ({quizzes.filter((q) => q.status === "SCHEDULED").length})
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("ongoing")}
-          className={`px-5 py-3 font-bold text-xs uppercase tracking-wider transition-all border-b-2 cursor-pointer whitespace-nowrap ${
-            activeTab === "ongoing"
-              ? "text-emerald-600 dark:text-emerald-400 border-emerald-600 dark:border-emerald-400"
-              : "text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          Ongoing ({quizzes.filter((q) => q.status === "ONGOING" || (q.attempt && q.attempt.status === "IN_PROGRESS")).length})
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("completed")}
-          className={`px-5 py-3 font-bold text-xs uppercase tracking-wider transition-all border-b-2 cursor-pointer whitespace-nowrap ${
-            activeTab === "completed"
-              ? "text-teal-700 dark:text-teal-400 border-teal-700 dark:border-teal-400"
-              : "text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          Completed ({quizzes.filter((q) => q.status === "COMPLETED" || (q.attempt && q.attempt.status === "SUBMITTED")).length})
-        </button>
-      </div>
-
-      {/* Quiz List Container */}
-      <div className="flex flex-col gap-4">
-        {loading ? (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-14 text-center flex items-center justify-center shadow-2xs">
-            <MedicalDNALoader
-              size={56}
-              speed={2.2}
-              text="Loading Diagnostic Quizzes..."
-            />
+      {/* Main Content */}
+      {loading ? (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-14 text-center flex items-center justify-center shadow-2xs">
+          <MedicalDNALoader
+            size={56}
+            speed={2.2}
+            text="Loading Ongoing Quizzes..."
+          />
+        </div>
+      ) : ongoingQuizzes.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-12 text-center shadow-xs flex flex-col items-center justify-center max-w-md mx-auto space-y-4 my-8">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+            <HelpCircle className="w-7 h-7" />
           </div>
-        ) : filteredQuizzes.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-400 text-xs">
-            No {activeTab} quizzes available right now.
+          <div className="space-y-1">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              No Ongoing Quizzes
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              There are currently no active quizzes live for your enrolled courses. Check back soon.
+            </p>
           </div>
-        ) : (
-          filteredQuizzes.map((quiz) => {
-            const isOngoing = quiz.status === "ONGOING" || (quiz.attempt && quiz.attempt.status === "IN_PROGRESS");
-            const isUpcoming = quiz.status === "SCHEDULED";
+        </div>
+      ) : (
+        /* Ongoing Quizzes Grid */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {ongoingQuizzes.map((quiz) => {
             const startDateObj = quiz.start_at ? new Date(quiz.start_at) : null;
+            const isInProgress = quiz.attempt && quiz.attempt.status === "IN_PROGRESS";
 
             return (
               <div
                 key={quiz.quiz_id}
-                className={`bg-white dark:bg-slate-900 border rounded-2xl p-5 md:p-6 flex flex-col md:flex-row gap-4 md:items-center justify-between shadow-xs transition-all ${
-                  isOngoing
-                    ? "border-emerald-200 dark:border-emerald-800/80 shadow-md shadow-emerald-500/5"
-                    : "border-slate-200 dark:border-slate-800"
-                }`}
+                className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-xs hover:shadow-lg hover:border-emerald-500/50 dark:hover:border-emerald-500/40 transition-all duration-200 flex flex-col justify-between group relative overflow-hidden"
               >
-                {/* Left Info */}
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    {isOngoing ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] border border-emerald-200 dark:border-emerald-800">
-                        <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-                        Ongoing
-                      </span>
-                    ) : isUpcoming ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-[#006c49] dark:text-emerald-300 font-bold text-[11px] border border-emerald-200 dark:border-emerald-800">
-                        Upcoming
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold text-[11px] border border-slate-200 dark:border-slate-700">
-                        Completed
+                {/* Decorative Top Accent Line */}
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500" />
+
+                <div className="space-y-4">
+                  {/* Badge Row */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-extrabold text-[11px] border border-emerald-200 dark:border-emerald-800 shadow-xs">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      {isInProgress ? "In Progress" : "Ongoing"}
+                    </span>
+
+                    {quiz.module_name && (
+                      <span className="bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 truncate max-w-[150px]" title={quiz.module_name}>
+                        {quiz.module_name}
                       </span>
                     )}
-
-                    <span className="bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                      {quiz.module_name}
-                    </span>
                   </div>
 
-                  <h2 className="text-base md:text-lg font-extrabold text-slate-900 dark:text-white mb-1.5">
-                    {quiz.title}
-                  </h2>
+                  {/* Title & Batch */}
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors line-clamp-2 leading-snug">
+                      {quiz.title}
+                    </h2>
+                    {quiz.batch_name && (
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 font-medium truncate">
+                        {quiz.batch_name}
+                      </p>
+                    )}
+                  </div>
 
-                  <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                      {startDateObj ? formatDateTime(startDateObj) : "TBD"}
+                  {/* Metrics Box */}
+                  <div className="grid grid-cols-3 gap-2 p-3 bg-slate-50/90 dark:bg-slate-800/40 rounded-2xl border border-slate-100 dark:border-slate-800/80 text-center">
+                    <div className="space-y-0.5">
+                      <Clock className="w-3.5 h-3.5 mx-auto text-emerald-600 dark:text-emerald-400" />
+                      <p className="font-extrabold text-xs text-slate-800 dark:text-slate-200">
+                        {quiz.duration_mins}m
+                      </p>
+                      <p className="text-[10px] text-slate-400 dark:text-slate-500">Duration</p>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      {quiz.duration_mins}m
+
+                    <div className="space-y-0.5 border-x border-slate-200/60 dark:border-slate-700/60">
+                      <ListOrdered className="w-3.5 h-3.5 mx-auto text-emerald-600 dark:text-emerald-400" />
+                      <p className="font-extrabold text-xs text-slate-800 dark:text-slate-200">
+                        {quiz.questions_count}
+                      </p>
+                      <p className="text-[10px] text-slate-400 dark:text-slate-500">Questions</p>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <ListOrdered className="w-3.5 h-3.5 text-slate-400" />
-                      {quiz.questions_count} Questions
+
+                    <div className="space-y-0.5">
+                      <Award className="w-3.5 h-3.5 mx-auto text-emerald-600 dark:text-emerald-400" />
+                      <p className="font-extrabold text-xs text-slate-800 dark:text-slate-200">
+                        {quiz.total_marks}
+                      </p>
+                      <p className="text-[10px] text-slate-400 dark:text-slate-500">Marks</p>
                     </div>
                   </div>
+
+                  {/* Scheduled / Started info */}
+                  {startDateObj && (
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
+                      <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="truncate">Active since: {formatDateTime(startDateObj)}</span>
+                    </div>
+                  )}
                 </div>
 
-                {/* Right Action */}
-                <div className="flex flex-col md:items-end gap-2 shrink-0 mt-2 md:mt-0">
+                {/* Card Action */}
+                <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800/80">
                   {quiz.is_eligible === false ? (
-                    <div className="text-right max-w-xs">
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-3 py-1 rounded-full mb-1">
-                        <Lock className="w-3.5 h-3.5" /> Final Exam Locked
-                      </span>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                        Score above cutoff on your Final Mock Exam to unlock.
-                      </p>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-400">
+                        <Lock className="w-3 h-3" />
+                        <span>Eligibility Locked</span>
+                      </div>
                       <button
                         type="button"
                         disabled
-                        className="mt-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 px-5 py-2 rounded-xl font-bold text-xs cursor-not-allowed opacity-60 w-full"
+                        className="w-full py-2.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 font-bold text-xs rounded-xl cursor-not-allowed opacity-60"
                       >
                         Locked
                       </button>
                     </div>
-                  ) : isOngoing ? (
+                  ) : (
                     <button
                       type="button"
                       disabled={startingQuizId === quiz.quiz_id}
                       onClick={() => handleStartOrResume(quiz)}
-                      className="bg-[#006c49] hover:bg-[#005a3c] active:scale-[0.98] text-white w-full md:w-auto px-6 py-2.5 rounded-xl font-bold text-xs shadow-md shadow-emerald-900/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+                      className="w-full py-2.5 px-4 bg-[#006c49] hover:bg-[#005a3c] active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-900/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       {startingQuizId === quiz.quiz_id ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" /> Starting...
+                        </>
                       ) : (
-                        <Play className="w-4 h-4 fill-current" />
+                        <>
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <span>{isInProgress ? "Resume Quiz" : "Start Quiz"}</span>
+                          <ArrowRight className="w-3.5 h-3.5 ml-auto" />
+                        </>
                       )}
-                      {quiz.attempt?.status === "IN_PROGRESS" ? "Resume Quiz" : "Start Quiz"}
                     </button>
-                  ) : isUpcoming ? (
-                    <div className="text-right">
-                      <p className="text-xs font-semibold text-[#006c49] dark:text-emerald-400 mb-1">
-                        {(() => {
-                          if (!startDateObj) return "Starts soon";
-                          const diffMs = startDateObj.getTime() - Date.now();
-                          if (diffMs <= 0) return "Starts now";
-                          const diffHours = Math.floor(diffMs / 3600000);
-                          const diffDays = Math.floor(diffMs / 86400000);
-                          if (diffHours < 24) {
-                            return `Starts in ${Math.max(1, diffHours)} ${diffHours === 1 ? "hour" : "hours"}`;
-                          }
-                          return `Starts in ${diffDays} ${diffDays === 1 ? "day" : "days"}`;
-                        })()}
-                      </p>
-                      <button
-                        type="button"
-                        disabled
-                        className="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 w-full md:w-auto px-6 py-2.5 rounded-xl font-bold text-xs cursor-not-allowed opacity-60"
-                      >
-                        Start Quiz
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-end gap-2">
-                      {quiz.attempt?.score !== null && quiz.attempt?.score !== undefined && (
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs text-slate-500">Score:</span>
-                          <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 rounded-lg">
-                            {quiz.attempt.score} / {quiz.total_marks} ({Math.round((quiz.attempt.score / quiz.total_marks) * 100)}%)
-                          </span>
-                        </div>
-                      )}
-                      <Link
-                        href={`/student/quizzes/${quiz.quiz_id}/results`}
-                        className="border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 w-full md:w-auto px-5 py-2 rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
-                      >
-                        View Results
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
                   )}
                 </div>
               </div>
             );
-          })
-        )}
-      </div>
+          })}
+        </div>
+      )}
     </div>
   );
 }
