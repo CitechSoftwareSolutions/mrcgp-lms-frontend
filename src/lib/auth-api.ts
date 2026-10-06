@@ -470,6 +470,12 @@ export async function authFetch(url: string, options: RequestInit = {}, roleOver
     }
   }
 
+  // If 503 Service Unavailable (e.g. serverless DB cold start), retry once after a short delay for GET requests
+  if (response.status === 503 && (!options.method || options.method.toUpperCase() === "GET")) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    response = await fetch(url, { ...options, headers });
+  }
+
   return response;
 }
 

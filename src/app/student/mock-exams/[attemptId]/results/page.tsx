@@ -175,10 +175,10 @@ export default function MockExamResultsPage({ params }: { params: Promise<{ atte
         {/* Actions Row */}
         <div className="pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-center gap-4">
           <Link
-            href="/student/mock-exams"
+            href="/student/practice-questions"
             className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all cursor-pointer"
           >
-            <RotateCcw className="w-4 h-4" /> Take Another Mock Exam
+            <RotateCcw className="w-4 h-4" /> Practice Another Exam
           </Link>
           <Link
             href="/student/analytics"
