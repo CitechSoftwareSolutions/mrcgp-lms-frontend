@@ -28,7 +28,9 @@ export default function CreateQuizPage() {
   const [setupMode, setSetupMode] = useState<"manual" | "automatic">("manual");
 
   // Form State: Quiz Details
+  const [examType, setExamType] = useState<"MOCK" | "QUIZ">("MOCK");
   const [title, setTitle] = useState("");
+  const [price, setPrice] = useState<number | "">(15000);
   const [batchId, setBatchId] = useState<number | "">(1);
   const [moduleId, setModuleId] = useState<number | "">("");
   const [category, setCategory] = useState<"modular" | "final">("modular");
@@ -118,6 +120,10 @@ export default function CreateQuizPage() {
       alert("Please enter a quiz title");
       return;
     }
+    if (examType === "MOCK" && (price === "" || Number(price) <= 0)) {
+      alert("Please enter a valid price in LKR for the mock exam");
+      return;
+    }
     if (!batchId) {
       alert("Please select a batch");
       return;
@@ -143,6 +149,9 @@ export default function CreateQuizPage() {
     try {
       await createQuizApi({
         title: title.trim(),
+        exam_type: examType,
+        price: examType === "MOCK" && price !== "" ? Number(price) : undefined,
+        currency_code: "LKR",
         batch_id: Number(batchId),
         module_id: category === "modular" && moduleId ? Number(moduleId) : null,
         category,
@@ -162,7 +171,7 @@ export default function CreateQuizPage() {
         random_per_student: setupMode === "automatic" ? randomPerStudent : undefined,
       });
 
-      setToast(`Quiz ${publishStatus === "PUBLISHED" ? "published" : "saved as draft"} successfully`);
+      setToast(`${examType === "MOCK" ? "Mock Exam" : "Quiz"} ${publishStatus === "PUBLISHED" ? "published" : "saved as draft"} successfully`);
       setTimeout(() => {
         router.push("/admin/quizzes");
       }, 1200);
@@ -247,19 +256,89 @@ export default function CreateQuizPage() {
                 Quiz Details
               </h2>
               <form className="space-y-4">
+                {/* Exam Type Selector */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                    Exam Type <span className="text-[#006c49]">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <button
+                      type="button"
+                      onClick={() => setExamType("MOCK")}
+                      className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                        examType === "MOCK"
+                          ? "bg-[#006c49] text-white shadow-xs"
+                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      Mock Exam (Website /exams)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setExamType("QUIZ")}
+                      className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                        examType === "QUIZ"
+                          ? "bg-[#006c49] text-white shadow-xs"
+                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      Internal Course Quiz
+                    </button>
+                  </div>
+                  {examType === "MOCK" && (
+                    <p className="text-[11px] text-[#006c49] dark:text-emerald-400 mt-1.5 font-medium flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      Appears on the MedInstitute website (/exams) as a locked mock exam for student registration & payment.
+                    </p>
+                  )}
+                </div>
+
                 {/* Title */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                    Quiz Title <span className="text-[#006c49]">*</span>
+                    {examType === "MOCK" ? "Mock Exam Title" : "Quiz Title"} <span className="text-[#006c49]">*</span>
                   </label>
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g., Cardiology Final Assessment"
+                    placeholder={examType === "MOCK" ? "e.g., MRCGP AKT Comprehensive Mock Exam 1" : "e.g., Cardiology Final Assessment"}
                     className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#006c49] focus:ring-2 focus:ring-emerald-500/20 transition-all"
                   />
                 </div>
+
+                {/* Price in LKR (Shown for Mock Exams) */}
+                {examType === "MOCK" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                      <span>Exam Price (LKR) <span className="text-[#006c49]">*</span></span>
+                      <span className="text-[11px] font-normal text-slate-500 lowercase">Shown to students in LKR</span>
+                    </label>
+                    <div className="relative rounded-xl">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <span className="text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-200/90 dark:bg-slate-700 px-2 py-0.5 rounded-md">
+                          LKR
+                        </span>
+                      </div>
+                      <input
+                        type="number"
+                        min={0}
+                        step={500}
+                        value={price}
+                        onChange={(e) => setPrice(e.target.value === "" ? "" : Number(e.target.value))}
+                        placeholder="e.g. 15000"
+                        className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl pl-16 pr-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#006c49] focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                      />
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                      {price !== "" && Number(price) > 0 ? (
+                        <span>Students will be charged <strong className="text-[#006c49] dark:text-emerald-400">LKR {Number(price).toLocaleString()}</strong> to unlock this mock exam.</span>
+                      ) : (
+                        <span>Enter the registration fee in Sri Lankan Rupees (LKR).</span>
+                      )}
+                    </p>
+                  </div>
+                )}
 
                 {/* Batch & Module */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

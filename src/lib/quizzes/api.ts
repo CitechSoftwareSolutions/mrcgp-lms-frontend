@@ -41,6 +41,9 @@ export type CreateQuizPayload = {
   pass_marks: number;
   total_marks: number;
   status: "DRAFT" | "PUBLISHED";
+  exam_type?: "MOCK" | "QUIZ" | "FINAL" | "MIDTERM";
+  price?: number;
+  currency_code?: string;
   selection_mode: "manual" | "automatic";
   question_ids?: number[];
   question_pool?: "module" | "final" | "all";
