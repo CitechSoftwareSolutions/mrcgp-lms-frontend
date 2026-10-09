@@ -46,8 +46,7 @@ const STUDENT_NAV_SECTIONS: StudentNavSection[] = [
     items: [
       { href: "/student/learn", label: "Lectures & Recordings", icon: BookOpen },
       { href: "/student/materials", label: "Course Materials", icon: FileText },
-      { href: "/student/practice-questions", label: "Practice Questions", icon: GraduationCap },
-      { href: "/student/mock-exams", label: "Mock Exams", icon: Layers },
+      { href: "/student/mock-exams", label: "Practice Questions", icon: GraduationCap },
       { href: "/student/quizzes", label: "Quizzes", icon: HelpCircle },
       { href: "/student/feedback", label: "Feedback", icon: MessageSquare },
       { href: "/student/announcements", label: "Announcements", icon: Megaphone },
