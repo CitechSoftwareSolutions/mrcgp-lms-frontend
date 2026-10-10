@@ -20,7 +20,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   useEffect(() => {
     if (!isLoading) {
       if (!isAuthenticated || !user) {
-        router.push("/login");
+        // Remember the page (e.g. a "Pay now" link from an email) so login can return to it
+        const next = `${window.location.pathname}${window.location.search}`;
+        router.push(next.startsWith("/student/") || next.startsWith("/admin/") ? `/login?next=${encodeURIComponent(next)}` : "/login");
         return;
       }
 
