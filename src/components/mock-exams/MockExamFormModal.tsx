@@ -1,0 +1,214 @@
+"use client";
+
+import React, { useState } from "react";
+import { Modal } from "@/components/ui/Modal";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
+import { createMockExam, updateMockExam } from "@/services/mockExam.service";
+import type { AdminMockExam, MockExamInput, MockExamStatus } from "@/types/mockExam.types";
+import { fromVenueDateTimeInput, toVenueDateTimeInput } from "./mockExamDisplay";
+
+interface MockExamFormModalProps {
+  isOpen: boolean;
+  /** The exam being edited; omitted to create a new one */
+  exam?: AdminMockExam | null;
+  onClose: () => void;
+  onSaved: (exam: AdminMockExam, created: boolean) => void;
+}
+
+interface FormState {
+  title: string;
+  description: string;
+  examDate: string;
+  venue: string;
+  price: string;
+  totalSlots: string;
+  status: MockExamStatus;
+}
+
+function initialState(exam?: AdminMockExam | null): FormState {
+  if (!exam) {
+    return { title: "", description: "", examDate: "", venue: "", price: "", totalSlots: "", status: "DRAFT" };
+  }
+  return {
+    title: exam.title,
+    description: exam.description ?? "",
+    examDate: toVenueDateTimeInput(exam.examDate),
+    venue: exam.venue,
+    price: String(exam.price),
+    totalSlots: String(exam.totalSlots),
+    status: exam.status,
+  };
+}
+
+/** Rendered only while open, so each opening starts from the exam's current values */
+export function MockExamFormModal(props: MockExamFormModalProps) {
+  if (!props.isOpen) return null;
+  return <MockExamForm key={props.exam?.mockExamId ?? "new"} {...props} />;
+}
+
+function MockExamForm({ exam, onClose, onSaved }: MockExamFormModalProps) {
+  const isEdit = Boolean(exam);
+  const [form, setForm] = useState<FormState>(() => initialState(exam));
+  const [errors, setErrors] = useState<Partial<Record<keyof FormState | "form", string>>>({});
+  const [saving, setSaving] = useState(false);
+
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: undefined, form: undefined }));
+  };
+
+  const validate = () => {
+    const e: typeof errors = {};
+    if (!form.title.trim()) e.title = "Title is required";
+    if (!form.venue.trim()) e.venue = "Venue is required";
+    if (!form.examDate) e.examDate = "Date and time are required";
+    const price = Number(form.price);
+    if (form.price === "" || !Number.isFinite(price) || price < 0) e.price = "Enter 0 or a positive amount";
+    const slots = Number(form.totalSlots);
+    if (!Number.isInteger(slots) || slots < 1) e.totalSlots = "Enter a whole number of at least 1";
+    else if (exam && slots < exam.bookedSlots) e.totalSlots = `${exam.bookedSlots} slots are already booked`;
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!validate()) return;
+    setSaving(true);
+    const input: MockExamInput = {
+      title: form.title.trim(),
+      description: form.description.trim(),
+      examDate: fromVenueDateTimeInput(form.examDate),
+      venue: form.venue.trim(),
+      price: Number(form.price),
+      totalSlots: Number(form.totalSlots),
+      status: form.status,
+    };
+    try {
+      const saved = exam ? await updateMockExam(exam.mockExamId, input) : await createMockExam(input);
+      onSaved(saved, !exam);
+    } catch (err) {
+      setErrors({ form: err instanceof Error ? err.message : "Could not save the mock exam" });
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={isEdit ? "Edit Mock Exam" : "New Mock Exam"}
+      subtitle="A physical exam candidates book a numbered seat for, on the website or in the LMS."
+      maxWidth="lg"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Input
+          label="Title"
+          required
+          placeholder="MRCGP INT. OSCE Mock Exam"
+          value={form.title}
+          onChange={(e) => set("title", e.target.value)}
+          error={errors.title}
+          maxLength={200}
+        />
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="mock-exam-description" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Description
+          </label>
+          <textarea
+            id="mock-exam-description"
+            rows={3}
+            maxLength={2000}
+            placeholder="What candidates get: number of cases, examiner, feedback…"
+            value={form.description}
+            onChange={(e) => set("description", e.target.value)}
+            className="w-full text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label="Date & start time (Sri Lanka time)"
+            required
+            type="datetime-local"
+            value={form.examDate}
+            onChange={(e) => set("examDate", e.target.value)}
+            error={errors.examDate}
+          />
+          <Input
+            label="Venue"
+            required
+            placeholder="PGIM Academic Center, Colombo"
+            value={form.venue}
+            onChange={(e) => set("venue", e.target.value)}
+            error={errors.venue}
+            maxLength={300}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Input
+            label="Fee per slot (LKR)"
+            required
+            type="number"
+            min={0}
+            step="0.01"
+            placeholder="30000"
+            value={form.price}
+            onChange={(e) => set("price", e.target.value)}
+            error={errors.price}
+            helperText="0 makes it free"
+          />
+          <Input
+            label="Total slots"
+            required
+            type="number"
+            min={Math.max(1, exam?.bookedSlots ?? 0)}
+            step={1}
+            placeholder="16"
+            value={form.totalSlots}
+            onChange={(e) => set("totalSlots", e.target.value)}
+            error={errors.totalSlots}
+          />
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="mock-exam-status" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Status
+            </label>
+            <select
+              id="mock-exam-status"
+              value={form.status}
+              onChange={(e) => set("status", e.target.value as MockExamStatus)}
+              className="w-full text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg h-9.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            >
+              <option value="DRAFT">Draft (hidden)</option>
+              <option value="PUBLISHED">Published</option>
+              <option value="CLOSED">Closed</option>
+            </select>
+          </div>
+        </div>
+
+        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          Published exams appear on mrcgpfasttrack.com and in the student portal until their date has passed. Closed
+          exams stay visible here with their bookings but take no new ones.
+        </p>
+
+        {errors.form && (
+          <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+            {errors.form}
+          </p>
+        )}
+
+        <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>
+            Cancel
+          </Button>
+          <Button type="submit" isLoading={saving}>
+            {isEdit ? "Save changes" : "Create exam"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

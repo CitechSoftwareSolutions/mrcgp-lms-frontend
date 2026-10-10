@@ -13,6 +13,7 @@ import {
   SettingsIcon,
   MessageSquareIcon,
   BellIcon,
+  CalendarIcon,
 } from "../components/ui/Icons";
 
 export interface NavItem {
@@ -77,6 +78,13 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         label: "Quizzes",
         href: "/admin/quizzes",
         icon: CheckCircleIcon,
+        section: "Academic Management",
+        isImplemented: true,
+      },
+      {
+        label: "Mock Exams",
+        href: "/admin/mock-exams",
+        icon: CalendarIcon,
         section: "Academic Management",
         isImplemented: true,
       },
