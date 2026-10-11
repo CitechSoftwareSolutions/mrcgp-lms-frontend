@@ -208,8 +208,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         setUser(data.user);
 
-        // Smart RBAC Redirection
-        if (data.user.role === "ADMIN") {
+        // Return to the page that sent the user to login, but only inside their
+        // own area of the app; otherwise smart RBAC redirection.
+        const home = data.user.role === "ADMIN" ? "/admin/" : "/student/";
+        const next = new URLSearchParams(window.location.search).get("next");
+        if (next && next.startsWith(home) && !next.startsWith("//")) {
+          router.push(next);
+        } else if (data.user.role === "ADMIN") {
           router.push("/admin/dashboard");
         } else {
           router.push("/student/dashboard");
