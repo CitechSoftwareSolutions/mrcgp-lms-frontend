@@ -121,6 +121,11 @@ export interface Course {
   physicalVenue?: string | null;
   /** Present on an update response when the venue changed and students were (or could not be) told */
   venueNotification?: VenueChangeNotification;
+  /** Highlighted on the public website */
+  isFeatured?: boolean;
+  featuredAt?: string | null;
+  /** The running or upcoming limited-time offer (at most one; empty when there is none) */
+  offers?: CourseOfferRow[];
   createdAt: string;
   deliveryOptions?: CourseDeliveryOption[];
   paymentOptions?: CoursePaymentOption[];
@@ -153,6 +158,10 @@ export interface CreateCourseInput {
   physicalVenue?: string | null;
   deliveryOptions?: DeliveryOptionInput[];
   paymentOptions?: Array<{ paymentType: CoursePaymentType; isEnabled?: boolean } | CoursePaymentType>;
+  /** Highlight the course on the public website */
+  isFeatured?: boolean;
+  /** Launch the course with a limited-time offer (saved together with the course) */
+  offer?: CourseOfferInput;
   initialBatch?: {
     batchName: string;
     batchType: "CORE_THEORY" | "RAPID_REVISION";
@@ -185,6 +194,57 @@ export interface CreateCourseInput {
     status?: "ACTIVE" | "INACTIVE";
   }>;
 }
+
+// ==========================================
+// FEATURED COURSES & LIMITED-TIME OFFERS
+// ==========================================
+
+/** Derived from the clock on the server: SCHEDULED (not started), RUNNING, ENDED (past its end or ended early) */
+export type OfferStatus = "SCHEDULED" | "RUNNING" | "ENDED";
+
+/** An offer as embedded in course list / detail responses (raw database row) */
+export interface CourseOfferRow {
+  offerId: number;
+  courseId: number;
+  label: string | null;
+  startsAt: string;
+  endsAt: string;
+  cancelledAt: string | null;
+  prices: Array<{ format: CourseFormat; mode: DeliveryMode; offerPrice: number | string }>;
+}
+
+/** An offer as returned by the offers endpoints */
+export interface CourseOffer {
+  offerId: number;
+  courseId: number;
+  label: string | null;
+  startsAt: string;
+  endsAt: string;
+  cancelledAt: string | null;
+  status: OfferStatus;
+  /** Students who registered at this offer's prices */
+  enrollmentCount: number;
+  createdAt: string;
+  prices: Array<{
+    format: CourseFormat;
+    mode: DeliveryMode;
+    offerPrice: number;
+    /** The course's main price for this format and mode */
+    listPrice: number | null;
+    savingPercent: number | null;
+  }>;
+}
+
+/** Create, or edit a scheduled offer. A missing / past start means "start now". */
+export interface CourseOfferInput {
+  label?: string | null;
+  startsAt?: string;
+  endsAt: string;
+  prices: Array<{ format: CourseFormat; mode: DeliveryMode; offerPrice: number }>;
+}
+
+/** A running offer can only change its label and end date */
+export type RunningOfferUpdate = Pick<CourseOfferInput, "label"> & { endsAt?: string };
 
 export interface UpdateCourseInput {
   courseName?: string;

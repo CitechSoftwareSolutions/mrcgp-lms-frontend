@@ -15,6 +15,9 @@ import {
   UpdateModuleInput,
   FreeCourseShare,
   FreeCourseNotifyResult,
+  CourseOffer,
+  CourseOfferInput,
+  RunningOfferUpdate,
 } from "../types/course.types";
 import { apiRequest } from "./api";
 
@@ -298,6 +301,84 @@ export async function deleteCourseModule(
     `/api/courses/${courseId}/modules/${moduleId}`,
     { method: "DELETE" }
   );
+  return response.data;
+}
+
+// ==========================================
+// FEATURED COURSES & LIMITED-TIME OFFERS
+// ==========================================
+
+/**
+ * Feature / unfeature a course on the public website
+ * Calls PATCH /api/courses/:courseId/featured
+ */
+export async function setCourseFeatured(
+  courseId: number,
+  isFeatured: boolean
+): Promise<{ courseId: number; isFeatured: boolean; featuredAt: string | null }> {
+  const response = await apiRequest<ApiResponse<{ courseId: number; isFeatured: boolean; featuredAt: string | null }>>(
+    `/api/courses/${courseId}/featured`,
+    { method: "PATCH", body: JSON.stringify({ isFeatured }) }
+  );
+  return response.data;
+}
+
+/**
+ * Every offer of a course, newest first (running, scheduled and ended)
+ * Calls GET /api/courses/:courseId/offers
+ */
+export async function getCourseOffers(courseId: number): Promise<CourseOffer[]> {
+  const response = await apiRequest<ApiResponse<CourseOffer[]>>(`/api/courses/${courseId}/offers`);
+  return response.data || [];
+}
+
+/**
+ * Create a limited-time offer
+ * Calls POST /api/courses/:courseId/offers
+ */
+export async function createCourseOffer(courseId: number, input: CourseOfferInput): Promise<CourseOffer> {
+  const response = await apiRequest<ApiResponse<CourseOffer>>(`/api/courses/${courseId}/offers`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return response.data;
+}
+
+/**
+ * Edit an offer: everything while scheduled, only label / end date once running
+ * Calls PATCH /api/courses/:courseId/offers/:offerId
+ */
+export async function updateCourseOffer(
+  courseId: number,
+  offerId: number,
+  input: Partial<CourseOfferInput> | RunningOfferUpdate
+): Promise<CourseOffer> {
+  const response = await apiRequest<ApiResponse<CourseOffer>>(`/api/courses/${courseId}/offers/${offerId}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  return response.data;
+}
+
+/**
+ * End an offer now (kept as history)
+ * Calls POST /api/courses/:courseId/offers/:offerId/end
+ */
+export async function endCourseOffer(courseId: number, offerId: number): Promise<CourseOffer> {
+  const response = await apiRequest<ApiResponse<CourseOffer>>(`/api/courses/${courseId}/offers/${offerId}/end`, {
+    method: "POST",
+  });
+  return response.data;
+}
+
+/**
+ * Delete an offer that has not started yet
+ * Calls DELETE /api/courses/:courseId/offers/:offerId
+ */
+export async function deleteCourseOffer(courseId: number, offerId: number): Promise<{ offerId: number }> {
+  const response = await apiRequest<ApiResponse<{ offerId: number }>>(`/api/courses/${courseId}/offers/${offerId}`, {
+    method: "DELETE",
+  });
   return response.data;
 }
 

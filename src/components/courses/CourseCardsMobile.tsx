@@ -5,6 +5,8 @@ import { CourseStatusBadge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { stripCourseMetadata, getCourseCoverUrl } from "@/utils/course";
 import { CoursePriceSummary } from "./CoursePriceSummary";
+import { CoursePromotionBadges } from "./CoursePromotionBadges";
+import { Star, Tag } from "lucide-react";
 import {
   ClockIcon,
   EditIcon,
@@ -18,6 +20,9 @@ interface CourseCardsMobileProps {
   onViewDetails: (course: Course) => void;
   onEditClick: (course: Course) => void;
   onDeleteClick: (course: Course) => void;
+  onToggleFeatured?: (course: Course) => void;
+  onManageOffer?: (course: Course) => void;
+  featuringCourseId?: number | null;
   /** Optional: omitting these renders the cards exactly as before. */
   selectable?: boolean;
   isSelected?: (courseId: number) => boolean;
@@ -29,6 +34,9 @@ export function CourseCardsMobile({
   onViewDetails,
   onEditClick,
   onDeleteClick,
+  onToggleFeatured,
+  onManageOffer,
+  featuringCourseId = null,
   selectable = false,
   isSelected,
   onToggleSelect,
@@ -111,6 +119,11 @@ export function CourseCardsMobile({
                   <CoursePriceSummary course={course} />
                 </span>
               </div>
+              {(course.isFeatured || (course.offers?.length ?? 0) > 0) && (
+                <div className="col-span-2">
+                  <CoursePromotionBadges course={course} />
+                </div>
+              )}
             </div>
 
             {/* Teammate Links & Actions */}
@@ -133,6 +146,30 @@ export function CourseCardsMobile({
                 >
                   <BarChartIcon className="w-4 h-4" />
                 </Link>
+                {onToggleFeatured && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleFeatured(course)}
+                    disabled={featuringCourseId === course.courseId}
+                    className="p-1.5 rounded-md hover:bg-amber-50 transition-colors disabled:opacity-50"
+                    title={course.isFeatured ? "Remove from featured" : "Feature on the website"}
+                    aria-label={course.isFeatured ? "Remove from featured" : "Feature on the website"}
+                    aria-pressed={Boolean(course.isFeatured)}
+                  >
+                    <Star className={`w-4 h-4 ${course.isFeatured ? "fill-amber-400 text-amber-500" : "text-slate-500"}`} />
+                  </button>
+                )}
+                {onManageOffer && !course.isFree && (
+                  <button
+                    type="button"
+                    onClick={() => onManageOffer(course)}
+                    className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
+                    title="Manage Offer"
+                    aria-label="Manage Offer"
+                  >
+                    <Tag className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5">

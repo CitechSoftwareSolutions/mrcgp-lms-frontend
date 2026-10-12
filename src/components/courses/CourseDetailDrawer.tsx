@@ -14,6 +14,8 @@ import { UISelect } from "../common/UISelect";
 import { formatCurrency } from "../../utils/currency";
 import { summarizeCoursePricing, DELIVERY_MODE_LABELS } from "../../utils/course";
 import { FreeCourseSharePanel } from "./FreeCourseSharePanel";
+import { CoursePromotionBadges } from "./CoursePromotionBadges";
+import { currentCourseOffer, optionLabel } from "./courseOffer";
 import { CourseSessionList } from "./CourseSessionList";
 import { CourseScheduleBuilder, ScheduleBuilderValues } from "./CourseScheduleBuilder";
 import {
@@ -364,6 +366,33 @@ export function CourseDetailDrawer({
         {/* TAB 2: Delivery & Pricing */}
         {currentTab === "pricing" && (
           <div className="flex flex-col gap-4">
+            {/* Promotion on the website (managed from the Courses list: star button / Manage Offer) */}
+            {(course.isFeatured || currentCourseOffer(course)) && (
+              <div className="bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded-xl p-4 flex flex-col gap-2">
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Promotion</h4>
+                <CoursePromotionBadges course={course} />
+                {(() => {
+                  const offer = currentCourseOffer(course);
+                  if (!offer) return null;
+                  return (
+                    <div className="flex flex-col gap-1 text-xs text-slate-600 dark:text-slate-300">
+                      {offer.label && <span className="font-semibold">{offer.label}</span>}
+                      {offer.prices.map((p) => (
+                        <span key={`${p.format}.${p.mode}`}>
+                          {optionLabel(p.format, p.mode)}:{" "}
+                          <span className="font-bold text-rose-600 dark:text-rose-400">
+                            {formatCurrency(p.offerPrice, course.currencyCode)}
+                          </span>
+                        </span>
+                      ))}
+                      <span className="text-[11px] text-slate-400">
+                        Until {new Date(offer.endsAt).toLocaleString()}
+                      </span>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
             <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
               <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-3">
                 {course.isFree ? "Free Course" : "Tuition Pricing Matrix"}
