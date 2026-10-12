@@ -221,29 +221,39 @@ export default function StudentDashboardPage() {
             </div>
             <div className="mt-3">
               <div className="flex items-center gap-2">
-                {summaryMetrics.paymentStatus === "PAID" && (
+                {studentProfile.registrationSource === "SELF_REGISTERED" ? (
                   <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-[#006c49] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                    Paid
+                    Paid / Active
                   </span>
-                )}
-                {summaryMetrics.paymentStatus === "DUE_SOON" && (
-                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                    Due Soon
-                  </span>
-                )}
-                {summaryMetrics.paymentStatus === "OVERDUE" && (
-                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900">
-                    Overdue
-                  </span>
-                )}
-                {(summaryMetrics.paymentStatus === "PENDING" || summaryMetrics.paymentStatus === "NONE") && (
-                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                    Active
-                  </span>
+                ) : (
+                  <>
+                    {summaryMetrics.paymentStatus === "PAID" && (
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-[#006c49] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                        Paid
+                      </span>
+                    )}
+                    {summaryMetrics.paymentStatus === "DUE_SOON" && (
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                        Due Soon
+                      </span>
+                    )}
+                    {summaryMetrics.paymentStatus === "OVERDUE" && (
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900">
+                        Overdue
+                      </span>
+                    )}
+                    {(summaryMetrics.paymentStatus === "PENDING" || summaryMetrics.paymentStatus === "NONE") && (
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                        Active
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 truncate">
-                {summaryMetrics.nextPaymentAmount > 0
+                {studentProfile.registrationSource === "SELF_REGISTERED"
+                  ? "Full Access Granted"
+                  : summaryMetrics.nextPaymentAmount > 0
                   ? `Next: ${formatCurrency(summaryMetrics.nextPaymentAmount)}`
                   : "All settled"}
               </p>
@@ -583,64 +593,66 @@ export default function StudentDashboardPage() {
 
           {/* Right Column (Span 1): Payments, Attendance, Recent Results */}
           <div className="space-y-6">
-            {/* Payment Overview Card */}
-            <section className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-4 transition-colors">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 rounded-lg">
-                    <CreditCard className="w-4 h-4" />
+            {/* Payment Overview Card (Shown only for Admin-registered students with installment plans) */}
+            {studentProfile.registrationSource !== "SELF_REGISTERED" && (
+              <section className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-4 transition-colors">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 rounded-lg">
+                      <CreditCard className="w-4 h-4" />
+                    </div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">Payment Overview</h3>
                   </div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">Payment Overview</h3>
+                  <Link
+                    href="/student/payments"
+                    className="text-xs font-semibold text-[#006c49] dark:text-emerald-400 hover:underline"
+                  >
+                    View Details
+                  </Link>
                 </div>
-                <Link
-                  href="/student/payments"
-                  className="text-xs font-semibold text-[#006c49] dark:text-emerald-400 hover:underline"
-                >
-                  View Details
-                </Link>
-              </div>
 
-              <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
-                <div className="flex justify-between text-xs">
-                  <span className="text-slate-500 dark:text-slate-400">Total Course Fee</span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    {formatCurrency(paymentSummary.totalAmount)}
-                  </span>
-                </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-slate-500 dark:text-slate-400">Total Paid</span>
-                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                    {formatCurrency(paymentSummary.paidAmount)}
-                  </span>
-                </div>
-                <div className="flex justify-between text-xs pt-2 border-t border-slate-200/80 dark:border-slate-700">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Remaining Balance</span>
-                  <span className="font-bold text-slate-900 dark:text-white">
-                    {formatCurrency(paymentSummary.remainingAmount)}
-                  </span>
-                </div>
-              </div>
-
-              {paymentSummary.nextInstallment ? (
-                <div className="p-3.5 rounded-xl border border-amber-200/70 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/30 text-xs space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-amber-900 dark:text-amber-300">
-                      Next Installment #{paymentSummary.nextInstallment.installmentNo}
-                    </span>
-                    <span className="font-bold text-amber-900 dark:text-amber-300">
-                      {formatCurrency(paymentSummary.nextInstallment.amountDue)}
+                <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-500 dark:text-slate-400">Total Course Fee</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      {formatCurrency(paymentSummary.totalAmount)}
                     </span>
                   </div>
-                  <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                    Due: {formatDate(paymentSummary.nextInstallment.dueDate)}
-                  </p>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-500 dark:text-slate-400">Total Paid</span>
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                      {formatCurrency(paymentSummary.paidAmount)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-xs pt-2 border-t border-slate-200/80 dark:border-slate-700">
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">Remaining Balance</span>
+                    <span className="font-bold text-slate-900 dark:text-white">
+                      {formatCurrency(paymentSummary.remainingAmount)}
+                    </span>
+                  </div>
                 </div>
-              ) : (
-                <div className="text-center py-2 text-xs text-emerald-700 dark:text-emerald-400 font-semibold bg-emerald-50/60 dark:bg-emerald-950/40 rounded-xl border border-emerald-100 dark:border-emerald-900">
-                  ✓ No outstanding payments due
-                </div>
-              )}
-            </section>
+
+                {paymentSummary.nextInstallment ? (
+                  <div className="p-3.5 rounded-xl border border-amber-200/70 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/30 text-xs space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-amber-900 dark:text-amber-300">
+                        Next Installment #{paymentSummary.nextInstallment.installmentNo}
+                      </span>
+                      <span className="font-bold text-amber-900 dark:text-amber-300">
+                        {formatCurrency(paymentSummary.nextInstallment.amountDue)}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                      Due: {formatDate(paymentSummary.nextInstallment.dueDate)}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="text-center py-2 text-xs text-emerald-700 dark:text-emerald-400 font-semibold bg-emerald-50/60 dark:bg-emerald-950/40 rounded-xl border border-emerald-100 dark:border-emerald-900">
+                    ✓ No outstanding payments due
+                  </div>
+                )}
+              </section>
+            )}
 
             {/* Attendance Overview Card */}
             <section className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs space-y-4 transition-colors">

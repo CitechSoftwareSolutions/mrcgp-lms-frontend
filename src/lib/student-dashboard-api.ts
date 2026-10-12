@@ -10,6 +10,7 @@ export interface StudentProfile {
   address?: string | null;
   dob?: string | null;
   status: string;
+  registrationSource?: string;
 }
 
 export interface SummaryMetrics {
