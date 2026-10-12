@@ -75,6 +75,7 @@ export interface StudentRecord {
   studentCode: string;
   dob?: string | null;
   address?: string | null;
+  registrationSource?: "ADMIN_MANUAL" | "SELF_REGISTERED" | string | null;
   userId?: number;
   user: {
     userId: number;
@@ -103,6 +104,7 @@ export interface StudentPagination {
 export interface FetchStudentsParams {
   search?: string;
   status?: string;
+  registrationSource?: string;
   courseId?: string | number;
   batchId?: string | number;
   /** Only students who are NOT enrolled in this batch */
@@ -115,6 +117,7 @@ export async function fetchStudents(params: FetchStudentsParams = {}) {
   const query = new URLSearchParams();
   if (params.search) query.set("search", params.search);
   if (params.status) query.set("status", params.status);
+  if (params.registrationSource) query.set("registrationSource", params.registrationSource);
   if (params.courseId) query.set("courseId", String(params.courseId));
   if (params.batchId) query.set("batchId", String(params.batchId));
   if (params.excludeBatchId) query.set("excludeBatchId", String(params.excludeBatchId));
