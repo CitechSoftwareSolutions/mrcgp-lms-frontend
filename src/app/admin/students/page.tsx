@@ -42,6 +42,7 @@ import {
   MinusSquare,
   Shield,
   Users,
+  Globe,
 } from "lucide-react";
 
 export default function AdminStudentsListPage() {
@@ -64,6 +65,7 @@ export default function AdminStudentsListPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [courseFilter, setCourseFilter] = useState("");
   const [batchFilter, setBatchFilter] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("");
 
   // Bulk selection states
   const [selectedStudentIds, setSelectedStudentIds] = useState<number[]>([]);
@@ -135,6 +137,7 @@ export default function AdminStudentsListPage() {
       const res = await fetchStudents({
         search: search.trim() || undefined,
         status: statusFilter || undefined,
+        registrationSource: sourceFilter || undefined,
         courseId: courseFilter || undefined,
         batchId: batchFilter || undefined,
         page: pagination.page,
@@ -155,7 +158,7 @@ export default function AdminStudentsListPage() {
         setLoading(false);
       }
     }
-  }, [search, statusFilter, courseFilter, batchFilter, pagination.page, pagination.limit]);
+  }, [search, statusFilter, sourceFilter, courseFilter, batchFilter, pagination.page, pagination.limit]);
 
   // Initial & Dependency-based load
   useEffect(() => {
@@ -264,10 +267,11 @@ export default function AdminStudentsListPage() {
     setStatusFilter("");
     setCourseFilter("");
     setBatchFilter("");
+    setSourceFilter("");
     setPagination((p) => ({ ...p, page: 1 }));
   };
 
-  const hasActiveFilters = Boolean(search || statusFilter || courseFilter || batchFilter);
+  const hasActiveFilters = Boolean(search || statusFilter || courseFilter || batchFilter || sourceFilter);
 
   // Open Edit Modal
   const handleOpenEditModal = (student: StudentRecord) => {
@@ -388,7 +392,7 @@ export default function AdminStudentsListPage() {
 
       {/* Search & 2-Way Filter Bar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 shadow-2xs space-y-3 transition-colors">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {/* 1. Search */}
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -449,7 +453,23 @@ export default function AdminStudentsListPage() {
             </UISelect>
           </div>
 
-          {/* 4. Status Filter */}
+          {/* 4. Registration Source Filter */}
+          <div>
+            <UISelect
+              value={sourceFilter}
+              placeholder="Registration Method"
+              onChange={(e) => {
+                setSourceFilter(e.target.value);
+                setPagination((p) => ({ ...p, page: 1 }));
+              }}
+            >
+              <option value="">All Registration Methods</option>
+              <option value="SELF_REGISTERED">Self-Registered</option>
+              <option value="ADMIN_MANUAL">By Admin</option>
+            </UISelect>
+          </div>
+
+          {/* 5. Status Filter */}
           <div>
             <UISelect
               value={statusFilter}
@@ -500,6 +520,14 @@ export default function AdminStudentsListPage() {
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-medium border border-primary/20">
                   Batch: {availableBatches.find((b) => String(b.batchId) === String(batchFilter))?.batchName || batchFilter}
                   <button onClick={() => setBatchFilter("")} className="hover:text-rose-600 dark:hover:text-rose-400">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+              {sourceFilter && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-violet-100 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 text-[11px] font-medium border border-violet-200 dark:border-violet-800">
+                  Method: {sourceFilter === "ADMIN_MANUAL" ? "By Admin" : "Self-Registered"}
+                  <button onClick={() => setSourceFilter("")} className="hover:text-rose-600 dark:hover:text-rose-400">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
@@ -664,6 +692,7 @@ export default function AdminStudentsListPage() {
                   <th className="py-3 px-3 min-w-[180px]">Student Profile</th>
                   <th className="py-3 px-3 min-w-[180px]">Contact Info</th>
                   <th className="py-3 px-3 min-w-[180px]">Course & Cohort Batch</th>
+                  <th className="py-3 px-3 min-w-[145px] whitespace-nowrap">Registration Source</th>
                   <th className="py-3 px-3 w-24 whitespace-nowrap">Status</th>
                   <th className="py-3 px-4 w-28 text-right whitespace-nowrap">Actions</th>
                 </tr>
@@ -757,6 +786,19 @@ export default function AdminStudentsListPage() {
                           </div>
                         ) : (
                           <span className="text-slate-400 dark:text-slate-500 italic">No active enrollment</span>
+                        )}
+                      </td>
+
+                      {/* Registration Source */}
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        {student.registrationSource === "ADMIN_MANUAL" ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-violet-200 dark:border-violet-800/60 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 shadow-2xs">
+                            By Admin
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 shadow-2xs">
+                            Self Registered
+                          </span>
                         )}
                       </td>
 
@@ -1034,6 +1076,17 @@ export default function AdminStudentsListPage() {
               <div className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-slate-400 dark:text-slate-500 mt-0.5" />
                 <span>{selectedStudent.address || "No address provided"}</span>
+              </div>
+              <div className="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800 text-xs">
+                {selectedStudent.registrationSource === "ADMIN_MANUAL" ? (
+                  <span className="inline-flex items-center text-violet-700 dark:text-violet-300 font-semibold">
+                    Registration Method: By Admin
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center text-emerald-700 dark:text-emerald-300 font-semibold">
+                    Registration Method: Self-Registered
+                  </span>
+                )}
               </div>
             </div>
 
