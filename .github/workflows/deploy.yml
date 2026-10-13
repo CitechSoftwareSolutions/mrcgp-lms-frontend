@@ -123,7 +123,8 @@ jobs:
             docker compose pull "$COMPOSE_SERVICE"
 
             echo "Cutting over to the new container..."
-            docker compose up -d "$COMPOSE_SERVICE"
+            docker compose up -d --force-recreate "$COMPOSE_SERVICE"
+
 
             echo "Waiting for the app to report healthy..."
             for i in $(seq 1 10); do
