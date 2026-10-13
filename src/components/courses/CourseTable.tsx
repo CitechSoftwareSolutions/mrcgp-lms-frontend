@@ -5,6 +5,7 @@ import { CourseStatusBadge } from "../ui/Badge";
 import { stripCourseMetadata, getCourseCoverUrl } from "@/utils/course";
 import { CoursePriceSummary } from "./CoursePriceSummary";
 import { CoursePromotionBadges } from "./CoursePromotionBadges";
+import { CourseCoverImage } from "./CourseCoverImage";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   Eye,
@@ -189,12 +190,10 @@ export function CourseTable({
                   <td className="py-3 px-3.5">
                     <div className="flex items-center gap-2.5 min-w-0">
                     {coverUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <CourseCoverImage
                         src={coverUrl}
-                        alt=""
-                        className="w-14 h-9 rounded-md object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800"
-                        loading="lazy"
+                        compact
+                        className="w-14 h-9 rounded-md border border-slate-200 dark:border-slate-700 shrink-0"
                       />
                     )}
                     <div className="min-w-0">

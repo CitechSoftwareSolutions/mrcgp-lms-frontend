@@ -6,6 +6,7 @@ import { Button } from "../ui/Button";
 import { stripCourseMetadata, getCourseCoverUrl } from "@/utils/course";
 import { CoursePriceSummary } from "./CoursePriceSummary";
 import { CoursePromotionBadges } from "./CoursePromotionBadges";
+import { CourseCoverImage } from "./CourseCoverImage";
 import { Star, Tag } from "lucide-react";
 import {
   ClockIcon,
@@ -59,13 +60,7 @@ export function CourseCardsMobile({
             }`}
           >
             {coverUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={coverUrl}
-                alt=""
-                className="w-full aspect-[16/7] rounded-lg object-cover border border-slate-200 bg-slate-100"
-                loading="lazy"
-              />
+              <CourseCoverImage src={coverUrl} className="w-full aspect-[16/7] rounded-lg border border-slate-200" />
             )}
 
             {/* Header: Title & Badge */}
