@@ -30,6 +30,7 @@ import {
 } from "@/lib/student-dashboard-api";
 import { useAuth } from "@/context/AuthContext";
 import { stripCourseMetadata, getCourseCoverUrl } from "@/utils/course";
+import { CourseCoverImage } from "@/components/courses/CourseCoverImage";
 import { useSystemDateFormat } from "@/lib/date-utils";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
@@ -339,12 +340,10 @@ export default function StudentDashboardPage() {
                       className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-200 dark:hover:border-emerald-800 transition-all bg-[#fafdfb] dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 flex flex-col justify-between gap-4"
                     >
                       {coverUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
+                        <CourseCoverImage
                           src={coverUrl}
                           alt={`${course.courseName} cover`}
-                          className="w-full aspect-[16/6] object-cover rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800"
-                          loading="lazy"
+                          className="w-full aspect-[16/6] rounded-xl border border-slate-200 dark:border-slate-700"
                         />
                       )}
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">

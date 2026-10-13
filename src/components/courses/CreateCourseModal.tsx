@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Star, Tag } from "lucide-react";
 import {
   Course,
   CourseCoverChange,
@@ -32,6 +32,18 @@ import {
 } from "./coursePricing";
 import { COURSE_FORMATS, COURSE_FORMAT_LABELS } from "../../utils/course";
 import { notifyStudentsAboutFreeCourse } from "../../services/course.service";
+import { CourseOfferEditor } from "./CourseOfferEditor";
+import {
+  CourseOfferFormState,
+  buildOfferInput,
+  defaultOfferState,
+  fromDateTimeLocal,
+  offerKey,
+  offerableOptions,
+  optionLabel,
+  syncOfferPrices,
+  validateOffer,
+} from "./courseOffer";
 
 interface CreateCourseModalProps {
   isOpen: boolean;
@@ -80,6 +92,12 @@ export function CreateCourseModal({
   const [payFull, setPayFull] = useState(true);
   const [payTwoInstallments, setPayTwoInstallments] = useState(true);
   const [payMonthly, setPayMonthly] = useState(false);
+
+  // STEP 2: Promotion on the public website
+  const [isFeatured, setIsFeatured] = useState(false);
+  const [launchWithOffer, setLaunchWithOffer] = useState(false);
+  const [offerState, setOfferState] = useState<CourseOfferFormState>(() => defaultOfferState([]));
+  const [offerErrors, setOfferErrors] = useState<Record<string, string>>({});
 
   // STEP 3: Initial Delivery (Optional Batch & Schedule)
   const [configureInitialBatch, setConfigureInitialBatch] = useState(false);
@@ -154,6 +172,10 @@ export function CreateCourseModal({
     setPayFull(true);
     setPayTwoInstallments(true);
     setPayMonthly(false);
+    setIsFeatured(false);
+    setLaunchWithOffer(false);
+    setOfferState(defaultOfferState([]));
+    setOfferErrors({});
     setConfigureInitialBatch(false);
     setBatchName("Autumn 2026 Cohort 1");
     setBatchType("CORE_THEORY");
@@ -209,6 +231,11 @@ export function CreateCourseModal({
     }
   }
 
+  // The offer discounts the prices entered above; keep its rows in step with them
+  const offerOptions = pricing.isFree ? [] : offerableOptions(buildDeliveryOptions(pricing));
+  const syncedOffer = syncOfferPrices(offerState, offerOptions);
+  const offerApplies = launchWithOffer && !pricing.isFree;
+
   function validateStep(step: number): boolean {
     const errs: Record<string, string> = {};
 
@@ -232,6 +259,11 @@ export function CreateCourseModal({
       if (!pricing.isFree && !payFull && !payTwoInstallments && !payMonthly) {
         errs.paymentOptions = "Select at least one accepted payment option.";
       }
+
+      // Offer errors are kept apart: their "<FORMAT>.<MODE>" keys would clash with the pricing errors
+      const offerErrs = offerApplies ? validateOffer(syncedOffer, offerOptions) : {};
+      setOfferErrors(offerErrs);
+      if (Object.keys(offerErrs).length > 0) errs.offer = "Check the limited-time offer.";
     }
 
     if (step === 3 && configureInitialBatch) {
@@ -527,6 +559,8 @@ export function CreateCourseModal({
             physicalVenue: buildPhysicalVenue(pricing),
             deliveryOptions,
             paymentOptions,
+            isFeatured,
+            ...(offerApplies ? { offer: buildOfferInput(syncedOffer, offerOptions) } : {}),
             initialBatch: initialBatchData,
             modules: modulesPayload,
           },
@@ -1020,6 +1054,85 @@ export function CreateCourseModal({
               </div>
             </div>
             )}
+
+            {/* Promotion on the public website */}
+            <div className="flex flex-col gap-2.5 p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700 rounded-xl">
+              <div className="flex flex-col">
+                <span className="text-xs font-semibold text-slate-900 dark:text-white">Promotion</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Both can also be changed later from the Courses tab.
+                </span>
+              </div>
+
+              <label
+                className={`flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-all ${
+                  isFeatured
+                    ? "border-amber-400 bg-amber-50/70 dark:bg-amber-950/30"
+                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={isFeatured}
+                  onChange={(e) => setIsFeatured(e.target.checked)}
+                  className="mt-0.5 rounded text-amber-500 focus:ring-amber-500 w-4 h-4"
+                />
+                <span>
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
+                    <Star className={`w-3.5 h-3.5 ${isFeatured ? "fill-amber-400 text-amber-500" : "text-slate-400"}`} />
+                    Featured course
+                  </span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                    Highlighted at the top of the MedInstitute courses page.
+                  </span>
+                </span>
+              </label>
+
+              {!pricing.isFree && (
+                <div
+                  className={`flex flex-col gap-3 p-2.5 rounded-lg border transition-all ${
+                    launchWithOffer
+                      ? "border-rose-300 dark:border-rose-900/60 bg-white dark:bg-slate-900"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                  }`}
+                >
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={launchWithOffer}
+                      onChange={(e) => {
+                        setLaunchWithOffer(e.target.checked);
+                        setOfferErrors({});
+                      }}
+                      className="mt-0.5 rounded text-rose-500 focus:ring-rose-500 w-4 h-4"
+                    />
+                    <span>
+                      <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
+                        <Tag className="w-3.5 h-3.5 text-rose-500" />
+                        Launch with a limited-time offer
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                        Lower prices until a deadline. Students pay the offer price if they start paying before it ends;
+                        afterwards the main prices above apply.
+                      </span>
+                    </span>
+                  </label>
+                  {launchWithOffer && (
+                    <CourseOfferEditor
+                      value={syncedOffer}
+                      onChange={(next) => {
+                        setOfferState(next);
+                        if (Object.keys(offerErrors).length) setOfferErrors({});
+                      }}
+                      options={offerOptions}
+                      currencyCode={currencyCode}
+                      errors={offerErrors}
+                      idPrefix="create-offer"
+                    />
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -1388,6 +1501,35 @@ export function CreateCourseModal({
                   </div>
                 </div>
               </div>
+
+              {(isFeatured || offerApplies) && (
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-700 text-xs flex flex-col gap-1">
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Promotion</span>
+                  {isFeatured && (
+                    <span className="flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">
+                      <Star className="w-3.5 h-3.5 fill-amber-400" /> Featured on the website
+                    </span>
+                  )}
+                  {offerApplies && (
+                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                      <span className="font-bold text-rose-600 dark:text-rose-400">
+                        {syncedOffer.label.trim() || "Limited-time offer"}
+                      </span>{" "}
+                      until {new Date(fromDateTimeLocal(syncedOffer.endsAt) ?? Date.now()).toLocaleString()}:{" "}
+                      {offerOptions
+                        .filter((o) => syncedOffer.prices[offerKey(o.format, o.mode)]?.enabled)
+                        .map(
+                          (o) =>
+                            `${optionLabel(o.format, o.mode)} ${formatCurrency(
+                              syncedOffer.prices[offerKey(o.format, o.mode)].price,
+                              currencyCode
+                            )}`
+                        )
+                        .join(" · ")}
+                    </span>
+                  )}
+                </div>
+              )}
 
               {configureInitialBatch && (
                 <div className="pt-2 border-t border-slate-100 dark:border-slate-700 text-xs">

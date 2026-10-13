@@ -9,6 +9,8 @@ import { CreateCourseModal } from "@/components/courses/CreateCourseModal";
 import { EditCourseModal } from "@/components/courses/EditCourseModal";
 import { CourseDetailDrawer } from "@/components/courses/CourseDetailDrawer";
 import { DeleteCourseModal } from "@/components/courses/DeleteCourseModal";
+import { CourseOfferModal } from "@/components/courses/CourseOfferModal";
+import { currentCourseOffer } from "@/components/courses/courseOffer";
 import { ToastContainer, ToastMessage } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
 import { AlertCircleIcon, RefreshCwIcon } from "@/components/ui/Icons";
@@ -24,6 +26,7 @@ import {
   deleteCourse,
   uploadCourseCover,
   removeCourseCover,
+  setCourseFeatured,
 } from "@/services/course.service";
 import { ApiError } from "@/services/api";
 import {
@@ -39,6 +42,14 @@ const COURSE_STATUS_OPTIONS = [
   { value: "ACTIVE", label: "Active" },
   { value: "DRAFT", label: "Draft" },
   { value: "INACTIVE", label: "Inactive" },
+];
+
+type PromotionFilter = "ALL" | "FEATURED" | "OFFER";
+
+const PROMOTION_FILTERS: Array<{ value: PromotionFilter; label: string }> = [
+  { value: "ALL", label: "All courses" },
+  { value: "FEATURED", label: "★ Featured" },
+  { value: "OFFER", label: "On offer" },
 ];
 
 export default function AdminCoursesPage() {
@@ -59,9 +70,19 @@ export default function AdminCoursesPage() {
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [detailDrawerCourse, setDetailDrawerCourse] = useState<Course | null>(null);
   const [deleteModalCourse, setDeleteModalCourse] = useState<Course | null>(null);
+  const [offerCourse, setOfferCourse] = useState<Course | null>(null);
+  const [featuringCourseId, setFeaturingCourseId] = useState<number | null>(null);
 
-  // Bulk selection + bulk action states
-  const selection = useBulkSelection(courses.map((c) => c.courseId));
+  // Featured / on-offer filter, applied to the loaded rows
+  const [promotionFilter, setPromotionFilter] = useState<PromotionFilter>("ALL");
+  const visibleCourses = courses.filter((c) => {
+    if (promotionFilter === "FEATURED") return Boolean(c.isFeatured);
+    if (promotionFilter === "OFFER") return currentCourseOffer(c) !== null;
+    return true;
+  });
+
+  // Bulk selection + bulk action states (only rows on screen can be selected)
+  const selection = useBulkSelection(visibleCourses.map((c) => c.courseId));
   const [isBulkBusy, setIsBulkBusy] = useState(false);
   const [bulkDeleteConfirmOpen, setBulkDeleteConfirmOpen] = useState(false);
   const [bulkOutcomes, setBulkOutcomes] = useState<BulkItemOutcome[] | null>(null);
@@ -245,9 +266,37 @@ export default function AdminCoursesPage() {
     await Promise.all([loadCourses(), loadAllCourses()]);
   };
 
+  // Star button: flip the flag on screen at once, roll back if the API refuses
+  const handleToggleFeatured = async (course: Course) => {
+    const next = !course.isFeatured;
+    const patch = (list: Course[]) =>
+      list.map((c) => (c.courseId === course.courseId ? { ...c, isFeatured: next } : c));
+    setFeaturingCourseId(course.courseId);
+    setCourses(patch);
+    setAllCourses(patch);
+    try {
+      await setCourseFeatured(course.courseId, next);
+      addToast(
+        "success",
+        next
+          ? `"${course.courseName}" is now highlighted on the MedInstitute website.`
+          : `"${course.courseName}" is no longer featured.`,
+        next ? "Course Featured" : "Feature Removed"
+      );
+    } catch (err) {
+      const revert = (list: Course[]) =>
+        list.map((c) => (c.courseId === course.courseId ? { ...c, isFeatured: course.isFeatured } : c));
+      setCourses(revert);
+      setAllCourses(revert);
+      addToast("error", err instanceof Error ? err.message : "Could not update the featured flag.", "Featured");
+    } finally {
+      setFeaturingCourseId(null);
+    }
+  };
+
   // Resolves the selected ids back to the rows currently on screen, so a bulk
   // action can only ever target courses the admin can actually see.
-  const selectedCourses = courses.filter((c) => selection.selectedIds.includes(c.courseId));
+  const selectedCourses = visibleCourses.filter((c) => selection.selectedIds.includes(c.courseId));
 
   const executeBulkDelete = async () => {
     setBulkDeleteConfirmOpen(false);
@@ -314,6 +363,7 @@ export default function AdminCoursesPage() {
 
   const isFiltering = Boolean(
     (filters.search && filters.search.trim().length > 0) ||
+      promotionFilter !== "ALL" ||
       filters.status ||
       (filters.sortBy && filters.sortBy !== "createdAt") ||
       (filters.sortOrder && filters.sortOrder !== "desc")
@@ -342,8 +392,36 @@ export default function AdminCoursesPage() {
         <CourseToolbar
           filters={filters}
           onFilterChange={setFilters}
-          onResetFilters={() => setFilters({ sortBy: "createdAt", sortOrder: "desc" })}
+          onResetFilters={() => {
+            setFilters({ sortBy: "createdAt", sortOrder: "desc" });
+            setPromotionFilter("ALL");
+          }}
         />
+
+        {/* Promotion filter: featured courses / courses with a running or upcoming offer */}
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by promotion">
+          {PROMOTION_FILTERS.map((option) => {
+            const active = promotionFilter === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setPromotionFilter(option.value);
+                  selection.clear();
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                  active
+                    ? "bg-primary text-on-primary border-primary"
+                    : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300"
+                }`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
 
         {/* Bulk Action Bar — only visible while rows are selected */}
         <BulkActionBar
@@ -382,13 +460,16 @@ export default function AdminCoursesPage() {
         {fetchError === null && (
           <div className="hidden md:block">
             <CourseTable
-              courses={courses}
+              courses={visibleCourses}
               isLoading={isLoading}
               onViewDetails={(c) => setDetailDrawerCourse(c)}
               onEditClick={(c) => setEditingCourse(c)}
               onDeleteClick={(c) => setDeleteModalCourse(c)}
               onCreateClick={() => setIsCreateModalOpen(true)}
               isFiltering={isFiltering}
+              onToggleFeatured={handleToggleFeatured}
+              onManageOffer={(c) => setOfferCourse(c)}
+              featuringCourseId={featuringCourseId}
               selectable
               isSelected={selection.isSelected}
               onToggleSelect={selection.toggleOne}
@@ -402,10 +483,13 @@ export default function AdminCoursesPage() {
         {/* Mobile Cards View */}
         {fetchError === null && (
           <CourseCardsMobile
-            courses={courses}
+            courses={visibleCourses}
             onViewDetails={(c) => setDetailDrawerCourse(c)}
             onEditClick={(c) => setEditingCourse(c)}
             onDeleteClick={(c) => setDeleteModalCourse(c)}
+            onToggleFeatured={handleToggleFeatured}
+            onManageOffer={(c) => setOfferCourse(c)}
+            featuringCourseId={featuringCourseId}
             selectable
             isSelected={selection.isSelected}
             onToggleSelect={selection.toggleOne}
@@ -440,6 +524,18 @@ export default function AdminCoursesPage() {
           setDeleteModalCourse(c);
         }}
         onCourseUpdated={loadCourses}
+      />
+
+      <CourseOfferModal
+        key={offerCourse?.courseId ?? "none"}
+        isOpen={Boolean(offerCourse)}
+        course={offerCourse}
+        onClose={() => setOfferCourse(null)}
+        onChanged={() => {
+          loadCourses();
+          loadAllCourses();
+        }}
+        onNotify={addToast}
       />
 
       <DeleteCourseModal

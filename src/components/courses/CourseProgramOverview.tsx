@@ -9,6 +9,7 @@ import {
   deliveryOptionFormat,
   COURSE_FORMAT_LABELS,
 } from "@/utils/course";
+import { CourseCoverImage } from "./CourseCoverImage";
 
 export { stripCourseMetadata };
 
@@ -127,11 +128,10 @@ export function CourseProgramOverview({
   return (
     <div className="w-full font-sans text-slate-800 dark:text-slate-200">
       {coverUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <CourseCoverImage
           src={coverUrl}
           alt={`${course.courseName} cover`}
-          className="w-full aspect-[16/6] object-cover rounded-2xl border border-slate-200 dark:border-slate-700 mb-6 bg-slate-100 dark:bg-slate-800"
+          className="w-full aspect-[16/6] rounded-2xl border border-slate-200 dark:border-slate-700 mb-6"
         />
       )}
       {/* Main 2-Column Responsive Layout matching reference screenshot */}

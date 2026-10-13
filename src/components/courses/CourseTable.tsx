@@ -4,6 +4,8 @@ import { Course } from "../../types/course.types";
 import { CourseStatusBadge } from "../ui/Badge";
 import { stripCourseMetadata, getCourseCoverUrl } from "@/utils/course";
 import { CoursePriceSummary } from "./CoursePriceSummary";
+import { CoursePromotionBadges } from "./CoursePromotionBadges";
+import { CourseCoverImage } from "./CourseCoverImage";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   Eye,
@@ -15,6 +17,8 @@ import {
   BookOpen,
   MoreVertical,
   Layers,
+  Star,
+  Tag,
 } from "lucide-react";
 
 interface CourseTableProps {
@@ -25,6 +29,12 @@ interface CourseTableProps {
   onDeleteClick: (course: Course) => void;
   onCreateClick: () => void;
   isFiltering: boolean;
+  /** Feature / unfeature on the website (the star button) */
+  onToggleFeatured?: (course: Course) => void;
+  /** Open the limited-time offer manager */
+  onManageOffer?: (course: Course) => void;
+  /** Course whose featured flag is being saved, to disable its star meanwhile */
+  featuringCourseId?: number | null;
   /**
    * Selection is optional: when these are omitted the table renders exactly as
    * it did before bulk actions existed, with no checkbox column.
@@ -45,6 +55,9 @@ export function CourseTable({
   onDeleteClick,
   onCreateClick,
   isFiltering,
+  onToggleFeatured,
+  onManageOffer,
+  featuringCourseId = null,
   selectable = false,
   isSelected,
   onToggleSelect,
@@ -108,7 +121,7 @@ export function CourseTable({
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden transition-colors">
       <div className="overflow-x-auto w-full">
-        <table className="w-full min-w-[880px] text-left text-xs border-collapse">
+        <table className="w-full min-w-[1000px] text-left text-xs border-collapse">
           <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
             <tr>
               {selectable && (
@@ -129,8 +142,9 @@ export function CourseTable({
               <th className="py-3 px-3.5 min-w-[220px]">Course & Curriculum</th>
               <th className="py-3 px-3.5 min-w-[140px] whitespace-nowrap">Academic Weeks</th>
               <th className="py-3 px-3.5 min-w-[160px] whitespace-nowrap">Tuition Price</th>
+              <th className="py-3 px-3.5 min-w-[150px] whitespace-nowrap">Promotion</th>
               <th className="py-3 px-3.5 w-28 whitespace-nowrap">Status</th>
-              <th className="py-3 px-4 w-32 text-right whitespace-nowrap">Actions</th>
+              <th className="py-3 px-4 w-36 text-right whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -176,12 +190,10 @@ export function CourseTable({
                   <td className="py-3 px-3.5">
                     <div className="flex items-center gap-2.5 min-w-0">
                     {coverUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <CourseCoverImage
                         src={coverUrl}
-                        alt=""
-                        className="w-14 h-9 rounded-md object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800"
-                        loading="lazy"
+                        compact
+                        className="w-14 h-9 rounded-md border border-slate-200 dark:border-slate-700 shrink-0"
                       />
                     )}
                     <div className="min-w-0">
@@ -213,6 +225,11 @@ export function CourseTable({
                     <CoursePriceSummary course={course} />
                   </td>
 
+                  {/* Promotion: featured + limited-time offer */}
+                  <td className="py-3 px-3.5 whitespace-nowrap">
+                    <CoursePromotionBadges course={course} />
+                  </td>
+
                   {/* Status */}
                   <td className="py-3 px-3.5 whitespace-nowrap">
                     <CourseStatusBadge status={course.status} />
@@ -224,6 +241,25 @@ export function CourseTable({
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="flex items-center justify-end gap-1">
+                      {/* Featured on the website */}
+                      {onToggleFeatured && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleFeatured(course)}
+                          disabled={featuringCourseId === course.courseId}
+                          title={course.isFeatured ? "Remove from featured" : "Feature on the website"}
+                          aria-label={course.isFeatured ? "Remove from featured" : "Feature on the website"}
+                          aria-pressed={Boolean(course.isFeatured)}
+                          className="p-1.5 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+                        >
+                          <Star
+                            className={`w-4 h-4 ${
+                              course.isFeatured ? "fill-amber-400 text-amber-500" : "text-slate-400 hover:text-amber-500"
+                            }`}
+                          />
+                        </button>
+                      )}
+
                       {/* View Details */}
                       <button
                         type="button"
@@ -317,6 +353,19 @@ export function CourseTable({
                               <BarChart2 className="w-3.5 h-3.5 text-slate-400 dark:text-slate-400" />
                               Cohort Analytics
                             </Link>
+                            {onManageOffer && !course.isFree && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuCourseId(null);
+                                  onManageOffer(course);
+                                }}
+                                className="w-full text-left px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center gap-2 cursor-pointer"
+                              >
+                                <Tag className="w-3.5 h-3.5 text-rose-500" />
+                                Manage Offer
+                              </button>
+                            )}
                             <div className="border-t border-slate-100 dark:border-slate-700 my-1"></div>
                             <button
                               type="button"

@@ -8,6 +8,7 @@ import { AlertCircleIcon, RefreshCwIcon, SearchIcon } from "@/components/ui/Icon
 import { CATEGORY_PILL_STYLES, ALL_PILL_STYLE } from "@/components/materials/materialDisplay";
 import { formatWeekLabel } from "@/types/material.types";
 import { getCourseCoverUrl } from "@/utils/course";
+import { CourseCoverImage } from "@/components/courses/CourseCoverImage";
 import {
   FileText,
   FileType,
@@ -487,12 +488,10 @@ export default function StudentMaterialsPage() {
                   className="text-left bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 flex items-start gap-3 hover:border-primary/60 hover:shadow-sm transition-all cursor-pointer"
                 >
                   {course.coverImageKey ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={getCourseCoverUrl(course.courseId, course.coverImageKey) ?? undefined}
-                      alt=""
-                      className="w-16 h-10 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800"
-                      loading="lazy"
+                    <CourseCoverImage
+                      src={getCourseCoverUrl(course.courseId, course.coverImageKey)}
+                      compact
+                      className="w-16 h-10 rounded-lg border border-slate-200 dark:border-slate-700 shrink-0"
                     />
                   ) : (
                     <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary dark:text-emerald-400 flex items-center justify-center shrink-0">

@@ -6,6 +6,7 @@ import { CalendarDays, ChevronRight, Clock, Gift } from "lucide-react";
 import { PublicFreeCourse } from "@/types/course.types";
 import { getPublicFreeCourses } from "@/services/publicCourse.service";
 import { getCourseCoverUrl, stripCourseMetadata } from "@/utils/course";
+import { CourseCoverImage } from "@/components/courses/CourseCoverImage";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import { CopyButton } from "@/components/common/CopyButton";
 import { FreeCoursesChrome, formatSessionTime } from "@/components/public/FreeCoursesChrome";
@@ -112,19 +113,13 @@ export default function FreeCoursesPage() {
                 href={`/free-courses/${course.courseId}`}
                 className="group bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col hover:border-emerald-300 hover:shadow-md transition-all"
               >
-                <div className="aspect-video bg-gradient-to-br from-emerald-50 to-emerald-100 flex items-center justify-center overflow-hidden">
-                  {coverUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={coverUrl}
-                      alt={`${course.courseName} cover`}
-                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform"
-                      loading="lazy"
-                    />
-                  ) : (
+                {coverUrl ? (
+                  <CourseCoverImage src={coverUrl} alt={`${course.courseName} cover`} className="aspect-video" />
+                ) : (
+                  <div className="aspect-video bg-gradient-to-br from-emerald-50 to-emerald-100 flex items-center justify-center">
                     <Gift className="w-10 h-10 text-emerald-300" />
-                  )}
-                </div>
+                  </div>
+                )}
 
                 <div className="p-4 flex flex-col gap-2 flex-1">
                   <h2 className="text-base font-bold text-slate-900 leading-snug m-0 group-hover:text-[#006c49] transition-colors">

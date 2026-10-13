@@ -6,6 +6,7 @@ import { ArrowLeft, CalendarDays, Check, Clock, Gift, Video } from "lucide-react
 import { PublicFreeCourse } from "@/types/course.types";
 import { getPublicFreeCourse } from "@/services/publicCourse.service";
 import { getCourseCoverUrl } from "@/utils/course";
+import { CourseCoverImage } from "@/components/courses/CourseCoverImage";
 import { parseCourseOverviewMetadata } from "@/components/courses/CourseProgramOverview";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import { CopyButton } from "@/components/common/CopyButton";
@@ -114,11 +115,10 @@ export default function FreeCourseDetailPage({ params }: { params: Promise<{ id:
       {backLink}
 
       {coverUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <CourseCoverImage
           src={coverUrl}
           alt={`${course.courseName} cover`}
-          className="w-full aspect-[16/6] object-cover rounded-2xl border border-slate-200 bg-slate-100 mb-6"
+          className="w-full aspect-[16/6] rounded-2xl border border-slate-200 mb-6"
         />
       )}
 
