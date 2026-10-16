@@ -4,7 +4,7 @@
 
 import { authStorage, refreshAccessToken } from "@/lib/auth-api";
 
-const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 const cleanBase = RAW_API_URL.replace(/\/$/, "");
 const API_HOST = cleanBase.endsWith("/api") ? cleanBase.slice(0, -4) : cleanBase;
 
