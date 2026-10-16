@@ -3,13 +3,10 @@
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import {
-  getQuizAttemptApi,
-  saveQuizAnswerApi,
-  submitQuizApi,
-  QuizAttemptData,
-  QuizQuestion,
-} from "@/lib/studentQuizzes/api";
-import { authStorage } from "@/lib/auth-api";
+  submitMockExamAttemptApi,
+  getMockExamAttemptApi,
+  MockExamQuestion,
+} from "@/lib/mockExams/api";
 import {
   Clock,
   Flag,
@@ -17,62 +14,78 @@ import {
   ChevronRight,
   CheckCircle2,
   Loader2,
-  AlertTriangle,
   HeartPulse,
   Lock,
 } from "lucide-react";
 import { ProtectedText } from "@/components/common/ProtectedText";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
-export default function TakeQuizPage({ params }: { params: Promise<{ quizId: string }> }) {
+export default function TakeMockExamPage({ params }: { params: Promise<{ attemptId: string }> }) {
   const resolvedParams = use(params);
-  const quizId = Number(resolvedParams.quizId);
+  const attemptId = Number(resolvedParams.attemptId);
   const router = useRouter();
 
-  const [attempt, setAttempt] = useState<QuizAttemptData | null>(null);
+  const [questions, setQuestions] = useState<MockExamQuestion[]>([]);
+  const [examTitle, setExamTitle] = useState("Mock Examination");
+  const [durationMins, setDurationMins] = useState(60);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
 
   // User answers map: { [question_id]: selected_option_id }
   const [selectedAnswers, setSelectedAnswers] = useState<{ [qId: number]: number }>({});
-  // Text answers map for essay / short_answer: { [question_id]: answer_text }
-  const [textAnswers, setTextAnswers] = useState<{ [qId: number]: string }>({});
-  // Marked for review map: { [question_id]: boolean }
   const [markedQuestions, setMarkedQuestions] = useState<{ [qId: number]: boolean }>({});
 
-  // Countdown seconds
+  // Countdown timer
   const [secondsRemaining, setSecondsRemaining] = useState<number>(3600);
   const [submitting, setSubmitting] = useState(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
 
-  // Fetch Attempt
   useEffect(() => {
     setLoading(true);
-    const user = authStorage.getUser();
-    const studentId = user?.student?.studentId || user?.userId || 1;
-    getQuizAttemptApi(quizId, studentId)
-      .then((data) => {
-        setAttempt(data);
-        // Hydrate saved answers
-        const initialAnswers: { [qId: number]: number } = {};
-        for (const q of data.questions) {
-          if (q.saved_answer?.selected_option_id) {
-            initialAnswers[q.question_id] = q.saved_answer.selected_option_id;
+
+    // 1. Try local storage hydration first
+    if (typeof window !== "undefined") {
+      try {
+        const cached = localStorage.getItem(`mrcgp_mock_exam_${attemptId}`);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed.questions && parsed.questions.length > 0) {
+            setQuestions(parsed.questions);
+            setExamTitle(
+              parsed.exam?.exam_source === "final_mock"
+                ? "Final Mock Qualification Examination"
+                : parsed.exam?.exam_source === "lesson"
+                ? "Lesson Modular Mock Exam"
+                : "Mixed Curriculum Mock Exam"
+            );
+            const duration = (parsed.exam?.duration_mins || 60) * 60;
+            setSecondsRemaining(duration);
+            setDurationMins(parsed.exam?.duration_mins || 60);
+            setLoading(false);
+            return;
           }
         }
-        setSelectedAnswers(initialAnswers);
+      } catch (err) {
+        console.warn("Could not read local mock exam cache:", err);
+      }
+    }
 
-        // Initial timer setup
-        const durationSecs = (data.duration_mins || 60) * 60;
-        const elapsedSecs = Math.floor((Date.now() - new Date(data.started_at).getTime()) / 1000);
-        const remaining = Math.max(durationSecs - elapsedSecs, 0);
-        setSecondsRemaining(remaining);
+    // 2. Fetch from backend API
+    getMockExamAttemptApi(attemptId)
+      .then((data) => {
+        if (data.mockExam) {
+          setExamTitle(
+            data.mockExam.examSource === "final_mock"
+              ? "Final Mock Qualification Examination"
+              : "Mock Examination"
+          );
+        }
       })
       .catch((err) => {
-        alert(err.message || "Failed to load quiz attempt");
-        router.push("/student/quizzes");
+        console.warn("getMockExamAttemptApi error:", err);
       })
       .finally(() => setLoading(false));
-  }, [quizId, router]);
+  }, [attemptId]);
 
   // Live Timer Interval
   useEffect(() => {
@@ -81,7 +94,7 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
       setSecondsRemaining((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
-          handleSubmitQuiz();
+          handleSubmitMockExam();
           return 0;
         }
         return prev - 1;
@@ -91,100 +104,92 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
     return () => clearInterval(interval);
   }, [secondsRemaining]);
 
-  if (loading || !attempt) {
-    return (
-      <main className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
-        <div className="text-center space-y-3">
-          <Loader2 className="w-8 h-8 animate-spin text-emerald-600 mx-auto" />
-          <p className="text-xs font-semibold text-slate-500">Preparing examination canvas...</p>
-        </div>
-      </main>
-    );
-  }
+  const currentQ: MockExamQuestion | undefined = questions[currentIndex];
+  const progressPct = questions.length > 0 ? Math.round(((currentIndex + 1) / questions.length) * 100) : 0;
 
-  const questions = attempt.questions || [];
-  const currentQ: QuizQuestion | undefined = questions[currentIndex];
-  const progressPct = Math.round(((currentIndex + 1) / questions.length) * 100);
-
-  // Format timer MM:SS
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60);
     const s = secs % 60;
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
 
-  // Option select handler
   const handleSelectOption = (qId: number, optionId: number) => {
     setSelectedAnswers((prev) => ({ ...prev, [qId]: optionId }));
-    const user = authStorage.getUser();
-    const studentId = user?.student?.studentId || user?.userId || 1;
-    // Auto-save to backend
-    saveQuizAnswerApi(quizId, { question_id: qId, selected_option_id: optionId }, studentId);
   };
 
-  // Toggle mark for review
   const toggleMarkForReview = (qId: number) => {
     setMarkedQuestions((prev) => ({ ...prev, [qId]: !prev[qId] }));
   };
 
-  // Submit Handler
-  const handleSubmitQuiz = async () => {
+  const handleSubmitMockExam = async () => {
     setSubmitting(true);
     try {
-      const user = authStorage.getUser();
-      const studentId = user?.student?.studentId || user?.userId || 1;
-      await submitQuizApi(quizId, studentId);
-      router.push(`/student/quizzes/${quizId}/results`);
+      const answersPayload = Object.entries(selectedAnswers).map(([qId, optId]) => ({
+        question_id: Number(qId),
+        selected_option_id: optId,
+      }));
+
+      const results = await submitMockExamAttemptApi(attemptId, {
+        answers: answersPayload,
+      });
+
+      if (typeof window !== "undefined") {
+        localStorage.setItem(`mrcgp_mock_results_${attemptId}`, JSON.stringify(results));
+      }
+
+      router.push(`/student/practice-questions/${attemptId}/results`);
     } catch (err: any) {
-      alert(err.message || "Failed to submit quiz");
+      alert(err.message || "Failed to submit mock exam");
       setSubmitting(false);
     }
   };
 
   const isLowTime = secondsRemaining < 300;
 
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6">
+        <MedicalDNALoader
+          size={64}
+          speed={2.2}
+          text="Preparing Clinical Exam Canvas..."
+        />
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans">
-      {/* Top Bar (Distraction-free Header) */}
+      {/* Top Header */}
       <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 h-16 sticky top-0 z-50 flex items-center justify-between px-6 shrink-0 shadow-xs">
         <div className="flex items-center gap-3">
           <div className="p-1.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl text-emerald-600">
             <HeartPulse className="w-5 h-5" />
           </div>
           <h1 className="text-base md:text-lg font-extrabold text-slate-900 dark:text-white line-clamp-1">
-            {attempt.title}
+            {examTitle}
           </h1>
         </div>
 
-        {/* Mode & Live Timer Badges */}
-        <div className="flex items-center gap-2">
-          {attempt.delivery_mode === "sequential" && (
-            <div className="hidden sm:flex items-center gap-1.5 rounded-full px-3 py-1 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 text-xs font-bold">
-              <Lock className="w-3.5 h-3.5" />
-              <span>Sequential Mode</span>
-            </div>
-          )}
-
-          <div
-            className={`flex items-center gap-2 rounded-full px-4 py-1.5 border transition-all ${
-              isLowTime
-                ? "bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-600 font-bold animate-pulse"
-                : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
-            }`}
-          >
-            <Clock className={`w-4 h-4 ${isLowTime ? "text-rose-600" : "text-emerald-600"}`} />
-            <span className="text-xs font-bold tracking-wide tabular-nums">
-              {formatTime(secondsRemaining)} remaining
-            </span>
-          </div>
+        {/* Live Timer */}
+        <div
+          className={`flex items-center gap-2 rounded-full px-4 py-1.5 border transition-all ${
+            isLowTime
+              ? "bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-600 font-bold animate-pulse"
+              : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+          }`}
+        >
+          <Clock className={`w-4 h-4 ${isLowTime ? "text-rose-600" : "text-emerald-600"}`} />
+          <span className="text-xs font-bold tracking-wide tabular-nums">
+            {formatTime(secondsRemaining)} remaining
+          </span>
         </div>
       </header>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col lg:flex-row max-w-7xl mx-auto w-full">
-        {/* Left Canvas: Quiz Area */}
+        {/* Left Canvas: Question Card */}
         <div className="flex-1 px-4 lg:px-8 py-6 flex flex-col min-w-0">
-          {/* Progress & Question Header */}
           <div className="mb-6 space-y-2">
             <div className="flex justify-between items-center">
               <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -215,10 +220,9 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
             </div>
           </div>
 
-          {/* Question Canvas Card */}
           {currentQ && (
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 lg:p-8 shadow-xs flex-1 flex flex-col justify-between">
-              {/* Question Text with Anti-Copy Protection */}
+              {/* Question Text wrapped with ProtectedText */}
               <ProtectedText as="div" className="mb-8">
                 <p className="text-base md:text-lg font-medium text-slate-900 dark:text-slate-100 leading-relaxed">
                   {currentQ.question_text}
@@ -243,7 +247,7 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
                     >
                       <input
                         type="radio"
-                        name={`question_${currentQ.question_id}`}
+                        name={`mock_q_${currentQ.question_id}`}
                         checked={isSelected}
                         onChange={() => {}}
                         className="w-4 h-4 text-emerald-600 border-slate-300 focus:ring-emerald-500 cursor-pointer mt-1"
@@ -271,52 +275,17 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
                 })}
               </div>
 
-              {/* Long Answer / Essay Text Area */}
-              {(currentQ.question_type === 'essay' || currentQ.question_type === 'ESSAY' ||
-                currentQ.question_type === 'short_answer' || currentQ.question_type === 'SHORT_ANSWER') &&
-                (!currentQ.options || currentQ.options.length === 0) && (
-                <div className="mt-6 space-y-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
-                    {(currentQ.question_type === 'essay' || currentQ.question_type === 'ESSAY')
-                      ? 'Write Your Long Answer Response:'
-                      : 'Type Your Short Answer:'}
-                  </label>
-                  <textarea
-                    value={textAnswers[currentQ.question_id] || ''}
-                    onChange={(e) => {
-                      setTextAnswers((prev) => ({ ...prev, [currentQ.question_id]: e.target.value }));
-                    }}
-                    placeholder={
-                      (currentQ.question_type === 'essay' || currentQ.question_type === 'ESSAY')
-                        ? 'Write a structured clinical response covering differential diagnosis, investigations, management plan, and safety-netting...'
-                        : 'Enter your answer...'
-                    }
-                    rows={(currentQ.question_type === 'essay' || currentQ.question_type === 'ESSAY') ? 10 : 3}
-                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-900 dark:text-slate-100 leading-relaxed resize-y"
-                  />
-                  <p className="text-[11px] text-slate-400">
-                    {(textAnswers[currentQ.question_id] || '').trim().length} characters written
-                  </p>
-                </div>
-              )}
-
               {/* Navigation Controls */}
               <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                {attempt.delivery_mode !== "sequential" ? (
-                  <button
-                    type="button"
-                    disabled={currentIndex === 0}
-                    onClick={() => setCurrentIndex((prev) => Math.max(prev - 1, 0))}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    Previous
-                  </button>
-                ) : (
-                  <div className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1">
-                    <Lock className="w-3.5 h-3.5" /> No back navigation in sequential delivery mode
-                  </div>
-                )}
+                <button
+                  type="button"
+                  disabled={currentIndex === 0}
+                  onClick={() => setCurrentIndex((prev) => Math.max(prev - 1, 0))}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  Previous
+                </button>
 
                 <button
                   type="button"
@@ -332,7 +301,7 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
           )}
         </div>
 
-        {/* Right Sidebar: Question Palette */}
+        {/* Right Sidebar: Palette */}
         <aside className="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between shrink-0">
           <div>
             <h3 className="text-base font-extrabold text-slate-900 dark:text-white mb-4">
@@ -359,24 +328,19 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
               </div>
             </div>
 
-            {/* Questions Grid */}
+            {/* Grid */}
             <div className="grid grid-cols-5 gap-2 max-h-[420px] overflow-y-auto pr-1">
               {questions.map((q, idx) => {
                 const isCurrent = idx === currentIndex;
                 const isAnswered = !!selectedAnswers[q.question_id];
                 const isMarked = !!markedQuestions[q.question_id];
 
-                const isPastInSequential = attempt.delivery_mode === "sequential" && idx < currentIndex;
-
                 return (
                   <button
                     key={q.question_id}
                     type="button"
-                    disabled={isPastInSequential}
                     onClick={() => setCurrentIndex(idx)}
-                    className={`h-10 rounded-xl text-xs font-bold transition-all relative ${
-                      isPastInSequential ? "opacity-40 cursor-not-allowed" : "cursor-pointer"
-                    } ${
+                    className={`h-10 rounded-xl text-xs font-bold transition-all cursor-pointer relative ${
                       isCurrent
                         ? "border-2 border-emerald-600 bg-white dark:bg-slate-900 text-emerald-600 shadow-sm ring-2 ring-emerald-500/20"
                         : isMarked
@@ -393,7 +357,6 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
             </div>
           </div>
 
-          {/* Submit Button */}
           <div className="pt-6 border-t border-slate-100 dark:border-slate-800 mt-6">
             <button
               type="button"
@@ -401,7 +364,7 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
               className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
-              Submit Quiz
+              Submit Examination
             </button>
           </div>
         </aside>
@@ -409,46 +372,47 @@ export default function TakeQuizPage({ params }: { params: Promise<{ quizId: str
 
       {/* Submit Confirmation Modal */}
       {showSubmitModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md p-6 text-center space-y-4">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-950/60 border-4 border-emerald-200 dark:border-emerald-800 flex items-center justify-center mx-auto text-emerald-600">
-              <CheckCircle2 className="w-7 h-7" />
-            </div>
-
-            <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
-              Ready to submit your quiz?
-            </h3>
-
-            <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1">
-              <p>
-                <span className="font-bold text-emerald-600">
-                  {Object.keys(selectedAnswers).length}
-                </span>{" "}
-                of {questions.length} questions answered.
-              </p>
-              {Object.keys(markedQuestions).filter((k) => markedQuestions[Number(k)]).length > 0 && (
-                <p className="text-amber-600 font-semibold">
-                  You have {Object.keys(markedQuestions).filter((k) => markedQuestions[Number(k)]).length} items marked for review.
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-5 animate-in fade-in zoom-in duration-200">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 rounded-2xl">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                  Submit Mock Examination?
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {Object.keys(selectedAnswers).length} of {questions.length} questions answered
                 </p>
-              )}
+              </div>
             </div>
 
-            <div className="flex gap-3 pt-2">
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Once submitted, your responses will be scored server-side. You will receive immediate performance feedback and final qualification updates.
+            </p>
+
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex gap-3">
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
-                className="flex-1 py-2.5 px-4 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-xl transition-all cursor-pointer"
+                className="flex-1 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
-                Continue Quiz
+                Continue Test
               </button>
               <button
                 type="button"
                 disabled={submitting}
-                onClick={handleSubmitQuiz}
-                className="flex-1 py-2.5 px-4 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md shadow-emerald-600/20 transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+                onClick={handleSubmitMockExam}
+                className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
-                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                Yes, Submit Now
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" /> Scoring...
+                  </>
+                ) : (
+                  "Confirm Submit"
+                )}
               </button>
             </div>
           </div>

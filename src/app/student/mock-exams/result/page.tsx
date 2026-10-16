@@ -32,7 +32,7 @@ function BookingResult() {
     if (!reference) return;
     setRetrying(true);
     try {
-      const checkout = await startStudentCheckout(reference, `${window.location.origin}/student/exam-bookings/result`);
+      const checkout = await startStudentCheckout(reference, `${window.location.origin}/student/mock-exams/result`);
       await showMpgsPaymentPage(checkout.checkoutScriptUrl, checkout.sessionId);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not restart the payment");
@@ -48,8 +48,8 @@ function BookingResult() {
         <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-3" />
         <h1 className="text-lg font-bold text-slate-900 dark:text-white mb-1">We couldn&apos;t confirm your booking</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">{error}</p>
-        <Link href="/student/exam-bookings" className="text-sm font-semibold text-primary hover:underline">
-          Back to exam bookings
+        <Link href="/student/mock-exams" className="text-sm font-semibold text-primary hover:underline">
+          Back to mock exams
         </Link>
       </div>
     );
@@ -83,8 +83,8 @@ function BookingResult() {
           )}
           <div className="flex justify-between"><span className="text-slate-500">Paid</span><span className="font-semibold">{formatFee(booking.amount, booking.currencyCode)}</span></div>
         </div>
-        <Link href="/student/exam-bookings" className="inline-block px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold">
-          Back to exam bookings
+        <Link href="/student/mock-exams" className="inline-block px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold">
+          Back to mock exams
         </Link>
       </div>
     );
@@ -106,8 +106,8 @@ function BookingResult() {
         <button type="button" onClick={retry} disabled={retrying} className="px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold disabled:opacity-50 cursor-pointer">
           {retrying ? "Opening payment…" : "Try payment again"}
         </button>
-        <Link href="/student/exam-bookings" className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold">
-          Back to exam bookings
+        <Link href="/student/mock-exams" className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold">
+          Back to mock exams
         </Link>
       </div>
     </div>
