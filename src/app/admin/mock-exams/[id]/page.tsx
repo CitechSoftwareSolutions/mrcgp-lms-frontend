@@ -155,6 +155,29 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
     }
   };
 
+  const toggleKeepPublic = async () => {
+    if (!exam) return;
+    const keepPublicAfterDate = !exam.keepPublicAfterDate;
+    setBusy("keepPublic");
+    try {
+      const updated = await updateMockExam(exam.mockExamId, { keepPublicAfterDate });
+      setExam((prev) => (prev ? { ...prev, ...updated } : updated));
+      addToast(
+        "success",
+        keepPublicAfterDate
+          ? exam.status === "PUBLISHED"
+            ? "The exam is public again on the website and in the student portal, and bookings are open."
+            : "Saved. Publish the exam for it to appear on the website and in the student portal."
+          : "The exam is hidden again now that its date has passed.",
+        keepPublicAfterDate ? "Kept public" : "No longer kept public"
+      );
+    } catch (err) {
+      addToast("error", errorText(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const handleDelete = async () => {
     if (!exam) return;
     setBusy("delete");
@@ -261,6 +284,7 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
             <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">{exam.title}</h1>
             <MockExamStatusBadge status={exam.status} />
             {isPast && <Badge variant="neutral">Past</Badge>}
+            {exam.keepPublicAfterDate && <Badge variant="success">Kept public</Badge>}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-slate-600 dark:text-slate-300">
             <span className="inline-flex items-center gap-1.5">
@@ -292,6 +316,16 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
           ) : (
             <Button variant="secondary" onClick={() => changeStatus("CLOSED")} isLoading={busy === "status"}>
               Close bookings
+            </Button>
+          )}
+          {(isPast || exam.keepPublicAfterDate) && (
+            <Button
+              variant={exam.keepPublicAfterDate ? "outline" : "secondary"}
+              onClick={toggleKeepPublic}
+              isLoading={busy === "keepPublic"}
+              title="Past exams are hidden automatically. Keep it public to show it and take bookings as normal."
+            >
+              {exam.keepPublicAfterDate ? "Stop keeping public" : "Make public again"}
             </Button>
           )}
           <Button

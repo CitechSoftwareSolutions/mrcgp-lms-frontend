@@ -190,7 +190,8 @@ function MockExamForm({ exam, onClose, onSaved }: MockExamFormModalProps) {
         </div>
 
         <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-          Published exams appear on mrcgpfasttrack.com and in the student portal until their date has passed. Closed
+          Published exams appear on mrcgpfasttrack.com and in the student portal until their date has passed, unless
+          you choose &ldquo;Make public again&rdquo; on the exam page. Closed
           exams stay visible here with their bookings but take no new ones.
         </p>
 
