@@ -25,6 +25,8 @@ export interface PublicMockExam {
 
 export interface AdminMockExam extends PublicMockExam {
   status: MockExamStatus;
+  /** Admin override: a published exam stays listed and bookable after its date */
+  keepPublicAfterDate: boolean;
   posterImageKey: string | null;
   createdAt: string;
   updatedAt: string;
@@ -40,6 +42,7 @@ export interface MockExamInput {
   price: number;
   totalSlots: number;
   status?: MockExamStatus;
+  keepPublicAfterDate?: boolean;
 }
 
 export interface AdminMockExamBooking {
