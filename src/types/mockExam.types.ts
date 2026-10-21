@@ -1,3 +1,5 @@
+import type { BookingPass } from "./eventPass.types";
+
 /** Physical mock exams that candidates book a seat for (not question-bank mock exams) */
 
 export type MockExamStatus = "DRAFT" | "PUBLISHED" | "CLOSED";
@@ -29,6 +31,12 @@ export interface AdminMockExam extends PublicMockExam {
   keepPublicAfterDate: boolean;
   /** Shown first on the website and in its home slideshow */
   isFeatured: boolean;
+  /** When it ends; empty means 3 hours after the start. Guests' session links stop working 30 minutes later */
+  endsAt: string | null;
+  /** Has a join link, so it is held online and website guests get a personal session link */
+  isOnline: boolean;
+  /** Link to join an online mock exam. Guests only get it through their personal session link */
+  joinUrl: string | null;
   posterImageKey: string | null;
   createdAt: string;
   updatedAt: string;
@@ -46,6 +54,9 @@ export interface MockExamInput {
   status?: MockExamStatus;
   keepPublicAfterDate?: boolean;
   isFeatured?: boolean;
+  joinUrl?: string;
+  /** Empty string clears it */
+  endsAt?: string;
 }
 
 export interface AdminMockExamBooking {
@@ -66,6 +77,7 @@ export interface AdminMockExamBooking {
   paidAt: string | null;
   emailSentAt: string | null;
   createdAt: string;
+  pass: BookingPass;
 }
 
 /** A candidate's own booking */
@@ -82,6 +94,8 @@ export interface MockExamBooking {
   slotNumber: number | null;
   paidAt: string | null;
   createdAt: string;
+  /** Link to join an online mock exam; present only once the seat is paid, for an LMS student */
+  joinUrl?: string | null;
   exam?: PublicMockExam;
 }
 

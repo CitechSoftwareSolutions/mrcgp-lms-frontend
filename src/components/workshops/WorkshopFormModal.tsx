@@ -22,6 +22,7 @@ interface FormState {
   startsAt: string;
   venue: string;
   joinUrl: string;
+  endsAt: string;
   price: string;
   totalSlots: string;
   status: WorkshopStatus;
@@ -30,12 +31,13 @@ interface FormState {
 
 function initialState(workshop?: AdminWorkshop | null): FormState {
   if (!workshop) {
-    return { title: "", description: "", startsAt: "", venue: "", joinUrl: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false };
+    return { title: "", description: "", startsAt: "", endsAt: "", venue: "", joinUrl: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false };
   }
   return {
     title: workshop.title,
     description: workshop.description ?? "",
     startsAt: toVenueDateTimeInput(workshop.startsAt),
+    endsAt: workshop.endsAt ? toVenueDateTimeInput(workshop.endsAt) : "",
     venue: workshop.venue,
     joinUrl: workshop.joinUrl ?? "",
     price: String(workshop.price),
@@ -67,6 +69,7 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
     if (!form.title.trim()) e.title = "Title is required";
     if (!form.venue.trim()) e.venue = "Venue is required";
     if (!form.startsAt) e.startsAt = "Date and time are required";
+    if (form.endsAt && form.startsAt && form.endsAt <= form.startsAt) e.endsAt = "The end must be after the start";
     if (form.joinUrl.trim() && !/^https?:\/\/\S+$/i.test(form.joinUrl.trim())) {
       e.joinUrl = "Enter a full link starting with https://";
     }
@@ -87,6 +90,7 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
       title: form.title.trim(),
       description: form.description.trim(),
       startsAt: fromVenueDateTimeInput(form.startsAt),
+      endsAt: form.endsAt ? fromVenueDateTimeInput(form.endsAt) : "",
       venue: form.venue.trim(),
       joinUrl: form.joinUrl.trim(),
       price: Number(form.price),
@@ -158,6 +162,16 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
         </div>
 
         <Input
+          label="Ends at (Sri Lanka time)"
+          type="datetime-local"
+          value={form.endsAt}
+          min={form.startsAt || undefined}
+          onChange={(e) => set("endsAt", e.target.value)}
+          error={errors.endsAt}
+          helperText="Optional. A guest's session link stops working 30 minutes after this. Empty: 3 hours after the start."
+        />
+
+        <Input
           label="Join link (online workshops)"
           type="url"
           placeholder="https://zoom.us/j/…"
@@ -165,7 +179,7 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
           onChange={(e) => set("joinUrl", e.target.value)}
           error={errors.joinUrl}
           maxLength={500}
-          helperText="Optional. Only candidates with a confirmed seat receive it, in their confirmation email."
+          helperText="Optional. Having a join link makes it an online workshop. LMS students see it in the portal; website guests get a personal session link by email, valid only for this workshop."
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

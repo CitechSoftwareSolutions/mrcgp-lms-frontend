@@ -112,6 +112,24 @@ export async function sendBookingPaymentLink(mockExamId: number, bookingId: numb
   return res.data;
 }
 
+/** Calls POST /api/admin/mock-exams/:id/bookings/:bookingId/deactivate-pass: switches a guest's session link off (it is kept) */
+export async function deactivateBookingPass(mockExamId: number, bookingId: number): Promise<AdminMockExamBooking> {
+  const res = await apiRequest<Envelope<AdminMockExamBooking>>(
+    `/api/admin/mock-exams/${mockExamId}/bookings/${bookingId}/deactivate-pass`,
+    { method: "POST" }
+  );
+  return res.data;
+}
+
+/** Calls POST /api/admin/mock-exams/:id/bookings/:bookingId/reactivate-pass: switches it back on */
+export async function reactivateBookingPass(mockExamId: number, bookingId: number): Promise<AdminMockExamBooking> {
+  const res = await apiRequest<Envelope<AdminMockExamBooking>>(
+    `/api/admin/mock-exams/${mockExamId}/bookings/${bookingId}/reactivate-pass`,
+    { method: "POST" }
+  );
+  return res.data;
+}
+
 // ── Student ─────────────────────────────────────────────────────────────────
 
 export interface StudentMockExams {

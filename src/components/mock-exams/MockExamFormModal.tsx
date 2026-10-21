@@ -20,7 +20,9 @@ interface FormState {
   title: string;
   description: string;
   examDate: string;
+  endsAt: string;
   venue: string;
+  joinUrl: string;
   price: string;
   totalSlots: string;
   status: MockExamStatus;
@@ -29,13 +31,15 @@ interface FormState {
 
 function initialState(exam?: AdminMockExam | null): FormState {
   if (!exam) {
-    return { title: "", description: "", examDate: "", venue: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false };
+    return { title: "", description: "", examDate: "", endsAt: "", venue: "", joinUrl: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false };
   }
   return {
     title: exam.title,
     description: exam.description ?? "",
     examDate: toVenueDateTimeInput(exam.examDate),
+    endsAt: exam.endsAt ? toVenueDateTimeInput(exam.endsAt) : "",
     venue: exam.venue,
+    joinUrl: exam.joinUrl ?? "",
     price: String(exam.price),
     totalSlots: String(exam.totalSlots),
     status: exam.status,
@@ -65,6 +69,10 @@ function MockExamForm({ exam, onClose, onSaved }: MockExamFormModalProps) {
     if (!form.title.trim()) e.title = "Title is required";
     if (!form.venue.trim()) e.venue = "Venue is required";
     if (!form.examDate) e.examDate = "Date and time are required";
+    if (form.endsAt && form.examDate && form.endsAt <= form.examDate) e.endsAt = "The end must be after the start";
+    if (form.joinUrl.trim() && !/^https?:\/\/\S+$/i.test(form.joinUrl.trim())) {
+      e.joinUrl = "Enter a full link starting with https://";
+    }
     const price = Number(form.price);
     if (form.price === "" || !Number.isFinite(price) || price < 0) e.price = "Enter 0 or a positive amount";
     const slots = Number(form.totalSlots);
@@ -82,6 +90,8 @@ function MockExamForm({ exam, onClose, onSaved }: MockExamFormModalProps) {
       title: form.title.trim(),
       description: form.description.trim(),
       examDate: fromVenueDateTimeInput(form.examDate),
+      endsAt: form.endsAt ? fromVenueDateTimeInput(form.endsAt) : "",
+      joinUrl: form.joinUrl.trim(),
       venue: form.venue.trim(),
       price: Number(form.price),
       totalSlots: Number(form.totalSlots),
@@ -148,6 +158,28 @@ function MockExamForm({ exam, onClose, onSaved }: MockExamFormModalProps) {
             onChange={(e) => set("venue", e.target.value)}
             error={errors.venue}
             maxLength={300}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label="Ends at (Sri Lanka time)"
+            type="datetime-local"
+            value={form.endsAt}
+            min={form.examDate || undefined}
+            onChange={(e) => set("endsAt", e.target.value)}
+            error={errors.endsAt}
+            helperText="Optional. A guest's session link stops working 30 minutes after this. Empty: 3 hours after the start."
+          />
+          <Input
+            label="Join link (online mock exams)"
+            type="url"
+            placeholder="https://zoom.us/j/…"
+            value={form.joinUrl}
+            onChange={(e) => set("joinUrl", e.target.value)}
+            error={errors.joinUrl}
+            maxLength={500}
+            helperText="Optional. Having a join link makes it an online mock exam. Website guests get a personal session link by email, valid only for this exam."
           />
         </div>
 
