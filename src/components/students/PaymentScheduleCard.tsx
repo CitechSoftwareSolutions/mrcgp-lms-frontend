@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Unlock } from "lucide-react";
 import type { StudentRecord } from "@/lib/student-api";
 import { useSystemDateFormat } from "@/lib/date-utils";
@@ -30,6 +30,7 @@ interface Row extends ExtendableInstallment {
 export function PaymentScheduleCard({ student, onChanged, onToast }: PaymentScheduleCardProps) {
   const { formatDate } = useSystemDateFormat();
   const [target, setTarget] = useState<ExtendTarget | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   // The moment this page was opened; a change reloads the student, which re-sorts the rows
   const [now] = useState(() => Date.now());
 
@@ -55,6 +56,14 @@ export function PaymentScheduleCard({ student, onChanged, onToast }: PaymentSche
     );
   }, [student, now]);
 
+  // Arriving from the student directory's "Overdue" badge (…/edit#payment-schedule)
+  const hasRows = rows.length > 0;
+  useEffect(() => {
+    if (hasRows && window.location.hash === "#payment-schedule") {
+      cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [hasRows]);
+
   if (rows.length === 0) return null;
 
   const overdue = rows.filter((r) => r.isOverdue);
@@ -68,7 +77,11 @@ export function PaymentScheduleCard({ student, onChanged, onToast }: PaymentSche
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+    <div
+      id="payment-schedule"
+      ref={cardRef}
+      className="scroll-mt-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs"
+    >
       <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 rounded-t-2xl flex items-center gap-2.5">
         <div className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
           <CalendarClock className="w-4 h-4" />
