@@ -7,6 +7,7 @@ import {
 } from "@/lib/mockExams/api";
 import { getStudentEnrolledCourses, getCourseModules, Course, CourseModule } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { RecentAttempts } from "@/components/practice-questions/RecentAttempts";
 import {
   BookOpen,
   Layers,
@@ -143,6 +144,9 @@ export default function MockExamsLandingPage() {
           )}
         </div>
       </div>
+
+      {/* Past papers, with their answers and explanations */}
+      <RecentAttempts studentId={studentId} />
 
       {/* 2 Main Mode Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
