@@ -81,6 +81,13 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         isImplemented: true,
       },
       {
+        label: "Workshops",
+        href: "/admin/workshops",
+        icon: UsersIcon,
+        section: "Academic Management",
+        isImplemented: true,
+      },
+      {
         label: "Recordings",
         href: "/admin/recordings",
         icon: VideoIcon,

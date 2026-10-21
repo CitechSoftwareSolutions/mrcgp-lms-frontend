@@ -9,6 +9,7 @@ import { AlertCircleIcon, CalendarIcon, PlusIcon, RefreshCwIcon } from "@/compon
 import { MockExamFormModal } from "@/components/mock-exams/MockExamFormModal";
 import {
   MockExamStatusBadge,
+  FeaturedBadge,
   SlotMeter,
   formatExamDate,
   formatExamTime,
@@ -207,7 +208,7 @@ export default function AdminMockExamsPage() {
                       <SlotMeter booked={exam.bookedSlots} total={exam.totalSlots} compact />
                     </td>
                     <td className="px-4 py-3">
-                      <MockExamStatusBadge status={exam.status} />
+                      <span className="inline-flex flex-wrap items-center gap-1.5"><MockExamStatusBadge status={exam.status} />{exam.isFeatured && <FeaturedBadge />}</span>
                     </td>
                   </tr>
                 ))}
@@ -225,7 +226,7 @@ export default function AdminMockExamsPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-semibold text-sm text-slate-900 dark:text-white">{exam.title}</h3>
-                  <MockExamStatusBadge status={exam.status} />
+                  <span className="inline-flex flex-wrap items-center gap-1.5"><MockExamStatusBadge status={exam.status} />{exam.isFeatured && <FeaturedBadge />}</span>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {formatExamDate(exam.examDate)} · {formatExamTime(exam.examDate)} · {exam.venue}
