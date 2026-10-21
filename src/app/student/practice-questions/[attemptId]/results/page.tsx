@@ -141,10 +141,10 @@ export default function MockExamResultsPage({ params }: { params: Promise<{ atte
                     Congratulations! Your score exceeded the required cutoff. You are now officially eligible to sit for the official Final Exam.
                   </p>
                   <Link
-                    href="/student/quizzes"
+                    href="/student/mock-exams"
                     className="inline-flex items-center gap-1.5 mt-3 px-4 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-xs hover:bg-emerald-700 transition-all"
                   >
-                    Go to Final Exams <ArrowRight className="w-3.5 h-3.5" />
+                    Go to Mock Exams <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </div>
@@ -183,10 +183,10 @@ export default function MockExamResultsPage({ params }: { params: Promise<{ atte
         {/* Actions Row */}
         <div className="pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-center gap-4">
           <Link
-            href="/student/mock-exams"
+            href="/student/practice-questions"
             className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all cursor-pointer"
           >
-            <RotateCcw className="w-4 h-4" /> Take Another Mock Exam
+            <RotateCcw className="w-4 h-4" /> Take Another Practice Paper
           </Link>
           <Link
             href="/student/analytics"

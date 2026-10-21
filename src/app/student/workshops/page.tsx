@@ -5,29 +5,29 @@ import { useSearchParams } from "next/navigation";
 import { AlertCircle, CalendarCheck, CheckCircle2, Clock, CreditCard, MapPin, RefreshCw, Ticket } from "lucide-react";
 import { ToastContainer, ToastMessage } from "@/components/ui/Toast";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
-import { BookingFormModal } from "@/components/mock-exams/BookingFormModal";
-import { SlotMeter, formatExamDate, formatExamTime, formatFee } from "@/components/mock-exams/mockExamDisplay";
-import { getStudentMockExams, posterSrc, startStudentCheckout, StudentMockExams } from "@/services/mockExam.service";
+import { BookingFormModal } from "@/components/workshops/BookingFormModal";
+import { SlotMeter, formatWorkshopDate, formatWorkshopTime, formatFee } from "@/components/workshops/workshopDisplay";
+import { getStudentWorkshops, posterSrc, startStudentCheckout, StudentWorkshops } from "@/services/workshop.service";
 import { showMpgsPaymentPage } from "@/lib/mpgsCheckout";
-import type { MockExamBooking, PublicMockExam } from "@/types/mockExam.types";
+import type { WorkshopBooking, PublicWorkshop } from "@/types/workshop.types";
 
-type LoadState = StudentMockExams;
+type LoadState = StudentWorkshops;
 
-export default function StudentExamBookingsPage() {
+export default function StudentWorkshopBookingsPage() {
   return (
     <Suspense fallback={null}>
-      <ExamBookings />
+      <WorkshopBookings />
     </Suspense>
   );
 }
 
-function ExamBookings() {
+function WorkshopBookings() {
   // Set when the student follows the "Pay now" link in their registration email
   const payReference = useSearchParams().get("pay");
   const [paying, setPaying] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [result, setResult] = useState<{ key: number; data: LoadState | null; error: string | null } | null>(null);
-  const [selected, setSelected] = useState<PublicMockExam | null>(null);
+  const [selected, setSelected] = useState<PublicWorkshop | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const addToast = useCallback((type: ToastMessage["type"], message: string, title?: string) => {
@@ -38,14 +38,14 @@ function ExamBookings() {
 
   useEffect(() => {
     let cancelled = false;
-    getStudentMockExams().then(
+    getStudentWorkshops().then(
       (data) => !cancelled && setResult({ key: reloadToken, data, error: null }),
       (err: unknown) =>
         !cancelled &&
         setResult((prev) => ({
           key: reloadToken,
           data: prev?.data ?? null,
-          error: err instanceof Error ? err.message : "Unable to load mock exams",
+          error: err instanceof Error ? err.message : "Unable to load workshops",
         }))
     );
     return () => {
@@ -58,13 +58,13 @@ function ExamBookings() {
   const loading = result?.key !== reloadToken;
 
   const reload = () => setReloadToken((t) => t + 1);
-  const bookedByExam = new Map((data?.myBookings ?? []).map((b) => [b.exam?.mockExamId, b]));
-  const pendingByExam = new Map((data?.pendingBookings ?? []).map((b) => [b.exam?.mockExamId, b]));
+  const bookedByWorkshop = new Map((data?.myBookings ?? []).map((b) => [b.workshop?.workshopId, b]));
+  const pendingByWorkshop = new Map((data?.pendingBookings ?? []).map((b) => [b.workshop?.workshopId, b]));
 
-  const payNow = async (booking: MockExamBooking) => {
+  const payNow = async (booking: WorkshopBooking) => {
     setPaying(booking.reference);
     try {
-      const checkout = await startStudentCheckout(booking.reference, `${window.location.origin}/student/exam-bookings/result`);
+      const checkout = await startStudentCheckout(booking.reference, `${window.location.origin}/student/workshops/result`);
       await showMpgsPaymentPage(checkout.checkoutScriptUrl, checkout.sessionId);
     } catch (err) {
       addToast("error", err instanceof Error ? err.message : "Could not start the payment", "Payment not started");
@@ -83,11 +83,11 @@ function ExamBookings() {
             <div className="p-2 bg-primary text-on-primary rounded-xl shadow-xs shrink-0">
               <CalendarCheck className="w-5 h-5" />
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Exam Bookings</h1>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Workshop Bookings</h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            Book your seat at an upcoming in-person mock exam. Once your payment goes through, your slot number, date
-            and venue are emailed to you.
+            Book your seat at an upcoming workshop, online or in person. Once your payment goes through, your seat number,
+            date and venue (and the join link, for online workshops) are emailed to you.
           </p>
         </div>
         <button
@@ -103,12 +103,12 @@ function ExamBookings() {
 
       {!data && loading ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-16 flex items-center justify-center">
-          <MedicalDNALoader size={56} speed={2.2} text="Loading mock exams..." />
+          <MedicalDNALoader size={56} speed={2.2} text="Loading workshops..." />
         </div>
       ) : !data ? (
         <div role="alert" className="bg-white dark:bg-slate-900 max-w-md mx-auto p-8 rounded-2xl border border-slate-200 dark:border-slate-800 text-center">
           <AlertCircle className="w-8 h-8 text-rose-500 mx-auto mb-3" />
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1">Mock exams unavailable</h2>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1">Workshops unavailable</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mb-5">{error}</p>
           <button type="button" onClick={reload} className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm rounded-xl cursor-pointer">
             Try again
@@ -125,7 +125,7 @@ function ExamBookings() {
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {data.pendingBookings.map((b) => {
-                  const canPay = Boolean(b.exam?.isBookable);
+                  const canPay = Boolean(b.workshop?.isBookable);
                   const highlighted = b.reference === payReference;
                   return (
                     <div
@@ -135,10 +135,10 @@ function ExamBookings() {
                       }`}
                     >
                       <div className="min-w-0 flex-1 text-xs space-y-0.5">
-                        <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{b.exam?.title}</p>
-                        {b.exam && (
+                        <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{b.workshop?.title}</p>
+                        {b.workshop && (
                           <p className="text-slate-600 dark:text-slate-300">
-                            {formatExamDate(b.exam.examDate)} · {formatExamTime(b.exam.examDate)} · {b.exam.venue}
+                            {formatWorkshopDate(b.workshop.startsAt)} · {formatWorkshopTime(b.workshop.startsAt)} · {b.workshop.venue}
                           </p>
                         )}
                         <p className="font-semibold text-amber-800 dark:text-amber-300">
@@ -147,7 +147,7 @@ function ExamBookings() {
                         </p>
                         {!canPay && (
                           <p className="text-rose-600 dark:text-rose-400">
-                            {b.exam?.availableSlots === 0 ? "This exam is now fully booked." : "Bookings for this exam are closed."}
+                            {b.workshop?.availableSlots === 0 ? "This workshop is now fully booked." : "Bookings for this workshop are closed."}
                           </p>
                         )}
                       </div>
@@ -174,18 +174,28 @@ function ExamBookings() {
                 {data.myBookings.map((b) => (
                   <div key={b.reference} className="flex items-center gap-4 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 rounded-2xl p-4">
                     <div className="shrink-0 w-16 h-16 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900 flex flex-col items-center justify-center">
-                      <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Slot</span>
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Seat</span>
                       <span className="text-xl font-extrabold text-emerald-700 dark:text-emerald-300">#{b.slotNumber}</span>
                     </div>
                     <div className="min-w-0 text-xs space-y-0.5">
-                      <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{b.exam?.title}</p>
-                      {b.exam && (
+                      <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{b.workshop?.title}</p>
+                      {b.workshop && (
                         <>
                           <p className="text-slate-600 dark:text-slate-300">
-                            {formatExamDate(b.exam.examDate)} · {formatExamTime(b.exam.examDate)}
+                            {formatWorkshopDate(b.workshop.startsAt)} · {formatWorkshopTime(b.workshop.startsAt)}
                           </p>
-                          <p className="text-slate-500 dark:text-slate-400 truncate">{b.exam.venue}</p>
+                          <p className="text-slate-500 dark:text-slate-400 truncate">{b.workshop.venue}</p>
                         </>
+                      )}
+                      {b.joinUrl && (
+                        <a
+                          href={b.joinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 pt-1 font-semibold text-emerald-700 dark:text-emerald-300 hover:underline"
+                        >
+                          Join the workshop
+                        </a>
                       )}
                     </div>
                   </div>
@@ -195,46 +205,46 @@ function ExamBookings() {
           )}
 
           <section className="space-y-3">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">Upcoming mock exams</h2>
-            {data.exams.length === 0 ? (
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">Upcoming workshops</h2>
+            {data.workshops.length === 0 ? (
               <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-12 text-center">
                 <Ticket className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">No mock exams open for booking</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">New mock exams will appear here as soon as they are announced.</p>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">No workshops open for booking</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">New workshops will appear here as soon as they are announced.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {data.exams.map((exam) => {
-                  const mine = bookedByExam.get(exam.mockExamId);
-                  const unpaid = pendingByExam.get(exam.mockExamId);
-                  const poster = posterSrc(exam);
+                {data.workshops.map((workshop) => {
+                  const mine = bookedByWorkshop.get(workshop.workshopId);
+                  const unpaid = pendingByWorkshop.get(workshop.workshopId);
+                  const poster = posterSrc(workshop);
                   return (
-                    <article key={exam.mockExamId} className="flex flex-col bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
+                    <article key={workshop.workshopId} className="flex flex-col bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
                       {poster && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={poster} alt="" className="w-full h-44 object-cover" />
                       )}
                       <div className="flex flex-col flex-1 p-5 gap-3">
-                        <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">{exam.title}</h3>
-                        {exam.description && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-3">{exam.description}</p>
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">{workshop.title}</h3>
+                        {workshop.description && (
+                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-3">{workshop.description}</p>
                         )}
                         <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
                           <p className="flex items-center gap-2">
-                            <CalendarCheck className="w-3.5 h-3.5 text-primary shrink-0" /> {formatExamDate(exam.examDate)}
+                            <CalendarCheck className="w-3.5 h-3.5 text-primary shrink-0" /> {formatWorkshopDate(workshop.startsAt)}
                           </p>
                           <p className="flex items-center gap-2">
-                            <Clock className="w-3.5 h-3.5 text-primary shrink-0" /> {formatExamTime(exam.examDate)}
+                            <Clock className="w-3.5 h-3.5 text-primary shrink-0" /> {formatWorkshopTime(workshop.startsAt)}
                           </p>
                           <p className="flex items-center gap-2">
-                            <MapPin className="w-3.5 h-3.5 text-primary shrink-0" /> {exam.venue}
+                            <MapPin className="w-3.5 h-3.5 text-primary shrink-0" /> {workshop.venue}
                           </p>
                         </div>
-                        <SlotMeter booked={exam.bookedSlots} total={exam.totalSlots} />
+                        <SlotMeter booked={workshop.bookedSlots} total={workshop.totalSlots} />
                         <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
                           <div>
                             <span className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400">Fee</span>
-                            <span className="text-base font-bold text-primary">{formatFee(exam.price, exam.currencyCode)}</span>
+                            <span className="text-base font-bold text-primary">{formatFee(workshop.price, workshop.currencyCode)}</span>
                           </div>
                           {mine ? (
                             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
@@ -243,7 +253,7 @@ function ExamBookings() {
                           ) : unpaid ? (
                             <button
                               type="button"
-                              disabled={!exam.isBookable || paying !== null}
+                              disabled={!workshop.isBookable || paying !== null}
                               onClick={() => payNow(unpaid)}
                               className="px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-semibold hover:bg-amber-600 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                             >
@@ -252,11 +262,11 @@ function ExamBookings() {
                           ) : (
                             <button
                               type="button"
-                              disabled={!exam.isBookable}
-                              onClick={() => setSelected(exam)}
+                              disabled={!workshop.isBookable}
+                              onClick={() => setSelected(workshop)}
                               className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-semibold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                             >
-                              {exam.availableSlots === 0 ? "Fully booked" : "Register"}
+                              {workshop.availableSlots === 0 ? "Fully booked" : "Register"}
                             </button>
                           )}
                         </div>
@@ -271,7 +281,7 @@ function ExamBookings() {
       )}
 
       <BookingFormModal
-        exam={selected}
+        workshop={selected}
         onClose={() => {
           setSelected(null);
           // A registration may have been made before the payment step was left

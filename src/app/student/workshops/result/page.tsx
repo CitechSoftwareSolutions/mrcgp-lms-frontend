@@ -4,15 +4,15 @@ import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AlertCircle, CheckCircle2, Clock, Loader2 } from "lucide-react";
-import { startStudentCheckout, verifyStudentBooking } from "@/services/mockExam.service";
+import { startStudentCheckout, verifyStudentBooking } from "@/services/workshop.service";
 import { showMpgsPaymentPage } from "@/lib/mpgsCheckout";
-import { formatExamDate, formatExamTime, formatFee } from "@/components/mock-exams/mockExamDisplay";
-import type { MockExamBooking } from "@/types/mockExam.types";
+import { formatWorkshopDate, formatWorkshopTime, formatFee } from "@/components/workshops/workshopDisplay";
+import type { WorkshopBooking } from "@/types/workshop.types";
 
 /** Where the payment gateway sends the student back after paying for a seat */
 function BookingResult() {
   const reference = useSearchParams().get("ref");
-  const [booking, setBooking] = useState<MockExamBooking | null>(null);
+  const [booking, setBooking] = useState<WorkshopBooking | null>(null);
   const [error, setError] = useState<string | null>(reference ? null : "This page needs a booking reference.");
   const [retrying, setRetrying] = useState(false);
 
@@ -32,7 +32,7 @@ function BookingResult() {
     if (!reference) return;
     setRetrying(true);
     try {
-      const checkout = await startStudentCheckout(reference, `${window.location.origin}/student/exam-bookings/result`);
+      const checkout = await startStudentCheckout(reference, `${window.location.origin}/student/workshops/result`);
       await showMpgsPaymentPage(checkout.checkoutScriptUrl, checkout.sessionId);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not restart the payment");
@@ -48,8 +48,8 @@ function BookingResult() {
         <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-3" />
         <h1 className="text-lg font-bold text-slate-900 dark:text-white mb-1">We couldn&apos;t confirm your booking</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">{error}</p>
-        <Link href="/student/exam-bookings" className="text-sm font-semibold text-primary hover:underline">
-          Back to exam bookings
+        <Link href="/student/workshops" className="text-sm font-semibold text-primary hover:underline">
+          Back to workshop bookings
         </Link>
       </div>
     );
@@ -73,18 +73,28 @@ function BookingResult() {
           A confirmation has been emailed to <strong>{booking.email}</strong>.
         </p>
         <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 p-5 text-left text-sm space-y-2 mb-6">
-          <div className="flex justify-between"><span className="text-slate-500">Slot number</span><span className="text-lg font-extrabold text-emerald-700 dark:text-emerald-300">#{booking.slotNumber}</span></div>
-          <div className="flex justify-between gap-4"><span className="text-slate-500">Exam</span><span className="font-semibold text-right">{booking.exam?.title}</span></div>
-          {booking.exam && (
+          <div className="flex justify-between"><span className="text-slate-500">Seat number</span><span className="text-lg font-extrabold text-emerald-700 dark:text-emerald-300">#{booking.slotNumber}</span></div>
+          <div className="flex justify-between gap-4"><span className="text-slate-500">Workshop</span><span className="font-semibold text-right">{booking.workshop?.title}</span></div>
+          {booking.workshop && (
             <>
-              <div className="flex justify-between gap-4"><span className="text-slate-500">Date</span><span className="font-semibold text-right">{formatExamDate(booking.exam.examDate)} · {formatExamTime(booking.exam.examDate)}</span></div>
-              <div className="flex justify-between gap-4"><span className="text-slate-500">Venue</span><span className="font-semibold text-right">{booking.exam.venue}</span></div>
+              <div className="flex justify-between gap-4"><span className="text-slate-500">Date</span><span className="font-semibold text-right">{formatWorkshopDate(booking.workshop.startsAt)} · {formatWorkshopTime(booking.workshop.startsAt)}</span></div>
+              <div className="flex justify-between gap-4"><span className="text-slate-500">Venue</span><span className="font-semibold text-right">{booking.workshop.venue}</span></div>
             </>
           )}
           <div className="flex justify-between"><span className="text-slate-500">Paid</span><span className="font-semibold">{formatFee(booking.amount, booking.currencyCode)}</span></div>
         </div>
-        <Link href="/student/exam-bookings" className="inline-block px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold">
-          Back to exam bookings
+        {booking.joinUrl && (
+          <a
+            href={booking.joinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mb-3 block px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
+          >
+            Join the workshop
+          </a>
+        )}
+        <Link href="/student/workshops" className="inline-block px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold">
+          Back to workshop bookings
         </Link>
       </div>
     );
@@ -106,15 +116,15 @@ function BookingResult() {
         <button type="button" onClick={retry} disabled={retrying} className="px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold disabled:opacity-50 cursor-pointer">
           {retrying ? "Opening payment…" : "Try payment again"}
         </button>
-        <Link href="/student/exam-bookings" className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold">
-          Back to exam bookings
+        <Link href="/student/workshops" className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold">
+          Back to workshop bookings
         </Link>
       </div>
     </div>
   );
 }
 
-export default function StudentExamBookingResultPage() {
+export default function StudentWorkshopBookingResultPage() {
   return (
     <Suspense fallback={<p className="p-8 text-center text-sm text-slate-500">Loading…</p>}>
       <BookingResult />

@@ -24,11 +24,12 @@ interface FormState {
   price: string;
   totalSlots: string;
   status: MockExamStatus;
+  isFeatured: boolean;
 }
 
 function initialState(exam?: AdminMockExam | null): FormState {
   if (!exam) {
-    return { title: "", description: "", examDate: "", venue: "", price: "", totalSlots: "", status: "DRAFT" };
+    return { title: "", description: "", examDate: "", venue: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false };
   }
   return {
     title: exam.title,
@@ -38,6 +39,7 @@ function initialState(exam?: AdminMockExam | null): FormState {
     price: String(exam.price),
     totalSlots: String(exam.totalSlots),
     status: exam.status,
+    isFeatured: exam.isFeatured,
   };
 }
 
@@ -84,6 +86,7 @@ function MockExamForm({ exam, onClose, onSaved }: MockExamFormModalProps) {
       price: Number(form.price),
       totalSlots: Number(form.totalSlots),
       status: form.status,
+      isFeatured: form.isFeatured,
     };
     try {
       const saved = exam ? await updateMockExam(exam.mockExamId, input) : await createMockExam(input);
@@ -188,6 +191,21 @@ function MockExamForm({ exam, onClose, onSaved }: MockExamFormModalProps) {
             </select>
           </div>
         </div>
+
+        <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={form.isFeatured}
+            onChange={(e) => set("isFeatured", e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary/30"
+          />
+          <span>
+            <span className="font-semibold">Feature on the website</span>
+            <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+              Listed first and shown in the home page slideshow while it is published and open for booking.
+            </span>
+          </span>
+        </label>
 
         <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
           Published exams appear on mrcgpfasttrack.com and in the student portal until their date has passed, unless

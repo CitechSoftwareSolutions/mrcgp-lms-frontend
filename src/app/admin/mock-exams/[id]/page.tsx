@@ -18,11 +18,13 @@ import {
   SearchIcon,
   Trash2Icon,
   UsersIcon,
+  StarIcon,
 } from "@/components/ui/Icons";
 import { MockExamFormModal } from "@/components/mock-exams/MockExamFormModal";
 import {
   BookingStatusBadge,
   MockExamStatusBadge,
+  FeaturedBadge,
   SlotMeter,
   formatDateTimeShort,
   formatExamDate,
@@ -147,6 +149,27 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
         "success",
         status === "PUBLISHED" ? "Bookings are open on the website and in the student portal." : status === "CLOSED" ? "No new bookings will be taken." : "The exam is hidden.",
         status === "PUBLISHED" ? "Published" : status === "CLOSED" ? "Bookings closed" : "Moved to drafts"
+      );
+    } catch (err) {
+      addToast("error", errorText(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const toggleFeatured = async () => {
+    if (!exam) return;
+    const isFeatured = !exam.isFeatured;
+    setBusy("featured");
+    try {
+      const updated = await updateMockExam(exam.mockExamId, { isFeatured });
+      setExam((prev) => (prev ? { ...prev, ...updated } : updated));
+      addToast(
+        "success",
+        isFeatured
+          ? "Featured: it is listed first and shown in the website's home slideshow while it is published and open."
+          : "No longer featured.",
+        isFeatured ? "Featured" : "Removed from featured"
       );
     } catch (err) {
       addToast("error", errorText(err));
@@ -283,6 +306,7 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">{exam.title}</h1>
             <MockExamStatusBadge status={exam.status} />
+            {exam.isFeatured && <FeaturedBadge />}
             {isPast && <Badge variant="neutral">Past</Badge>}
             {exam.keepPublicAfterDate && <Badge variant="success">Kept public</Badge>}
           </div>
@@ -305,6 +329,15 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button variant="outline" onClick={reload} leftIcon={<RefreshCwIcon className="w-4 h-4" />}>
             Refresh
+          </Button>
+          <Button
+            variant={exam.isFeatured ? "secondary" : "outline"}
+            onClick={toggleFeatured}
+            isLoading={busy === "featured"}
+            title="Featured mock exams are listed first and shown in the website's home slideshow"
+            leftIcon={<StarIcon className="w-4 h-4" filled={exam.isFeatured} />}
+          >
+            {exam.isFeatured ? "Unfeature" : "Feature"}
           </Button>
           <Button variant="outline" onClick={() => setEditOpen(true)} leftIcon={<EditIcon className="w-4 h-4" />}>
             Edit
