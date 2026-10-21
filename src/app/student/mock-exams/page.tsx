@@ -1,357 +1,288 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import {
-  createMockExamApi,
-} from "@/lib/mockExams/api";
-import { getStudentEnrolledCourses, getCourseModules, Course, CourseModule } from "@/lib/api";
-import { useAuth } from "@/context/AuthContext";
-import {
-  BookOpen,
-  Layers,
-  Loader2,
-  AlertCircle,
-  ArrowRight,
-  Sliders,
-} from "lucide-react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { AlertCircle, CalendarCheck, CheckCircle2, Clock, CreditCard, MapPin, RefreshCw, Ticket } from "lucide-react";
+import { ToastContainer, ToastMessage } from "@/components/ui/Toast";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
+import { BookingFormModal } from "@/components/mock-exams/BookingFormModal";
+import { SlotMeter, formatExamDate, formatExamTime, formatFee } from "@/components/mock-exams/mockExamDisplay";
+import { getStudentMockExams, posterSrc, startStudentCheckout, StudentMockExams } from "@/services/mockExam.service";
+import { showMpgsPaymentPage } from "@/lib/mpgsCheckout";
+import type { MockExamBooking, PublicMockExam } from "@/types/mockExam.types";
 
-export default function MockExamsLandingPage() {
-  const router = useRouter();
-  const { user } = useAuth();
-  const studentId = user?.student?.studentId || user?.userId || 1;
+type LoadState = StudentMockExams;
 
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [selectedCourseId, setSelectedCourseId] = useState<number>(1);
-  const [modules, setModules] = useState<CourseModule[]>([]);
+export default function StudentExamBookingsPage() {
+  return (
+    <Suspense fallback={null}>
+      <ExamBookings />
+    </Suspense>
+  );
+}
 
-  // Selected card / modal type
-  const [activeSetupModal, setActiveSetupModal] = useState<"lesson" | "mixed_mock" | null>(null);
+function ExamBookings() {
+  // Set when the student follows the "Pay now" link in their registration email
+  const payReference = useSearchParams().get("pay");
+  const [paying, setPaying] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+  const [result, setResult] = useState<{ key: number; data: LoadState | null; error: string | null } | null>(null);
+  const [selected, setSelected] = useState<PublicMockExam | null>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  // Form states
-  const [selectedModuleId, setSelectedModuleId] = useState<number | null>(null);
-  const [questionCount, setQuestionCount] = useState<number>(10);
-  const [durationMins, setDurationMins] = useState<number>(30);
+  const addToast = useCallback((type: ToastMessage["type"], message: string, title?: string) => {
+    const id = `${Date.now()}-${Math.random()}`;
+    setToasts((prev) => [...prev, { id, type, title, message }]);
+    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 6000);
+  }, []);
 
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  // Initial load: enrolled courses
   useEffect(() => {
-    getStudentEnrolledCourses(studentId).then((list) => {
-      setCourses(list);
-      if (list.length > 0) {
-        setSelectedCourseId(list[0].course_id);
-      }
-    });
-  }, [studentId]);
+    let cancelled = false;
+    getStudentMockExams().then(
+      (data) => !cancelled && setResult({ key: reloadToken, data, error: null }),
+      (err: unknown) =>
+        !cancelled &&
+        setResult((prev) => ({
+          key: reloadToken,
+          data: prev?.data ?? null,
+          error: err instanceof Error ? err.message : "Unable to load mock exams",
+        }))
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadToken]);
 
-  // When course changes, load modules
-  useEffect(() => {
-    if (!selectedCourseId) return;
+  const data = result?.data ?? null;
+  const error = result?.error ?? null;
+  const loading = result?.key !== reloadToken;
 
-    getCourseModules(selectedCourseId).then((mods) => {
-      setModules(mods);
-      if (mods.length > 0) {
-        setSelectedModuleId(mods[0].module_id);
-      }
-    });
-  }, [selectedCourseId]);
+  const reload = () => setReloadToken((t) => t + 1);
+  const bookedByExam = new Map((data?.myBookings ?? []).map((b) => [b.exam?.mockExamId, b]));
+  const pendingByExam = new Map((data?.pendingBookings ?? []).map((b) => [b.exam?.mockExamId, b]));
 
-  const handleOpenSetup = (source: "lesson" | "mixed_mock") => {
-    setErrorMsg(null);
-    if (source === "lesson") {
-      setQuestionCount(10);
-      setDurationMins(20);
-    } else if (source === "mixed_mock") {
-      setQuestionCount(25);
-      setDurationMins(45);
-    }
-    setActiveSetupModal(source);
-  };
-
-  const handleStartExam = async () => {
-    if (!activeSetupModal) return;
-    setSubmitting(true);
-    setErrorMsg(null);
-
+  const payNow = async (booking: MockExamBooking) => {
+    setPaying(booking.reference);
     try {
-      const response = await createMockExamApi(studentId, {
-        course_id: selectedCourseId,
-        exam_source: activeSetupModal,
-        module_id: activeSetupModal === "lesson" ? selectedModuleId : null,
-        total_questions: questionCount,
-        duration_mins: durationMins,
-      });
-
-      // Save question session state in localStorage for reliability
-      if (typeof window !== "undefined") {
-        localStorage.setItem(
-          `mrcgp_mock_exam_${response.attempt.id}`,
-          JSON.stringify({
-            exam: response.exam,
-            attempt: response.attempt,
-            questions: response.questions,
-          })
-        );
-      }
-
-      router.push(`/student/mock-exams/${response.attempt.id}/take`);
-    } catch (err: any) {
-      setErrorMsg(err.message || "Failed to start mock examination");
-      setSubmitting(false);
+      const checkout = await startStudentCheckout(booking.reference, `${window.location.origin}/student/mock-exams/result`);
+      await showMpgsPaymentPage(checkout.checkoutScriptUrl, checkout.sessionId);
+    } catch (err) {
+      addToast("error", err instanceof Error ? err.message : "Could not start the payment", "Payment not started");
+      setPaying(null);
+      reload();
     }
   };
 
   return (
-    <div className="w-full space-y-6 font-sans text-slate-800 dark:text-slate-200 pb-12">
-      {/* Page Header */}
+    <div className="space-y-6">
+      <ToastContainer toasts={toasts} onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))} />
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-primary text-on-primary rounded-xl shadow-xs">
-              <Layers className="w-5 h-5" />
+            <div className="p-2 bg-primary text-on-primary rounded-xl shadow-xs shrink-0">
+              <CalendarCheck className="w-5 h-5" />
             </div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Practice Questions
-            </h1>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Mock Exams</h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            Generate custom simulated practice papers tailored to your revision schedule or mixed practice.
+            Book your seat at an upcoming in-person mock exam. Once your payment goes through, your slot number, date
+            and venue are emailed to you.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={reload}
+          disabled={loading}
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-auto"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          <span>Refresh</span>
+        </button>
+      </div>
 
-        {/* Actions & Course Selector in Top Right */}
-        <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
-          {courses.length > 1 && (
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Course:</span>
-              <select
-                id="course-selector"
-                aria-label="Filter practice questions by course"
-                value={selectedCourseId || ""}
-                onChange={(e) => setSelectedCourseId(Number(e.target.value))}
-                className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-primary shadow-xs cursor-pointer"
-              >
-                {courses.map((c) => (
-                  <option key={c.course_id} value={c.course_id}>
-                    {c.course_name}
-                  </option>
-                ))}
-              </select>
-            </div>
+      {!data && loading ? (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-16 flex items-center justify-center">
+          <MedicalDNALoader size={56} speed={2.2} text="Loading mock exams..." />
+        </div>
+      ) : !data ? (
+        <div role="alert" className="bg-white dark:bg-slate-900 max-w-md mx-auto p-8 rounded-2xl border border-slate-200 dark:border-slate-800 text-center">
+          <AlertCircle className="w-8 h-8 text-rose-500 mx-auto mb-3" />
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1">Mock exams unavailable</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mb-5">{error}</p>
+          <button type="button" onClick={reload} className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm rounded-xl cursor-pointer">
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>
+          {data.pendingBookings.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Awaiting payment</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 -mt-1">
+                You are registered, but your seat is only reserved once payment is received. Seats go in the order
+                payments are made.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {data.pendingBookings.map((b) => {
+                  const canPay = Boolean(b.exam?.isBookable);
+                  const highlighted = b.reference === payReference;
+                  return (
+                    <div
+                      key={b.reference}
+                      className={`flex flex-col sm:flex-row sm:items-center gap-4 bg-amber-50/70 dark:bg-amber-950/20 border rounded-2xl p-4 ${
+                        highlighted ? "border-amber-400 ring-2 ring-amber-300/60" : "border-amber-200 dark:border-amber-900/60"
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1 text-xs space-y-0.5">
+                        <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{b.exam?.title}</p>
+                        {b.exam && (
+                          <p className="text-slate-600 dark:text-slate-300">
+                            {formatExamDate(b.exam.examDate)} · {formatExamTime(b.exam.examDate)} · {b.exam.venue}
+                          </p>
+                        )}
+                        <p className="font-semibold text-amber-800 dark:text-amber-300">
+                          {formatFee(b.amount, b.currencyCode)} due
+                          {b.status === "FAILED" && " · previous payment was unsuccessful"}
+                        </p>
+                        {!canPay && (
+                          <p className="text-rose-600 dark:text-rose-400">
+                            {b.exam?.availableSlots === 0 ? "This exam is now fully booked." : "Bookings for this exam are closed."}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!canPay || paying !== null}
+                        onClick={() => payNow(b)}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-semibold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+                      >
+                        <CreditCard className="w-3.5 h-3.5" />
+                        {paying === b.reference ? "Opening payment…" : "Pay now"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           )}
-        </div>
-      </div>
 
-      {/* 2 Main Mode Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-        {/* Card 1: Lesson-wise Exam */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 lg:p-7 shadow-xs hover:shadow-md transition-all flex flex-col justify-between relative group">
-          <div className="space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900 flex items-center justify-center text-[#006c49] dark:text-emerald-400">
-              <BookOpen className="w-6 h-6" />
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#006c49] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full">
-                  Topic-Focused
-                </span>
-              </div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                Lesson-wise Exam
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Focus on a single clinical system or curriculum module with randomized SBA & True/False questions.
-              </p>
-            </div>
-
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-1">
-              <p className="font-semibold text-slate-700 dark:text-slate-200">Includes:</p>
-              <ul className="list-disc list-inside space-y-0.5 text-[11px] text-slate-500">
-                <li>Selected Module only</li>
-                <li>SBA & True/False format</li>
-                <li>Custom questions count (5-30)</li>
-              </ul>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => handleOpenSetup("lesson")}
-            className="mt-6 w-full py-3 px-4 bg-[#006c49] hover:bg-[#005a3c] active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-900/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
-          >
-            Configure & Start <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Card 2: Mixed Mock Exam */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 lg:p-7 shadow-xs hover:shadow-md transition-all flex flex-col justify-between relative group">
-          <div className="space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900 flex items-center justify-center text-[#006c49] dark:text-emerald-400">
-              <Layers className="w-6 h-6" />
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#006c49] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full">
-                  All Modules
-                </span>
-              </div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                Mixed Mock Exam
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Test your broad clinical recall across all modular topics in the course with diverse question formats.
-              </p>
-            </div>
-
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-1">
-              <p className="font-semibold text-slate-700 dark:text-slate-200">Includes:</p>
-              <ul className="list-disc list-inside space-y-0.5 text-[11px] text-slate-500">
-                <li>Cross-module coverage</li>
-                <li>All question types (MCQ, SBA, EMQ)</li>
-                <li>Custom questions count (10-50)</li>
-              </ul>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => handleOpenSetup("mixed_mock")}
-            className="mt-6 w-full py-3 px-4 bg-[#006c49] hover:bg-[#005a3c] active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-900/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
-          >
-            Configure & Start <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Setup Modal */}
-      {activeSetupModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-6 animate-in fade-in zoom-in duration-200">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 rounded-xl">
-                  <Sliders className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white capitalize">
-                    {activeSetupModal.replace("_", " ")} Setup
-                  </h3>
-                  <p className="text-xs text-slate-500">Configure parameters before starting</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveSetupModal(null)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            {errorMsg && (
-              <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-2xl text-xs text-rose-600 dark:text-rose-400 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            {/* Module Selector (Only for lesson-wise) */}
-            {activeSetupModal === "lesson" && (
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Target Curriculum Module
-                </label>
-                <select
-                  value={selectedModuleId || ""}
-                  onChange={(e) => setSelectedModuleId(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
-                >
-                  {modules.map((m) => (
-                    <option key={m.module_id} value={m.module_id}>
-                      {m.module_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {/* Question Count Selector */}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                Number of Questions ({questionCount})
-              </label>
-              <div className="grid grid-cols-4 gap-2">
-                {[5, 10, 20, 30].map((num) => (
-                  <button
-                    key={num}
-                    type="button"
-                    onClick={() => setQuestionCount(num)}
-                    className={`py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                      questionCount === num
-                        ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
-                        : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100"
-                    }`}
-                  >
-                    {num} Qs
-                  </button>
+          {data.myBookings.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Your confirmed seats</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {data.myBookings.map((b) => (
+                  <div key={b.reference} className="flex items-center gap-4 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 rounded-2xl p-4">
+                    <div className="shrink-0 w-16 h-16 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900 flex flex-col items-center justify-center">
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Slot</span>
+                      <span className="text-xl font-extrabold text-emerald-700 dark:text-emerald-300">#{b.slotNumber}</span>
+                    </div>
+                    <div className="min-w-0 text-xs space-y-0.5">
+                      <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{b.exam?.title}</p>
+                      {b.exam && (
+                        <>
+                          <p className="text-slate-600 dark:text-slate-300">
+                            {formatExamDate(b.exam.examDate)} · {formatExamTime(b.exam.examDate)}
+                          </p>
+                          <p className="text-slate-500 dark:text-slate-400 truncate">{b.exam.venue}</p>
+                        </>
+                      )}
+                    </div>
+                  </div>
                 ))}
               </div>
-            </div>
+            </section>
+          )}
 
-            {/* Duration Selector */}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                Time Limit ({durationMins} minutes)
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {[15, 30, 60].map((mins) => (
-                  <button
-                    key={mins}
-                    type="button"
-                    onClick={() => setDurationMins(mins)}
-                    className={`py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                      durationMins === mins
-                        ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
-                        : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100"
-                    }`}
-                  >
-                    {mins} mins
-                  </button>
-                ))}
+          <section className="space-y-3">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">Upcoming mock exams</h2>
+            {data.exams.length === 0 ? (
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-12 text-center">
+                <Ticket className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
+                <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">No mock exams open for booking</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">New mock exams will appear here as soon as they are announced.</p>
               </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex gap-3">
-              <button
-                type="button"
-                onClick={() => setActiveSetupModal(null)}
-                className="flex-1 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={handleStartExam}
-                className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" /> Generating...
-                  </>
-                ) : (
-                  "Start Exam"
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {data.exams.map((exam) => {
+                  const mine = bookedByExam.get(exam.mockExamId);
+                  const unpaid = pendingByExam.get(exam.mockExamId);
+                  const poster = posterSrc(exam);
+                  return (
+                    <article key={exam.mockExamId} className="flex flex-col bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
+                      {poster && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={poster} alt="" className="w-full h-44 object-cover" />
+                      )}
+                      <div className="flex flex-col flex-1 p-5 gap-3">
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">{exam.title}</h3>
+                        {exam.description && (
+                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-3">{exam.description}</p>
+                        )}
+                        <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                          <p className="flex items-center gap-2">
+                            <CalendarCheck className="w-3.5 h-3.5 text-primary shrink-0" /> {formatExamDate(exam.examDate)}
+                          </p>
+                          <p className="flex items-center gap-2">
+                            <Clock className="w-3.5 h-3.5 text-primary shrink-0" /> {formatExamTime(exam.examDate)}
+                          </p>
+                          <p className="flex items-center gap-2">
+                            <MapPin className="w-3.5 h-3.5 text-primary shrink-0" /> {exam.venue}
+                          </p>
+                        </div>
+                        <SlotMeter booked={exam.bookedSlots} total={exam.totalSlots} />
+                        <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                          <div>
+                            <span className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400">Fee</span>
+                            <span className="text-base font-bold text-primary">{formatFee(exam.price, exam.currencyCode)}</span>
+                          </div>
+                          {mine ? (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                              <CheckCircle2 className="w-4 h-4" /> Booked · Slot #{mine.slotNumber}
+                            </span>
+                          ) : unpaid ? (
+                            <button
+                              type="button"
+                              disabled={!exam.isBookable || paying !== null}
+                              onClick={() => payNow(unpaid)}
+                              className="px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-semibold hover:bg-amber-600 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              {paying === unpaid.reference ? "Opening payment…" : "Pay now"}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={!exam.isBookable}
+                              onClick={() => setSelected(exam)}
+                              className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-semibold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              {exam.availableSlots === 0 ? "Fully booked" : "Register"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </>
       )}
+
+      <BookingFormModal
+        exam={selected}
+        onClose={() => {
+          setSelected(null);
+          // A registration may have been made before the payment step was left
+          reload();
+        }}
+        onConfirmed={(booking) => {
+          setSelected(null);
+          addToast("success", `Slot #${booking.slotNumber} is yours. A confirmation email is on its way.`, "Booking confirmed");
+          reload();
+        }}
+      />
     </div>
   );
 }
