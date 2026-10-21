@@ -18,11 +18,13 @@ import {
   SearchIcon,
   Trash2Icon,
   UsersIcon,
+  StarIcon,
 } from "@/components/ui/Icons";
 import { WorkshopFormModal } from "@/components/workshops/WorkshopFormModal";
 import {
   BookingStatusBadge,
   WorkshopStatusBadge,
+  FeaturedBadge,
   SlotMeter,
   formatDateTimeShort,
   formatWorkshopDate,
@@ -147,6 +149,27 @@ export default function AdminWorkshopDetailPage({ params }: { params: Promise<{ 
         "success",
         status === "PUBLISHED" ? "Bookings are open on the website and in the student portal." : status === "CLOSED" ? "No new bookings will be taken." : "The workshop is hidden.",
         status === "PUBLISHED" ? "Published" : status === "CLOSED" ? "Bookings closed" : "Moved to drafts"
+      );
+    } catch (err) {
+      addToast("error", errorText(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const toggleFeatured = async () => {
+    if (!workshop) return;
+    const isFeatured = !workshop.isFeatured;
+    setBusy("featured");
+    try {
+      const updated = await updateWorkshop(workshop.workshopId, { isFeatured });
+      setWorkshop((prev) => (prev ? { ...prev, ...updated } : updated));
+      addToast(
+        "success",
+        isFeatured
+          ? "Featured: it is listed first and shown in the website's home slideshow while it is published and open."
+          : "No longer featured.",
+        isFeatured ? "Featured" : "Removed from featured"
       );
     } catch (err) {
       addToast("error", errorText(err));
@@ -283,6 +306,7 @@ export default function AdminWorkshopDetailPage({ params }: { params: Promise<{ 
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">{workshop.title}</h1>
             <WorkshopStatusBadge status={workshop.status} />
+            {workshop.isFeatured && <FeaturedBadge />}
             {isPast && <Badge variant="neutral">Past</Badge>}
             {workshop.keepPublicAfterDate && <Badge variant="success">Kept public</Badge>}
           </div>
@@ -310,6 +334,15 @@ export default function AdminWorkshopDetailPage({ params }: { params: Promise<{ 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button variant="outline" onClick={reload} leftIcon={<RefreshCwIcon className="w-4 h-4" />}>
             Refresh
+          </Button>
+          <Button
+            variant={workshop.isFeatured ? "secondary" : "outline"}
+            onClick={toggleFeatured}
+            isLoading={busy === "featured"}
+            title="Featured workshops are listed first and shown in the website's home slideshow"
+            leftIcon={<StarIcon className="w-4 h-4" filled={workshop.isFeatured} />}
+          >
+            {workshop.isFeatured ? "Unfeature" : "Feature"}
           </Button>
           <Button variant="outline" onClick={() => setEditOpen(true)} leftIcon={<EditIcon className="w-4 h-4" />}>
             Edit

@@ -100,3 +100,7 @@ export function SlotMeter({ booked, total, compact = false }: { booked: number; 
     </div>
   );
 }
+
+export function FeaturedBadge() {
+  return <Badge variant="warning">★ Featured</Badge>;
+}

@@ -9,6 +9,7 @@ import { AlertCircleIcon, CalendarIcon, PlusIcon, RefreshCwIcon } from "@/compon
 import { WorkshopFormModal } from "@/components/workshops/WorkshopFormModal";
 import {
   WorkshopStatusBadge,
+  FeaturedBadge,
   SlotMeter,
   formatWorkshopDate,
   formatWorkshopTime,
@@ -207,7 +208,7 @@ export default function AdminWorkshopsPage() {
                       <SlotMeter booked={workshop.bookedSlots} total={workshop.totalSlots} compact />
                     </td>
                     <td className="px-4 py-3">
-                      <WorkshopStatusBadge status={workshop.status} />
+                      <span className="inline-flex flex-wrap items-center gap-1.5"><WorkshopStatusBadge status={workshop.status} />{workshop.isFeatured && <FeaturedBadge />}</span>
                     </td>
                   </tr>
                 ))}
@@ -225,7 +226,7 @@ export default function AdminWorkshopsPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-semibold text-sm text-slate-900 dark:text-white">{workshop.title}</h3>
-                  <WorkshopStatusBadge status={workshop.status} />
+                  <span className="inline-flex flex-wrap items-center gap-1.5"><WorkshopStatusBadge status={workshop.status} />{workshop.isFeatured && <FeaturedBadge />}</span>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {formatWorkshopDate(workshop.startsAt)} · {formatWorkshopTime(workshop.startsAt)} · {workshop.venue}

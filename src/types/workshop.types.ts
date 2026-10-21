@@ -27,6 +27,8 @@ export interface AdminWorkshop extends PublicWorkshop {
   status: WorkshopStatus;
   /** Admin override: a published workshop stays listed and bookable after its date */
   keepPublicAfterDate: boolean;
+  /** Shown first on the website and in its home slideshow */
+  isFeatured: boolean;
   /** Link to join an online workshop (admin only; candidates get it once their seat is confirmed) */
   joinUrl: string | null;
   posterImageKey: string | null;
@@ -46,6 +48,7 @@ export interface WorkshopInput {
   totalSlots: number;
   status?: WorkshopStatus;
   keepPublicAfterDate?: boolean;
+  isFeatured?: boolean;
 }
 
 export interface AdminWorkshopBooking {

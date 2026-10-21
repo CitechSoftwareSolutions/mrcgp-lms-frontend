@@ -25,11 +25,12 @@ interface FormState {
   price: string;
   totalSlots: string;
   status: WorkshopStatus;
+  isFeatured: boolean;
 }
 
 function initialState(workshop?: AdminWorkshop | null): FormState {
   if (!workshop) {
-    return { title: "", description: "", startsAt: "", venue: "", joinUrl: "", price: "", totalSlots: "", status: "DRAFT" };
+    return { title: "", description: "", startsAt: "", venue: "", joinUrl: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false };
   }
   return {
     title: workshop.title,
@@ -40,6 +41,7 @@ function initialState(workshop?: AdminWorkshop | null): FormState {
     price: String(workshop.price),
     totalSlots: String(workshop.totalSlots),
     status: workshop.status,
+    isFeatured: workshop.isFeatured,
   };
 }
 
@@ -90,6 +92,7 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
       price: Number(form.price),
       totalSlots: Number(form.totalSlots),
       status: form.status,
+      isFeatured: form.isFeatured,
     };
     try {
       const saved = workshop ? await updateWorkshop(workshop.workshopId, input) : await createWorkshop(input);
@@ -205,6 +208,21 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
             </select>
           </div>
         </div>
+
+        <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={form.isFeatured}
+            onChange={(e) => set("isFeatured", e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary/30"
+          />
+          <span>
+            <span className="font-semibold">Feature on the website</span>
+            <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+              Listed first and shown in the home page slideshow while it is published and open for booking.
+            </span>
+          </span>
+        </label>
 
         <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
           Published workshops appear on mrcgpfasttrack.com and in the student portal until their date has passed, unless
