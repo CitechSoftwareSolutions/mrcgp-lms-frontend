@@ -16,6 +16,11 @@ export interface PaymentInstallmentRecord {
   amountDue: number | string;
   status: "PAID" | "UNPAID" | "OVERDUE";
   paymentId?: number | null;
+  /** Set once an admin has extended the deadline: the due date it had before */
+  originalDueDate?: string | null;
+  extendedAt?: string | null;
+  /** Internal note for admins ("agreed by phone"); never sent to the student */
+  extensionNote?: string | null;
   plan?: {
     planId: number;
     planName: string;
