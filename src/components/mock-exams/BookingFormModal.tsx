@@ -74,7 +74,7 @@ function BookingForm({ exam, onClose, onConfirmed }: BookingFormModalProps & { e
         onConfirmed(booking);
         return;
       }
-      const returnUrl = `${window.location.origin}/student/exam-bookings/result`;
+      const returnUrl = `${window.location.origin}/student/mock-exams/result`;
       const checkout = await startStudentCheckout(booking.reference, returnUrl);
       setStep("redirecting");
       await showMpgsPaymentPage(checkout.checkoutScriptUrl, checkout.sessionId);

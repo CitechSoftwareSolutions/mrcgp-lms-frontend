@@ -577,7 +577,7 @@ export default function StudentDashboardPage() {
                           </span>
                         )}
                         <Link
-                          href="/student/mock-exams"
+                          href="/student/practice-questions"
                           className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-colors"
                           title="View Exam"
                         >
