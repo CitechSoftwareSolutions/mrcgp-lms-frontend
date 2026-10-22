@@ -39,9 +39,13 @@ import {
   removeMockExamPoster,
   resendBookingConfirmation,
   sendBookingPaymentLink,
+  deactivateBookingPass,
+  reactivateBookingPass,
   updateMockExam,
   uploadMockExamPoster,
 } from "@/services/mockExam.service";
+import { SessionPassCell } from "@/components/events/SessionPassCell";
+import { OnlineExamPanel } from "@/components/mock-exams/OnlineExamPanel";
 import type { AdminMockExam, AdminMockExamBooking, MockExamBookingStatus, MockExamStatus } from "@/types/mockExam.types";
 
 type BookingFilter = "PAID" | "PENDING" | "FAILED" | "ALL";
@@ -255,6 +259,23 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
     }
   };
 
+  const handlePassSwitch = async (booking: AdminMockExamBooking, on: boolean) => {
+    setBusy(`pass-${booking.bookingId}`);
+    try {
+      const updated = await (on ? reactivateBookingPass : deactivateBookingPass)(mockExamId, booking.bookingId);
+      setBookings((prev) => prev?.map((b) => (b.bookingId === updated.bookingId ? updated : b)) ?? prev);
+      addToast(
+        "success",
+        on ? `${booking.email} can open their session link again.` : `${booking.email}'s link no longer works. It is kept and can be switched back on.`,
+        on ? "Session link switched on" : "Session link switched off"
+      );
+    } catch (err) {
+      addToast("error", errorText(err), "Could not change the link");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const handleSendPaymentLink = async (booking: AdminMockExamBooking) => {
     setBusy(`link-${booking.bookingId}`);
     try {
@@ -307,6 +328,8 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
             <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">{exam.title}</h1>
             <MockExamStatusBadge status={exam.status} />
             {exam.isFeatured && <FeaturedBadge />}
+            {exam.isOnline && <Badge variant="info">Online</Badge>}
+            {exam.onlineExam && <Badge variant="purple">Online exam</Badge>}
             {isPast && <Badge variant="neutral">Past</Badge>}
             {exam.keepPublicAfterDate && <Badge variant="success">Kept public</Badge>}
           </div>
@@ -316,8 +339,14 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
             </span>
             <span className="inline-flex items-center gap-1.5">
               <ClockIcon className="w-3.5 h-3.5 text-slate-400" /> {formatExamTime(exam.examDate)}
+              {exam.endsAt && ` – ${formatExamTime(exam.endsAt)}`}
             </span>
             <span>{exam.venue}</span>
+            {exam.joinUrl && (
+              <a href={exam.joinUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">
+                Join link
+              </a>
+            )}
             <span className="font-semibold">{formatFee(exam.price, exam.currencyCode)} per slot</span>
           </div>
           {exam.description && (
@@ -411,6 +440,9 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
         </div>
       </div>
 
+      {/* Online exam: the question paper and the candidates' results */}
+      {exam.onlineExam && <OnlineExamPanel exam={exam} onChanged={reload} onToast={addToast} />}
+
       {/* Bookings */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 border-b border-slate-100 dark:border-slate-800">
@@ -468,6 +500,7 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
                   <th className="text-left font-semibold px-4 py-2.5">Booked via</th>
                   <th className="text-left font-semibold px-4 py-2.5">Status</th>
                   <th className="text-left font-semibold px-4 py-2.5">Paid</th>
+                  <th className="text-left font-semibold px-4 py-2.5">Session link</th>
                   <th className="text-right font-semibold px-4 py-2.5">Email</th>
                 </tr>
               </thead>
@@ -505,6 +538,14 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
                         <span className="text-slate-400">Started {formatDateTimeShort(b.createdAt)}</span>
                       )}
                     </td>
+                    <td className="px-4 py-3">
+                      <SessionPassCell
+                        pass={b.pass}
+                        busy={busy === `pass-${b.bookingId}`}
+                        onDeactivate={() => handlePassSwitch(b, false)}
+                        onReactivate={() => handlePassSwitch(b, true)}
+                      />
+                    </td>
                     <td className="px-4 py-3 text-right">
                       {b.status !== "PAID" && exam.isBookable && (
                         <Button
@@ -522,8 +563,18 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
                           <span className={`text-[11px] ${b.emailSentAt ? "text-slate-500" : "text-amber-600"}`}>
                             {b.emailSentAt ? `Sent ${formatDateTimeShort(b.emailSentAt)}` : "Not sent"}
                           </span>
-                          <Button size="sm" variant="ghost" onClick={() => handleResend(b)} isLoading={busy === `resend-${b.bookingId}`}>
-                            Resend
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleResend(b)}
+                            isLoading={busy === `resend-${b.bookingId}`}
+                            title={
+                              b.pass.eligible
+                                ? "Email the confirmation with a new personal session link. The guest's old link stops working."
+                                : undefined
+                            }
+                          >
+                            {b.pass.eligible ? "Send link" : "Resend"}
                           </Button>
                         </div>
                       )}
