@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { fetchPaymentAccessStatusApi, StudentPaymentAccessStatus } from "@/lib/student-payments-api";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import { LmsLockedScreen } from "./LmsLockedScreen";
+import { PaymentExtensionBanner } from "./PaymentExtensionBanner";
 
 /** Pages a locked-out student must still be able to reach in order to pay their way back in */
 const UNLOCKED_PATHS = ["/student/payments"];
@@ -50,5 +51,10 @@ export function LmsAccessGate({ children }: { children: React.ReactNode }) {
     return <LmsLockedScreen status={status} />;
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      {status?.extensions && status.extensions.length > 0 && <PaymentExtensionBanner extensions={status.extensions} />}
+      {children}
+    </>
+  );
 }

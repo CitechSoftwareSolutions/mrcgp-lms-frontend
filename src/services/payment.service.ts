@@ -199,3 +199,48 @@ export async function getOverdueInstallments(params: OverdueListParams = {}): Pr
     },
   };
 }
+
+// ── Payment extensions ─────────────────────────────────────────────────────
+
+/** Either a calendar date ("2026-10-28") or a number of days from today */
+export interface ExtensionInput {
+  dueDate?: string;
+  days?: number;
+  note?: string;
+}
+
+export interface ExtendedInstallment {
+  installmentId: number;
+  installmentNo: number;
+  courseName: string | null;
+  amountDue: number;
+  status: string;
+  dueDate: string;
+  originalDueDate: string | null;
+  extendedAt: string | null;
+  extensionNote: string | null;
+}
+
+export interface ReopenResult {
+  studentId: number;
+  dueDate: string;
+  extendedCount: number;
+}
+
+/** Calls PATCH /api/payments/installments/:id/extend */
+export async function extendInstallment(installmentId: number, input: ExtensionInput): Promise<ExtendedInstallment> {
+  const response = await apiRequest<PaymentApiResponse<ExtendedInstallment>>(
+    `/api/payments/installments/${installmentId}/extend`,
+    { method: "PATCH", body: JSON.stringify(input) }
+  );
+  return response.data;
+}
+
+/** Calls POST /api/payments/students/:id/extend-overdue: reopens the LMS for a student locked by overdue installments */
+export async function extendStudentOverdue(studentId: number, input: ExtensionInput): Promise<ReopenResult> {
+  const response = await apiRequest<PaymentApiResponse<ReopenResult>>(
+    `/api/payments/students/${studentId}/extend-overdue`,
+    { method: "POST", body: JSON.stringify(input) }
+  );
+  return response.data;
+}

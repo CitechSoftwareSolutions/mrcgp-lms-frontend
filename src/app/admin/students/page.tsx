@@ -14,6 +14,8 @@ import {
   CourseWithBatches,
 } from "@/lib/student-api";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { getPaymentStanding } from "@/lib/payment-standing";
+import { formatCurrency } from "@/utils/currency";
 import { UISelect } from "@/components/common/UISelect";
 import { UIDatePicker } from "@/components/common/UIDatePicker";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
@@ -43,6 +45,8 @@ import {
   Shield,
   Users,
   Globe,
+  AlertTriangle,
+  Clock,
 } from "lucide-react";
 
 export default function AdminStudentsListPage() {
@@ -63,6 +67,8 @@ export default function AdminStudentsListPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  // When the list was last loaded, to tell who is overdue right now
+  const [loadedAt, setLoadedAt] = useState(() => Date.now());
   const [courseFilter, setCourseFilter] = useState("");
   const [batchFilter, setBatchFilter] = useState("");
   const [sourceFilter, setSourceFilter] = useState("");
@@ -144,6 +150,7 @@ export default function AdminStudentsListPage() {
         limit: pagination.limit,
       });
       setStudents(res.students || []);
+      setLoadedAt(Date.now());
       if (res.pagination) {
         setPagination(res.pagination);
       }
@@ -271,6 +278,8 @@ export default function AdminStudentsListPage() {
     setPagination((p) => ({ ...p, page: 1 }));
   };
 
+  const overdueOnPage = students.filter((s) => getPaymentStanding(s.enrollments, loadedAt).state === "OVERDUE").length;
+
   const hasActiveFilters = Boolean(search || statusFilter || courseFilter || batchFilter || sourceFilter);
 
   // Open Edit Modal
@@ -376,6 +385,11 @@ export default function AdminStudentsListPage() {
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
               Total: {pagination.total}
             </span>
+            {overdueOnPage > 0 && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60">
+                {overdueOnPage} payment overdue on this page
+              </span>
+            )}
           </div>
         </div>
 
@@ -693,7 +707,7 @@ export default function AdminStudentsListPage() {
                   <th className="py-3 px-3 min-w-[180px]">Contact Info</th>
                   <th className="py-3 px-3 min-w-[180px]">Course & Cohort Batch</th>
                   <th className="py-3 px-3 min-w-[145px] whitespace-nowrap">Registration Source</th>
-                  <th className="py-3 px-3 w-24 whitespace-nowrap">Status</th>
+                  <th className="py-3 px-3 min-w-[150px] whitespace-nowrap">Status</th>
                   <th className="py-3 px-4 w-28 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
@@ -702,6 +716,7 @@ export default function AdminStudentsListPage() {
                 {students.map((student) => {
                   const firstEnrollment = student.enrollments?.[0];
                   const batch = firstEnrollment?.batch;
+                  const standing = getPaymentStanding(student.enrollments, loadedAt);
                   const isSelected = selectedStudentIds.includes(student.studentId);
                   const initials = student.user?.fullName
                     ? student.user.fullName
@@ -716,7 +731,11 @@ export default function AdminStudentsListPage() {
                     <tr
                       key={student.studentId}
                       className={`transition-colors ${
-                        isSelected ? "bg-primary/10 dark:bg-primary/20" : "hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                        isSelected
+                          ? "bg-primary/10 dark:bg-primary/20"
+                          : standing.state === "OVERDUE"
+                            ? "bg-rose-50/60 dark:bg-rose-950/15 hover:bg-rose-50 dark:hover:bg-rose-950/25 shadow-[inset_3px_0_0_0_rgb(244_63_94)]"
+                            : "hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
                       }`}
                     >
                       {/* Checkbox */}
@@ -812,6 +831,25 @@ export default function AdminStudentsListPage() {
                           <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
                           {student.user?.status || "ACTIVE"}
                         </span>
+                        {standing.state === "OVERDUE" && (
+                          <Link
+                            href={`/admin/students/${student.studentId}/edit#payment-schedule`}
+                            title={`${standing.overdueCount} installment${standing.overdueCount === 1 ? "" : "s"} overdue since ${formatDate(standing.overdueSince)}. The student is locked out of the LMS. Click to reopen with an extension.`}
+                            className="mt-1.5 flex w-fit items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-rose-300 dark:border-rose-800 bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-200 dark:hover:bg-rose-900/50 transition-colors"
+                          >
+                            <AlertTriangle className="w-3 h-3" />
+                            Overdue · {formatCurrency(standing.overdueAmount, standing.currencyCode)}
+                          </Link>
+                        )}
+                        {standing.state === "EXTENDED" && (
+                          <span
+                            title={`An admin extended this student's payment deadline to ${formatDate(standing.extendedUntil)}`}
+                            className="mt-1.5 flex w-fit items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-amber-300 dark:border-amber-800 bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300"
+                          >
+                            <Clock className="w-3 h-3" />
+                            Extended to {formatDate(standing.extendedUntil)}
+                          </span>
+                        )}
                       </td>
 
                       {/* Actions */}
