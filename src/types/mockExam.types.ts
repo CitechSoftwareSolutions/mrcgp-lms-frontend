@@ -37,6 +37,14 @@ export interface AdminMockExam extends PublicMockExam {
   isOnline: boolean;
   /** Link to join an online mock exam. Guests only get it through their personal session link */
   joinUrl: string | null;
+  /** Taken in the system: candidates answer the paper's questions through their session link */
+  onlineExam: boolean;
+  /** Time allowed once a candidate starts; empty means until the exam's end time */
+  examDurationMins: number | null;
+  passMarkPercent: number | null;
+  /** Show a candidate the correct answers and explanations after they hand in */
+  showAnswersAfter: boolean;
+  paperQuestionCount: number;
   posterImageKey: string | null;
   createdAt: string;
   updatedAt: string;
@@ -57,6 +65,77 @@ export interface MockExamInput {
   joinUrl?: string;
   /** Empty string clears it */
   endsAt?: string;
+  onlineExam?: boolean;
+  /** null clears it */
+  examDurationMins?: number | null;
+  passMarkPercent?: number | null;
+  showAnswersAfter?: boolean;
+}
+
+/** Question types an online exam can use: they have options and one correct answer */
+export type PaperQuestionType = "mcq" | "sba" | "emq" | "true_false";
+
+export interface PaperQuestion {
+  questionId: number;
+  order: number;
+  questionText: string;
+  questionType: string;
+  marks: number;
+  moduleId: number | null;
+  options: { optionId: number; optionText: string; isCorrect: boolean }[];
+}
+
+export interface ExamPaper {
+  settings: {
+    onlineExam: boolean;
+    examDurationMins: number | null;
+    passMarkPercent: number | null;
+    showAnswersAfter: boolean;
+  };
+  totalQuestions: number;
+  totalMarks: number;
+  /** Once a candidate has started, the paper can no longer change */
+  locked: boolean;
+  questions: PaperQuestion[];
+}
+
+export interface GeneratePaperInput {
+  courseId: number;
+  moduleId?: number | null;
+  category: "modular" | "final";
+  questionTypes: PaperQuestionType[];
+  count: number;
+}
+
+export type ExamSittingStatus = "NOT_STARTED" | "IN_PROGRESS" | "SUBMITTED";
+
+export interface ExamResultRow {
+  bookingId: number;
+  slotNumber: number | null;
+  firstName: string;
+  lastName: string | null;
+  email: string;
+  source: MockExamBookingSource;
+  status: ExamSittingStatus;
+  startedAt: string | null;
+  submittedAt: string | null;
+  score: number | null;
+  totalMarks: number | null;
+  percentage: number | null;
+  passed: boolean | null;
+}
+
+export interface ExamResults {
+  passMarkPercent: number | null;
+  summary: {
+    candidates: number;
+    notStarted: number;
+    inProgress: number;
+    submitted: number;
+    passed: number;
+    averagePercentage: number | null;
+  };
+  results: ExamResultRow[];
 }
 
 export interface AdminMockExamBooking {

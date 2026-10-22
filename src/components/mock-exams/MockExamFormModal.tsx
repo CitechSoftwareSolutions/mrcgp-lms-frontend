@@ -27,11 +27,15 @@ interface FormState {
   totalSlots: string;
   status: MockExamStatus;
   isFeatured: boolean;
+  onlineExam: boolean;
+  examDurationMins: string;
+  passMarkPercent: string;
+  showAnswersAfter: boolean;
 }
 
 function initialState(exam?: AdminMockExam | null): FormState {
   if (!exam) {
-    return { title: "", description: "", examDate: "", endsAt: "", venue: "", joinUrl: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false };
+    return { title: "", description: "", examDate: "", endsAt: "", venue: "", joinUrl: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false, onlineExam: false, examDurationMins: "", passMarkPercent: "", showAnswersAfter: true };
   }
   return {
     title: exam.title,
@@ -44,6 +48,10 @@ function initialState(exam?: AdminMockExam | null): FormState {
     totalSlots: String(exam.totalSlots),
     status: exam.status,
     isFeatured: exam.isFeatured,
+    onlineExam: exam.onlineExam,
+    examDurationMins: exam.examDurationMins ? String(exam.examDurationMins) : "",
+    passMarkPercent: exam.passMarkPercent ? String(exam.passMarkPercent) : "",
+    showAnswersAfter: exam.showAnswersAfter,
   };
 }
 
@@ -78,6 +86,19 @@ function MockExamForm({ exam, onClose, onSaved }: MockExamFormModalProps) {
     const slots = Number(form.totalSlots);
     if (!Number.isInteger(slots) || slots < 1) e.totalSlots = "Enter a whole number of at least 1";
     else if (exam && slots < exam.bookedSlots) e.totalSlots = `${exam.bookedSlots} slots are already booked`;
+    if (form.onlineExam) {
+      if (form.examDurationMins.trim()) {
+        const mins = Number(form.examDurationMins);
+        if (!Number.isInteger(mins) || mins < 5 || mins > 600) e.examDurationMins = "Enter 5 to 600 minutes";
+      }
+      if (form.passMarkPercent.trim()) {
+        const pct = Number(form.passMarkPercent);
+        if (!Number.isInteger(pct) || pct < 1 || pct > 100) e.passMarkPercent = "Enter 1 to 100";
+      }
+      if (form.status === "PUBLISHED" && !(exam && exam.paperQuestionCount > 0)) {
+        e.form = "An online exam needs a question paper before it is published. Save it as a draft, add the questions on its page, then publish.";
+      }
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -97,6 +118,10 @@ function MockExamForm({ exam, onClose, onSaved }: MockExamFormModalProps) {
       totalSlots: Number(form.totalSlots),
       status: form.status,
       isFeatured: form.isFeatured,
+      onlineExam: form.onlineExam,
+      examDurationMins: form.onlineExam && form.examDurationMins.trim() ? Number(form.examDurationMins) : null,
+      passMarkPercent: form.onlineExam && form.passMarkPercent.trim() ? Number(form.passMarkPercent) : null,
+      showAnswersAfter: form.showAnswersAfter,
     };
     try {
       const saved = exam ? await updateMockExam(exam.mockExamId, input) : await createMockExam(input);
@@ -222,6 +247,66 @@ function MockExamForm({ exam, onClose, onSaved }: MockExamFormModalProps) {
               <option value="CLOSED">Closed</option>
             </select>
           </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+          <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.onlineExam}
+              onChange={(e) => set("onlineExam", e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary/30"
+            />
+            <span>
+              <span className="font-semibold">Online exam (questions answered in the system)</span>
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                Candidates open their personal link at the start time and answer a paper of MCQ-style questions, marked automatically. Add the
+                question paper on this exam&apos;s page after saving. It can&apos;t be published until it has questions.
+              </span>
+            </span>
+          </label>
+          {form.onlineExam && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Input
+                  label="Time allowed (minutes)"
+                  type="number"
+                  min={5}
+                  max={600}
+                  step={1}
+                  placeholder="90"
+                  value={form.examDurationMins}
+                  onChange={(e) => set("examDurationMins", e.target.value)}
+                  error={errors.examDurationMins}
+                  helperText="Optional. Counted from when a candidate presses Start, but never past the exam's end time. Empty: until the end time."
+                />
+                <Input
+                  label="Pass mark (%)"
+                  type="number"
+                  min={1}
+                  max={100}
+                  step={1}
+                  placeholder="50"
+                  value={form.passMarkPercent}
+                  onChange={(e) => set("passMarkPercent", e.target.value)}
+                  error={errors.passMarkPercent}
+                  helperText="Optional. Shows Passed or Not passed on the result."
+                />
+              </div>
+              <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.showAnswersAfter}
+                  onChange={(e) => set("showAnswersAfter", e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary/30"
+                />
+                <span>
+                  <span className="font-semibold">Show correct answers and explanations after they hand in</span>
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400">Turn this off to keep the paper secret for later sittings.</span>
+                </span>
+              </label>
+            </>
+          )}
         </div>
 
         <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
