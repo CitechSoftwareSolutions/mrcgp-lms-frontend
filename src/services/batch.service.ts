@@ -54,6 +54,30 @@ export async function createBatch(input: CreateBatchInput): Promise<Batch> {
 }
 
 /**
+ * Set or clear a batch's WhatsApp group link
+ * Calls PATCH /api/batches/:batchId/whatsapp-group
+ */
+export async function updateBatchGroupLink(batchId: number, whatsappGroupUrl: string): Promise<Batch> {
+  const response = await apiRequest<ApiResponse<Batch>>(`/api/batches/${batchId}/whatsapp-group`, {
+    method: "PATCH",
+    body: JSON.stringify({ whatsappGroupUrl }),
+  });
+  return response.data;
+}
+
+/**
+ * Email a batch's WhatsApp group link to every student in it
+ * Calls POST /api/batches/:batchId/send-group-link
+ */
+export async function sendBatchGroupLink(batchId: number): Promise<{ total: number; sent: number; failed: number }> {
+  const response = await apiRequest<ApiResponse<{ total: number; sent: number; failed: number }>>(
+    `/api/batches/${batchId}/send-group-link`,
+    { method: "POST" }
+  );
+  return response.data;
+}
+
+/**
  * Assign a student to a batch
  * Calls POST /api/batches/:batchId/students
  */

@@ -120,6 +120,18 @@ export function AnnouncementDetailDrawer({
             </div>
           </div>
 
+          {/* Email delivery: only for announcements that were also emailed */}
+          {shown.emailRequested && (
+            <div className="px-3.5 py-3 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900 text-xs text-sky-900 dark:text-sky-200">
+              <span className="font-bold">Also sent by email. </span>
+              {shown.emailFinishedAt
+                ? `${shown.emailSentCount ?? 0} delivered${
+                    shown.emailFailedCount ? `, ${shown.emailFailedCount} could not be sent` : ""
+                  }.`
+                : "Emails are still going out…"}
+            </div>
+          )}
+
           {/* Audience */}
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wide m-0">

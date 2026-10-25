@@ -21,6 +21,7 @@ export interface Batch {
   capacity: number;
   accessStatus: AccessStatus;
   status: BatchStatus;
+  whatsappGroupUrl?: string | null;
   createdAt: string;
   course?: CourseSummary;
 }
@@ -48,6 +49,7 @@ export interface CreateBatchInput {
   capacity: number;
   accessStatus?: AccessStatus;
   status?: BatchStatus;
+  whatsappGroupUrl?: string;
 }
 
 export interface AssignStudentInput {

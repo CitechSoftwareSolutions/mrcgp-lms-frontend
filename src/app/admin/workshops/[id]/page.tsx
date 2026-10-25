@@ -20,6 +20,7 @@ import {
   UsersIcon,
   StarIcon,
 } from "@/components/ui/Icons";
+import { WhatsAppGroupPanel } from "@/components/common/WhatsAppGroupPanel";
 import { WorkshopFormModal } from "@/components/workshops/WorkshopFormModal";
 import {
   BookingStatusBadge,
@@ -42,6 +43,7 @@ import {
   deactivateBookingPass,
   reactivateBookingPass,
   updateWorkshop,
+  sendWorkshopGroupLink,
   uploadWorkshopPoster,
 } from "@/services/workshop.service";
 import { SessionPassCell } from "@/components/events/SessionPassCell";
@@ -437,6 +439,18 @@ export default function AdminWorkshopDetailPage({ params }: { params: Promise<{ 
           </div>
         </div>
       </div>
+
+      <WhatsAppGroupPanel
+        key={workshop.whatsappGroupUrl ?? ""}
+        url={workshop.whatsappGroupUrl ?? null}
+        audience="everyone with a confirmed seat"
+        onSave={async (url) => {
+          const updated = await updateWorkshop(workshopId, { whatsappGroupUrl: url });
+          setWorkshop((prev) => (prev ? { ...prev, ...updated } : updated));
+        }}
+        onSend={() => sendWorkshopGroupLink(workshopId)}
+        onToast={addToast}
+      />
 
       {/* Bookings */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">

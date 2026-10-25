@@ -37,6 +37,7 @@ export interface AdminMockExam extends PublicMockExam {
   isOnline: boolean;
   /** Link to join an online mock exam. Guests only get it through their personal session link */
   joinUrl: string | null;
+  whatsappGroupUrl?: string | null;
   /** Taken in the system: candidates answer the paper's questions through their session link */
   onlineExam: boolean;
   /** Time allowed once a candidate starts; empty means until the exam's end time */
@@ -63,6 +64,7 @@ export interface MockExamInput {
   keepPublicAfterDate?: boolean;
   isFeatured?: boolean;
   joinUrl?: string;
+  whatsappGroupUrl?: string;
   /** Empty string clears it */
   endsAt?: string;
   onlineExam?: boolean;

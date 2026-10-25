@@ -8,6 +8,8 @@ import { createMockExam, updateMockExam } from "@/services/mockExam.service";
 import type { AdminMockExam, MockExamInput, MockExamStatus } from "@/types/mockExam.types";
 import { fromVenueDateTimeInput, toVenueDateTimeInput } from "./mockExamDisplay";
 
+const WHATSAPP_LINK = /^https:\/\/(chat\.whatsapp\.com|www\.whatsapp\.com|whatsapp\.com|wa\.me)\/\S+$/i;
+
 interface MockExamFormModalProps {
   isOpen: boolean;
   /** The exam being edited; omitted to create a new one */
@@ -23,6 +25,7 @@ interface FormState {
   endsAt: string;
   venue: string;
   joinUrl: string;
+  whatsappGroupUrl: string;
   price: string;
   totalSlots: string;
   status: MockExamStatus;
@@ -35,7 +38,7 @@ interface FormState {
 
 function initialState(exam?: AdminMockExam | null): FormState {
   if (!exam) {
-    return { title: "", description: "", examDate: "", endsAt: "", venue: "", joinUrl: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false, onlineExam: false, examDurationMins: "", passMarkPercent: "", showAnswersAfter: true };
+    return { title: "", description: "", examDate: "", endsAt: "", venue: "", joinUrl: "", whatsappGroupUrl: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false, onlineExam: false, examDurationMins: "", passMarkPercent: "", showAnswersAfter: true };
   }
   return {
     title: exam.title,
@@ -43,6 +46,7 @@ function initialState(exam?: AdminMockExam | null): FormState {
     examDate: toVenueDateTimeInput(exam.examDate),
     endsAt: exam.endsAt ? toVenueDateTimeInput(exam.endsAt) : "",
     venue: exam.venue,
+    whatsappGroupUrl: exam.whatsappGroupUrl ?? "",
     joinUrl: exam.joinUrl ?? "",
     price: String(exam.price),
     totalSlots: String(exam.totalSlots),
@@ -81,6 +85,9 @@ function MockExamForm({ exam, onClose, onSaved }: MockExamFormModalProps) {
     if (form.joinUrl.trim() && !/^https?:\/\/\S+$/i.test(form.joinUrl.trim())) {
       e.joinUrl = "Enter a full link starting with https://";
     }
+    if (form.whatsappGroupUrl.trim() && !WHATSAPP_LINK.test(form.whatsappGroupUrl.trim())) {
+      e.whatsappGroupUrl = "Enter the invite link, e.g. https://chat.whatsapp.com/…";
+    }
     const price = Number(form.price);
     if (form.price === "" || !Number.isFinite(price) || price < 0) e.price = "Enter 0 or a positive amount";
     const slots = Number(form.totalSlots);
@@ -113,6 +120,7 @@ function MockExamForm({ exam, onClose, onSaved }: MockExamFormModalProps) {
       examDate: fromVenueDateTimeInput(form.examDate),
       endsAt: form.endsAt ? fromVenueDateTimeInput(form.endsAt) : "",
       joinUrl: form.joinUrl.trim(),
+      whatsappGroupUrl: form.whatsappGroupUrl.trim(),
       venue: form.venue.trim(),
       price: Number(form.price),
       totalSlots: Number(form.totalSlots),
@@ -207,6 +215,17 @@ function MockExamForm({ exam, onClose, onSaved }: MockExamFormModalProps) {
             helperText="Optional. Having a join link makes it an online mock exam. Website guests get a personal session link by email, valid only for this exam."
           />
         </div>
+
+        <Input
+          label="WhatsApp group link"
+          type="url"
+          placeholder="https://chat.whatsapp.com/…"
+          value={form.whatsappGroupUrl}
+          onChange={(e) => set("whatsappGroupUrl", e.target.value)}
+          error={errors.whatsappGroupUrl}
+          maxLength={300}
+          helperText="Optional. Added to the confirmation email of everyone who registers, so they can join the group."
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Input

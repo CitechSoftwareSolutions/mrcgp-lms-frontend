@@ -37,6 +37,7 @@ export interface AdminWorkshop extends PublicWorkshop {
   isOnline: boolean;
   /** Link to join an online workshop (admin only; candidates get it once their seat is confirmed) */
   joinUrl: string | null;
+  whatsappGroupUrl?: string | null;
   posterImageKey: string | null;
   createdAt: string;
   updatedAt: string;
@@ -50,6 +51,7 @@ export interface WorkshopInput {
   startsAt: string;
   venue: string;
   joinUrl?: string;
+  whatsappGroupUrl?: string;
   /** Empty string clears it */
   endsAt?: string;
   price: number;

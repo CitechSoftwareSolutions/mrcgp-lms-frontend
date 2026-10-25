@@ -68,6 +68,11 @@ export interface Announcement {
   audiences?: AnnouncementAudienceRow[];
   attachments?: AnnouncementAttachment[];
   _count?: { recipients: number };
+  /** Set when the announcement was also emailed; the counts fill in as the emails go out. */
+  emailRequested?: boolean;
+  emailSentCount?: number;
+  emailFailedCount?: number;
+  emailFinishedAt?: string | null;
   stats?: {
     recipientCount: number;
     readCount: number;
@@ -96,6 +101,8 @@ export interface CreateAnnouncementInput {
   linkAttachments?: string[];
   /** Files uploaded with the announcement. */
   files?: File[];
+  /** Also email the announcement to every recipient. */
+  sendEmail?: boolean;
 }
 
 export interface CreateAnnouncementResult {
@@ -103,6 +110,7 @@ export interface CreateAnnouncementResult {
   title: string;
   recipientCount: number;
   attachmentCount: number;
+  emailRequested?: boolean;
 }
 
 export interface AudiencePreviewResult {

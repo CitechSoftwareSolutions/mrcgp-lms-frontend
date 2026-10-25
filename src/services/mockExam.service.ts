@@ -58,6 +58,15 @@ export async function updateMockExam(mockExamId: number, input: Partial<MockExam
   return res.data;
 }
 
+/** Calls POST /api/admin/mock-exams/:id/send-group-link */
+export async function sendMockExamGroupLink(mockExamId: number): Promise<{ total: number; sent: number; failed: number }> {
+  const res = await apiRequest<Envelope<{ total: number; sent: number; failed: number }>>(
+    `/api/admin/mock-exams/${mockExamId}/send-group-link`,
+    { method: "POST" }
+  );
+  return res.data;
+}
+
 /** Calls DELETE /api/admin/mock-exams/:id */
 export async function deleteMockExam(mockExamId: number): Promise<void> {
   await apiRequest(`/api/admin/mock-exams/${mockExamId}`, { method: "DELETE" });

@@ -55,6 +55,15 @@ export async function updateWorkshop(workshopId: number, input: Partial<Workshop
   return res.data;
 }
 
+/** Calls POST /api/admin/workshops/:id/send-group-link */
+export async function sendWorkshopGroupLink(workshopId: number): Promise<{ total: number; sent: number; failed: number }> {
+  const res = await apiRequest<Envelope<{ total: number; sent: number; failed: number }>>(
+    `/api/admin/workshops/${workshopId}/send-group-link`,
+    { method: "POST" }
+  );
+  return res.data;
+}
+
 /** Calls DELETE /api/admin/workshops/:id */
 export async function deleteWorkshop(workshopId: number): Promise<void> {
   await apiRequest(`/api/admin/workshops/${workshopId}`, { method: "DELETE" });

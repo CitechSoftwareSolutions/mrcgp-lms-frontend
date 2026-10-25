@@ -86,6 +86,8 @@ export async function createAnnouncement(
   formData.append("message", input.message);
   formData.append("audiences", JSON.stringify(input.audiences));
 
+  if (input.sendEmail) formData.append("sendEmail", "true");
+
   if (input.linkAttachments && input.linkAttachments.length > 0) {
     formData.append("linkAttachments", JSON.stringify(input.linkAttachments));
   }

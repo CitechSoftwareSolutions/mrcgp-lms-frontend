@@ -42,9 +42,11 @@ import {
   deactivateBookingPass,
   reactivateBookingPass,
   updateMockExam,
+  sendMockExamGroupLink,
   uploadMockExamPoster,
 } from "@/services/mockExam.service";
 import { SessionPassCell } from "@/components/events/SessionPassCell";
+import { WhatsAppGroupPanel } from "@/components/common/WhatsAppGroupPanel";
 import { OnlineExamPanel } from "@/components/mock-exams/OnlineExamPanel";
 import type { AdminMockExam, AdminMockExamBooking, MockExamBookingStatus, MockExamStatus } from "@/types/mockExam.types";
 
@@ -442,6 +444,18 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
 
       {/* Online exam: the question paper and the candidates' results */}
       {exam.onlineExam && <OnlineExamPanel exam={exam} onChanged={reload} onToast={addToast} />}
+
+      <WhatsAppGroupPanel
+        key={exam.whatsappGroupUrl ?? ""}
+        url={exam.whatsappGroupUrl ?? null}
+        audience="everyone with a confirmed seat"
+        onSave={async (url) => {
+          const updated = await updateMockExam(mockExamId, { whatsappGroupUrl: url });
+          setExam((prev) => (prev ? { ...prev, ...updated } : updated));
+        }}
+        onSend={() => sendMockExamGroupLink(mockExamId)}
+        onToast={addToast}
+      />
 
       {/* Bookings */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">
