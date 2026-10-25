@@ -549,6 +549,27 @@ export default function AdminDashboardPage() {
               )}
             </div>
 
+            {/* Where the period's revenue came from */}
+            {data?.revenueAnalytics.revenueBySource && (
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {data.revenueAnalytics.revenueBySource.map((item) => (
+                  <div
+                    key={item.source}
+                    className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-1"
+                  >
+                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">{item.label}</span>
+                    <span className="block text-base font-black text-slate-900 dark:text-white">
+                      {formatCurrency(item.revenue)}
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      {item.count} {item.source === "COURSE" ? "payment" : "booking"}
+                      {item.count === 1 ? "" : "s"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Payment Status Breakdown Cards */}
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-4">
               {/* Paid */}
@@ -668,7 +689,9 @@ export default function AdminDashboardPage() {
                                 <p className="font-medium text-slate-800 dark:text-slate-200 truncate" title={p.course.courseName}>
                                   {p.course.courseName}
                                 </p>
-                                <p className="text-[10px] text-slate-400 truncate" title={p.batch.batchName}>{p.batch.batchName}</p>
+                                <p className="text-[10px] text-slate-400 truncate" title={p.batch.batchName}>
+                                  {p.source === "WORKSHOP" ? "Workshop" : p.source === "MOCK_EXAM" ? "Mock exam" : p.batch.batchName}
+                                </p>
                               </td>
                               <td className="py-3 px-3 font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                                 {formatCurrency(p.amount)}
