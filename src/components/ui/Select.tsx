@@ -22,7 +22,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className="w-full flex flex-col gap-1.5">
         {label && (
-          <label htmlFor={selectId} className="text-xs font-semibold text-slate-700 tracking-tight">
+          <label htmlFor={selectId} className="text-xs font-semibold text-slate-700 dark:text-slate-300 tracking-tight">
             {label}
             {props.required && <span className="text-rose-500 ml-0.5">*</span>}
           </label>
@@ -31,10 +31,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           <select
             id={selectId}
             ref={ref}
-            className={`w-full text-sm bg-white text-slate-900 border rounded-lg h-9.5 pl-3 pr-8 appearance-none transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
+            className={`w-full text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border rounded-lg h-9.5 pl-3 pr-8 appearance-none transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:bg-slate-50 disabled:dark:bg-slate-800/50 disabled:text-slate-400 disabled:dark:text-slate-500 disabled:cursor-not-allowed ${
               error
-                ? "border-rose-400 focus:ring-rose-400 focus:border-rose-500 text-rose-900"
-                : "border-slate-300 hover:border-slate-400"
+                ? "border-rose-400 focus:ring-rose-400/20 focus:border-rose-500 text-rose-900 dark:text-rose-200"
+                : "border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600"
             } ${className}`}
             {...props}
           >
@@ -51,14 +51,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
                 ))
               : children}
           </select>
-          <div className="absolute right-2.5 pointer-events-none text-slate-400 flex items-center">
+          <div className="absolute right-2.5 pointer-events-none text-slate-400 dark:text-slate-500 flex items-center">
             <ChevronDownIcon className="w-4 h-4" />
           </div>
         </div>
         {error ? (
-          <p className="text-xs text-rose-600 font-medium">{error}</p>
+          <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{error}</p>
         ) : helperText ? (
-          <p className="text-xs text-slate-500">{helperText}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{helperText}</p>
         ) : null}
       </div>
     );

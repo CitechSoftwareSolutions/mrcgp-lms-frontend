@@ -17,6 +17,16 @@ export const metadata: Metadata = {
   title: "MRCGP Fast Track LMS — Family Medicine Forum",
   description:
     "Learning, training, and portal for MRCGP programs.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+    ],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
 };
 
 export default function RootLayout({
@@ -28,13 +38,12 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} light h-full antialiased`}
-      style={{ colorScheme: "light" }}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap"
         />
         <link
           rel="stylesheet"
@@ -45,11 +54,18 @@ export default function RootLayout({
             __html: `
               (function() {
                 try {
-                  var accent = localStorage.getItem('mrcgp_accent_color') || 'emerald';
+                  var path = window.location.pathname || '';
+                  var isAdmin = path.indexOf('/admin') === 0;
+                  var isStudent = path.indexOf('/student') === 0;
+
+                  var themeKey = isAdmin ? 'mrcgp_admin_theme_mode' : (isStudent ? 'mrcgp_student_theme_mode' : null);
+                  var accentKey = isAdmin ? 'mrcgp_admin_accent_color' : (isStudent ? 'mrcgp_student_accent_color' : null);
+
+                  var accent = (accentKey ? localStorage.getItem(accentKey) : null) || 'emerald';
                   document.documentElement.setAttribute('data-accent', accent);
                   
                   function updateTheme() {
-                    var theme = localStorage.getItem('mrcgp_theme_mode') || 'light';
+                    var theme = (themeKey ? localStorage.getItem(themeKey) : null) || 'light';
                     var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
                     if (isDark) {
                       document.documentElement.classList.add('dark');
@@ -66,7 +82,8 @@ export default function RootLayout({
                   var mq = window.matchMedia('(prefers-color-scheme: dark)');
                   if (mq && mq.addEventListener) {
                     mq.addEventListener('change', function() {
-                      if (localStorage.getItem('mrcgp_theme_mode') === 'system') {
+                      var currentTheme = (themeKey ? localStorage.getItem(themeKey) : null) || 'light';
+                      if (currentTheme === 'system') {
                         updateTheme();
                       }
                     });
@@ -78,8 +95,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className="min-h-full flex flex-col bg-[#f8f9fa] text-[#191c1d]"
-        style={{ colorScheme: "light" }}
+        className="min-h-full flex flex-col bg-[#f8f9fa] dark:bg-slate-950 text-[#191c1d] dark:text-slate-100 transition-colors"
       >
         <AuthProvider>{children}</AuthProvider>
       </body>

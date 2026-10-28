@@ -17,6 +17,7 @@ export function Button({
   rightIcon,
   className = "",
   disabled,
+  type = "button",
   ...props
 }: ButtonProps) {
   const baseStyles =
@@ -30,21 +31,22 @@ export function Button({
 
   const variantStyles = {
     primary:
-      "bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs focus:ring-emerald-600 border border-emerald-800/20 active:bg-emerald-900",
+      "bg-primary hover:opacity-90 text-on-primary shadow-xs focus:ring-2 focus:ring-primary/40 border border-primary/20 active:opacity-100 font-semibold",
     secondary:
-      "bg-slate-800 hover:bg-slate-900 text-white shadow-xs focus:ring-slate-700 border border-slate-900 active:bg-slate-950",
+      "bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white shadow-xs focus:ring-slate-700 border border-slate-900 dark:border-slate-600 active:bg-slate-950",
     outline:
-      "bg-slate-50/90 hover:bg-slate-100 text-slate-700 hover:text-slate-900 border border-slate-200/90 hover:border-slate-300 shadow-2xs focus:ring-2 focus:ring-emerald-600/30 active:bg-slate-200/70 font-semibold",
+      "bg-slate-50/90 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-slate-200/90 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shadow-2xs focus:ring-2 focus:ring-primary/30 active:bg-slate-200/70 dark:active:bg-slate-700 font-semibold",
     ghost:
-      "bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 focus:ring-slate-400 active:bg-slate-200",
+      "bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white focus:ring-slate-400 active:bg-slate-200 dark:active:bg-slate-700",
     danger:
       "bg-rose-600 hover:bg-rose-700 text-white shadow-xs focus:ring-rose-500 border border-rose-700 active:bg-rose-800",
     subtle:
-      "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 focus:ring-emerald-400",
+      "bg-primary/10 dark:bg-primary/20 hover:bg-primary/15 dark:hover:bg-primary/30 text-primary dark:text-emerald-300 border border-primary/20 dark:border-primary/40 focus:ring-primary",
   };
 
   return (
     <button
+      type={type}
       className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${className}`}
       disabled={disabled || isLoading}
       {...props}

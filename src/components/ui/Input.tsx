@@ -34,14 +34,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full flex flex-col gap-1.5">
         {label && (
-          <label htmlFor={inputId} className="text-xs font-semibold text-slate-700 tracking-tight">
+          <label htmlFor={inputId} className="text-xs font-semibold text-slate-700 dark:text-slate-300 tracking-tight">
             {label}
             {props.required && <span className="text-rose-500 ml-0.5">*</span>}
           </label>
         )}
         <div className="relative flex items-center">
           {leftIcon && (
-            <div className="absolute left-3 pointer-events-none text-slate-400 flex items-center">
+            <div className="absolute left-3 pointer-events-none text-slate-400 dark:text-slate-500 flex items-center">
               {leftIcon}
             </div>
           )}
@@ -51,17 +51,17 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             type={type}
             min={effectiveMin}
             max={effectiveMax}
-            className={`w-full text-sm bg-white text-slate-900 border rounded-lg h-9.5 px-3 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
+            className={`w-full text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border rounded-lg h-9.5 px-3 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:bg-slate-50 disabled:dark:bg-slate-800/50 disabled:text-slate-400 disabled:dark:text-slate-500 disabled:cursor-not-allowed ${
               leftIcon ? "pl-9" : ""
             } ${rightIcon ? "pr-9" : ""} ${
               error
-                ? "border-rose-400 focus:ring-rose-400 focus:border-rose-500 text-rose-900"
-                : "border-slate-300 hover:border-slate-400"
+                ? "border-rose-400 focus:ring-rose-400/20 focus:border-rose-500 text-rose-900 dark:text-rose-200"
+                : "border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600"
             } ${className}`}
             {...props}
           />
           {rightIcon && (
-            <div className="absolute right-3 text-slate-400 flex items-center">
+            <div className="absolute right-3 text-slate-400 dark:text-slate-500 flex items-center">
               {rightIcon}
             </div>
           )}

@@ -1,22 +1,39 @@
+
 import React, { useState } from "react";
 import {
   Course,
+  CourseCoverChange,
   UpdateCourseInput,
   CourseStatus,
-  DeliveryMode,
   CoursePaymentType,
 } from "../../types/course.types";
 import { Modal } from "../ui/Modal";
+import { ConfirmationModal } from "../ui/ConfirmationModal";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
-import { formatCurrencyDecimal } from "../../utils/currency";
+import { getCourseCoverUrl } from "../../utils/course";
+import { CoursePricingEditor } from "./CoursePricingEditor";
+import { CourseCoverPicker } from "./CourseCoverPicker";
+import {
+  CoursePricingState,
+  pricingStateFromCourse,
+  validatePricing,
+  buildDeliveryOptions,
+  buildPhysicalVenue,
+  legacyPrice,
+} from "./coursePricing";
+import {
+  parseCourseOverviewMetadata,
+  serializeCourseOverviewMetadata,
+} from "./CourseProgramOverview";
+import { updateCourseModule } from "../../services/course.service";
 
 interface EditCourseModalProps {
   isOpen: boolean;
   onClose: () => void;
   course: Course | null;
-  onSubmit: (courseId: number, data: UpdateCourseInput) => Promise<void>;
+  onSubmit: (courseId: number, data: UpdateCourseInput, cover: CourseCoverChange) => Promise<void>;
 }
 
 const CURRENCIES = [
@@ -33,44 +50,38 @@ function EditCourseModalForm({
 }: {
   course: Course;
   onClose: () => void;
-  onSubmit: (courseId: number, data: UpdateCourseInput) => Promise<void>;
+  onSubmit: (courseId: number, data: UpdateCourseInput, cover: CourseCoverChange) => Promise<void>;
 }) {
+  const initialMeta = parseCourseOverviewMetadata(course);
+  const singleModule = course.modules && course.modules.length === 1 ? course.modules[0] : null;
   const [courseName, setCourseName] = useState(course.courseName || "");
-  const [description, setDescription] = useState(course.description || "");
+  const [description, setDescription] = useState(initialMeta.synopsis || "");
+  const [instructorName, setInstructorName] = useState(initialMeta.instructor || "Dr. Malkanthi Galhena");
+  const [level, setLevel] = useState(initialMeta.level || "Exam Prep");
+  const [deliveryModesText, setDeliveryModesText] = useState(
+    (initialMeta.deliveryModes || []).join("\n")
+  );
+  const [whoCanApplyText, setWhoCanApplyText] = useState(
+    (initialMeta.whoCanApply || []).join("\n")
+  );
+  const [curriculumTopicsText, setCurriculumTopicsText] = useState(singleModule?.curriculumText || "");
   const [durationWeeks, setDurationWeeks] = useState<number | "">(course.durationWeeks || "");
   const [status, setStatus] = useState<CourseStatus>(course.status || "DRAFT");
   const [currencyCode, setCurrencyCode] = useState(course.currencyCode || "GBP");
 
-  // Delivery options state
-  const hasIndividualOpt = course.deliveryOptions?.some((o) => o.mode === "INDIVIDUAL") ?? false;
-  const hasGroupOpt = course.deliveryOptions?.some((o) => o.mode === "GROUP") ?? false;
-  const initialModeInd = hasIndividualOpt || (!hasIndividualOpt && !hasGroupOpt);
-  const initialModeGrp = hasGroupOpt || (!hasIndividualOpt && !hasGroupOpt);
+  // Formats, delivery modes and prices (or free)
+  const [pricing, setPricing] = useState<CoursePricingState>(() => pricingStateFromCourse(course));
 
-  const indOpt = course.deliveryOptions?.find((o) => o.mode === "INDIVIDUAL");
-  const grpOpt = course.deliveryOptions?.find((o) => o.mode === "GROUP");
+  // Cover image
+  const existingCoverUrl = getCourseCoverUrl(course.courseId, course.coverImageKey);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [removeCover, setRemoveCover] = useState(false);
 
-  const [modeIndividual, setModeIndividual] = useState(initialModeInd);
-  const [modeGroup, setModeGroup] = useState(initialModeGrp);
-  const [individualPrice, setIndividualPrice] = useState<string>(
-    indOpt?.price !== undefined
-      ? formatCurrencyDecimal(indOpt.price)
-      : course.price !== undefined
-      ? formatCurrencyDecimal(course.price)
-      : "650.00"
-  );
-  const [groupPrice, setGroupPrice] = useState<string>(
-    grpOpt?.price !== undefined
-      ? formatCurrencyDecimal(grpOpt.price)
-      : course.price !== undefined
-      ? formatCurrencyDecimal(course.price)
-      : "450.00"
-  );
-
-  // Payment options
-  const hasFull = course.paymentOptions?.some((p) => p.paymentType === "FULL_PAYMENT") ?? true;
-  const hasTwo = course.paymentOptions?.some((p) => p.paymentType === "TWO_INSTALLMENTS") ?? true;
-  const hasMonthly = course.paymentOptions?.some((p) => p.paymentType === "MONTHLY") ?? false;
+  // Payment options. A free course stores none, so offer the new-course defaults
+  // should it be switched back to paid.
+  const hasFull = course.isFree ? true : course.paymentOptions?.some((p) => p.paymentType === "FULL_PAYMENT") ?? true;
+  const hasTwo = course.isFree ? true : course.paymentOptions?.some((p) => p.paymentType === "TWO_INSTALLMENTS") ?? true;
+  const hasMonthly = course.isFree ? false : course.paymentOptions?.some((p) => p.paymentType === "MONTHLY") ?? false;
 
   const [payFull, setPayFull] = useState(hasFull);
   const [payTwoInstallments, setPayTwoInstallments] = useState(hasTwo);
@@ -79,6 +90,11 @@ function EditCourseModalForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+
+  // Changing the venue of a physical course notifies its students when saved
+  const nextVenue = buildPhysicalVenue(pricing);
+  const venueWillNotify = pricing.formats.PHYSICAL.enabled && !pricing.isFree && nextVenue !== (course.physicalVenue ?? null);
 
   function validate(): boolean {
     const errs: Record<string, string> = {};
@@ -95,55 +111,95 @@ function EditCourseModalForm({
       errs.durationWeeks = "Academic Weeks must be at least 1.";
     }
 
-    if (!modeIndividual && !modeGroup) {
-      errs.deliveryMode = "At least one delivery mode must be selected.";
-    }
-
-    if (modeIndividual && (individualPrice === "" || Number(individualPrice) < 0)) {
-      errs.individualPrice = "Valid individual price is required.";
-    }
-
-    if (modeGroup && (groupPrice === "" || Number(groupPrice) < 0)) {
-      errs.groupPrice = "Valid group price is required.";
-    }
+    Object.assign(errs, validatePricing(pricing));
 
     setErrors(errs);
     return Object.keys(errs).length === 0;
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleFormKeyDown(e: React.KeyboardEvent<HTMLFormElement>) {
+    if (e.key === "Enter") {
+      const target = e.target as HTMLElement;
+      if (target.tagName === "TEXTAREA") return;
+      e.preventDefault();
+      if (validate()) {
+        setConfirmSaveOpen(true);
+      }
+    }
+  }
+
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setApiError(null);
-
     if (!validate()) return;
+    setConfirmSaveOpen(true);
+  }
 
+  async function executeSave() {
     setIsSubmitting(true);
+    setConfirmSaveOpen(false);
     try {
-      const deliveryOptions: Array<{ mode: DeliveryMode; price: number }> = [];
-      if (modeIndividual) {
-        deliveryOptions.push({ mode: "INDIVIDUAL", price: Number(individualPrice) });
-      }
-      if (modeGroup) {
-        deliveryOptions.push({ mode: "GROUP", price: Number(groupPrice) });
-      }
+      const deliveryOptions = buildDeliveryOptions(pricing);
 
       const paymentOptions: CoursePaymentType[] = [];
-      if (payFull) paymentOptions.push("FULL_PAYMENT");
-      if (payTwoInstallments) paymentOptions.push("TWO_INSTALLMENTS");
-      if (payMonthly) paymentOptions.push("MONTHLY");
+      if (!pricing.isFree) {
+        if (payFull) paymentOptions.push("FULL_PAYMENT");
+        if (payTwoInstallments) paymentOptions.push("TWO_INSTALLMENTS");
+        if (payMonthly) paymentOptions.push("MONTHLY");
+      }
 
-      const fallbackPrice = modeGroup ? Number(groupPrice) : Number(individualPrice);
+      const fallbackPrice = legacyPrice(pricing);
 
-      await onSubmit(course.courseId, {
-        courseName: courseName.trim(),
-        description: description.trim().length > 0 ? description.trim() : null,
-        durationWeeks: Number(durationWeeks),
-        price: fallbackPrice,
-        currencyCode,
-        status,
-        deliveryOptions,
-        paymentOptions,
+      const toLines = (text: string): string[] =>
+        text
+          .split("\n")
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0);
+
+      const deliveryModeLines = toLines(deliveryModesText);
+      const whoCanApplyLines = toLines(whoCanApplyText);
+
+      // The overview metadata lives in a comment tag appended to the description.
+      // It must always be re-serialized on save, otherwise the instructor, level,
+      // delivery modes and eligibility list are silently dropped from the course.
+      const metaTag = serializeCourseOverviewMetadata({
+        instructor: instructorName.trim() || "Dr. Malkanthi Galhena",
+        level: level || "Exam Prep",
+        deliveryModes: deliveryModeLines.length > 0 ? deliveryModeLines : initialMeta.deliveryModes,
+        whoCanApply: whoCanApplyLines.length > 0 ? whoCanApplyLines : initialMeta.whoCanApply,
       });
+
+      const finalDescription = description.trim().length > 0
+        ? `${description.trim()}\n\n${metaTag}`
+        : metaTag;
+
+      await onSubmit(
+        course.courseId,
+        {
+          courseName: courseName.trim(),
+          description: finalDescription,
+          durationWeeks: Number(durationWeeks),
+          price: fallbackPrice,
+          currencyCode,
+          status,
+          isFree: pricing.isFree,
+          physicalVenue: nextVenue,
+          deliveryOptions,
+          paymentOptions,
+        },
+        { file: coverFile, remove: removeCover }
+      );
+
+      if (singleModule && curriculumTopicsText !== (singleModule.curriculumText || "")) {
+        try {
+          await updateCourseModule(course.courseId, singleModule.moduleId, {
+            curriculumText: curriculumTopicsText.trim(),
+          });
+        } catch {
+          // Module curriculum text update error should not block overall course update
+        }
+      }
+
       onClose();
     } catch (err: unknown) {
       setApiError(err instanceof Error ? err.message : "An error occurred while updating the course.");
@@ -153,9 +209,10 @@ function EditCourseModalForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <>
+      <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className="flex flex-col gap-4">
       {apiError && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs font-medium text-rose-700">
+        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 rounded-lg text-xs font-medium text-rose-700 dark:text-rose-300">
           {apiError}
         </div>
       )}
@@ -175,17 +232,25 @@ function EditCourseModalForm({
 
       {/* Description */}
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-semibold text-slate-800">
-          Description <span className="text-slate-400 font-normal">(Optional)</span>
+        <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+          Description <span className="text-slate-400 dark:text-slate-500 font-normal">(Optional)</span>
         </label>
         <textarea
           rows={3}
-          className="w-full text-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors"
+          className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors"
           placeholder="Clinical syllabus scope, learning outcomes..."
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
       </div>
+
+      <CourseCoverPicker
+        file={coverFile}
+        onFileChange={setCoverFile}
+        existingUrl={existingCoverUrl}
+        removeExisting={removeCover}
+        onRemoveExistingChange={setRemoveCover}
+      />
 
       {/* Duration & Status */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -227,101 +292,106 @@ function EditCourseModalForm({
         </Select>
       </div>
 
-      {/* Delivery Modes & Pricing */}
-      <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-xl flex flex-col gap-2.5">
-        <span className="text-xs font-semibold text-slate-900">
-          Delivery Modes & Pricing
-        </span>
-        {errors.deliveryMode && (
-          <div className="text-xs text-rose-600 font-medium">{errors.deliveryMode}</div>
-        )}
+      {/* Instructor & Level */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Input
+          label="Instructor"
+          placeholder="Dr. Malkanthi Galhena"
+          value={instructorName}
+          onChange={(e) => setInstructorName(e.target.value)}
+          helperText="Displayed on the course overview."
+        />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div
-            className={`p-3 rounded-lg border transition-all ${
-              modeIndividual
-                ? "border-emerald-500 bg-emerald-50/40"
-                : "border-slate-200 bg-white opacity-70"
-            }`}
-          >
-            <label className="flex items-center gap-2 cursor-pointer mb-2">
-              <input
-                type="checkbox"
-                checked={modeIndividual}
-                onChange={(e) => setModeIndividual(e.target.checked)}
-                className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
-              />
-              <span className="text-xs font-bold text-slate-800">Individual Mode</span>
-            </label>
-            {modeIndividual && (
-              <Input
-                label={`Individual Price (${currencyCode})`}
-                type="text"
-                inputMode="decimal"
-                placeholder="650.00"
-                value={individualPrice}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === "" || /^\d*\.?\d*$/.test(val)) {
-                    setIndividualPrice(val);
-                  }
-                }}
-                onBlur={() => {
-                  if (individualPrice !== "") {
-                    setIndividualPrice(formatCurrencyDecimal(individualPrice));
-                  }
-                }}
-                error={errors.individualPrice}
-              />
-            )}
-          </div>
+        <Select
+          label="Course Level"
+          value={level}
+          onChange={(e) => setLevel(e.target.value)}
+          helperText="Tier displayed on the course details card."
+        >
+          <option value="Exam Prep">Exam Prep</option>
+          <option value="Postgraduate Diploma">Postgraduate Diploma</option>
+          <option value="Advanced Clinical Mastery">Advanced Clinical Mastery</option>
+          <option value="Foundation Clinical Training">Foundation Clinical Training</option>
+        </Select>
+      </div>
 
-          <div
-            className={`p-3 rounded-lg border transition-all ${
-              modeGroup
-                ? "border-emerald-500 bg-emerald-50/40"
-                : "border-slate-200 bg-white opacity-70"
-            }`}
-          >
-            <label className="flex items-center gap-2 cursor-pointer mb-2">
-              <input
-                type="checkbox"
-                checked={modeGroup}
-                onChange={(e) => setModeGroup(e.target.checked)}
-                className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
-              />
-              <span className="text-xs font-bold text-slate-800">Group / Batch Mode</span>
-            </label>
-            {modeGroup && (
-              <Input
-                label={`Group Price (${currencyCode})`}
-                type="text"
-                inputMode="decimal"
-                placeholder="450.00"
-                value={groupPrice}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === "" || /^\d*\.?\d*$/.test(val)) {
-                    setGroupPrice(val);
-                  }
-                }}
-                onBlur={() => {
-                  if (groupPrice !== "") {
-                    setGroupPrice(formatCurrencyDecimal(groupPrice));
-                  }
-                }}
-                error={errors.groupPrice}
-              />
-            )}
-          </div>
+      {/* Mode of Delivery & Who Can Apply (Course Overview content) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/90 dark:border-slate-800 rounded-xl">
+          <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+            Mode of Delivery
+          </label>
+          <textarea
+            rows={4}
+            className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            placeholder={"Online access\nSelf-paced learning"}
+            value={deliveryModesText}
+            onChange={(e) => setDeliveryModesText(e.target.value)}
+          />
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            One delivery point per line. Shown as bullets in the Course Overview.
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/90 dark:border-slate-800 rounded-xl">
+          <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+            Who Can Apply
+          </label>
+          <textarea
+            rows={4}
+            className="w-full text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            placeholder={"Postgraduate medical students\nDoctors preparing for postgraduate exams"}
+            value={whoCanApplyText}
+            onChange={(e) => setWhoCanApplyText(e.target.value)}
+          />
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            One eligibility criterion per line. Shown as bullets in the Course Overview.
+          </span>
         </div>
       </div>
 
-      {/* Payment Options */}
-      <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-xl flex flex-col gap-2">
-        <span className="text-xs font-semibold text-slate-900">Accepted Payment Plans</span>
+      {/* Curriculum Topics for Single Unified Course */}
+      {singleModule && (
+        <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/90 dark:border-slate-800 rounded-xl">
+          <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+            Course Curriculum Topics
+          </label>
+          <textarea
+            rows={5}
+            className="w-full text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            placeholder="Add curriculum topics (one per line)..."
+            value={curriculumTopicsText}
+            onChange={(e) => setCurriculumTopicsText(e.target.value)}
+          />
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            Add as many curriculum points as needed (one topic per line). Each topic appears as an interactive verified checklist item in the Course Overview.
+          </span>
+        </div>
+      )}
+
+      {/* Formats, Delivery Modes & Pricing (or free) */}
+      <CoursePricingEditor
+        value={pricing}
+        onChange={(next) => {
+          setPricing(next);
+          if (Object.keys(errors).length) setErrors({});
+        }}
+        currencyCode={currencyCode}
+        errors={errors}
+        idPrefix={`edit-course-${course.courseId}`}
+        venueNote={
+          venueWillNotify
+            ? "Venue changed: enrolled students will be notified automatically when you save."
+            : "Editing the venue automatically notifies all students enrolled in this course."
+        }
+      />
+
+      {/* Payment Options (none for a free course) */}
+      {!pricing.isFree && (
+      <div className="p-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/90 dark:border-slate-800 rounded-xl flex flex-col gap-2">
+        <span className="text-xs font-semibold text-slate-900 dark:text-white">Accepted Payment Plans</span>
         <div className="flex flex-wrap gap-3">
-          <label className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
             <input
               type="checkbox"
               checked={payFull}
@@ -330,7 +400,7 @@ function EditCourseModalForm({
             />
             Full Payment
           </label>
-          <label className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
             <input
               type="checkbox"
               checked={payTwoInstallments}
@@ -339,7 +409,7 @@ function EditCourseModalForm({
             />
             Two Installments
           </label>
-          <label className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
             <input
               type="checkbox"
               checked={payMonthly}
@@ -350,8 +420,9 @@ function EditCourseModalForm({
           </label>
         </div>
       </div>
+      )}
 
-      <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 mt-2">
+      <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800 mt-2">
         <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
           Cancel
         </Button>
@@ -365,6 +436,20 @@ function EditCourseModalForm({
         </Button>
       </div>
     </form>
+
+    <ConfirmationModal
+      isOpen={confirmSaveOpen}
+      onClose={() => setConfirmSaveOpen(false)}
+      onConfirm={executeSave}
+      title="Save Course Changes?"
+      message={`Are you sure you want to save changes to "${courseName.trim() || course.courseName}"?${
+        venueWillNotify ? " The venue has changed, so all enrolled students will be notified." : ""
+      }`}
+      confirmText="Yes, Save Changes"
+      variant="primary"
+      isLoading={isSubmitting}
+    />
+    </>
   );
 }
 

@@ -16,6 +16,11 @@ export interface PaymentInstallmentRecord {
   amountDue: number | string;
   status: "PAID" | "UNPAID" | "OVERDUE";
   paymentId?: number | null;
+  /** Set once an admin has extended the deadline: the due date it had before */
+  originalDueDate?: string | null;
+  extendedAt?: string | null;
+  /** Internal note for admins ("agreed by phone"); never sent to the student */
+  extensionNote?: string | null;
   plan?: {
     planId: number;
     planName: string;
@@ -42,6 +47,8 @@ export interface ExamEligibilityRecord {
 export interface EnrollmentDetail {
   enrollmentId: number;
   batchId: number;
+  /** The student's team in this course */
+  team?: "ONLINE_INDIVIDUAL" | "ONLINE_GROUP" | "PHYSICAL_INDIVIDUAL" | "PHYSICAL_GROUP";
   accessStatus: "OPEN" | "CLOSED";
   status: "ACTIVE" | "SUSPENDED" | "COMPLETED";
   enrolledAt?: string;
@@ -73,6 +80,7 @@ export interface StudentRecord {
   studentCode: string;
   dob?: string | null;
   address?: string | null;
+  registrationSource?: "ADMIN_MANUAL" | "SELF_REGISTERED" | string | null;
   userId?: number;
   user: {
     userId: number;
@@ -101,8 +109,11 @@ export interface StudentPagination {
 export interface FetchStudentsParams {
   search?: string;
   status?: string;
+  registrationSource?: string;
   courseId?: string | number;
   batchId?: string | number;
+  /** Only students who are NOT enrolled in this batch */
+  excludeBatchId?: string | number;
   page?: number;
   limit?: number;
 }
@@ -111,8 +122,10 @@ export async function fetchStudents(params: FetchStudentsParams = {}) {
   const query = new URLSearchParams();
   if (params.search) query.set("search", params.search);
   if (params.status) query.set("status", params.status);
+  if (params.registrationSource) query.set("registrationSource", params.registrationSource);
   if (params.courseId) query.set("courseId", String(params.courseId));
   if (params.batchId) query.set("batchId", String(params.batchId));
+  if (params.excludeBatchId) query.set("excludeBatchId", String(params.excludeBatchId));
   if (params.page) query.set("page", String(params.page));
   if (params.limit) query.set("limit", String(params.limit || 10));
   query.set("_t", String(Date.now()));
@@ -180,6 +193,8 @@ export interface CreateStudentPayload {
   courseId?: number | string;
   batchId?: number | string;
   enrollmentType?: "INDIVIDUAL" | "BATCH";
+  /** The student's team in the course (Online/Physical x Individual/Group) */
+  team?: "ONLINE_INDIVIDUAL" | "ONLINE_GROUP" | "PHYSICAL_INDIVIDUAL" | "PHYSICAL_GROUP";
   startDate?: string;
   endDate?: string;
   paymentPlan?: {
@@ -269,7 +284,11 @@ export async function fetchStudentById(id: number | string): Promise<StudentReco
 export async function updateStudentEnrollmentAccess(
   studentId: number | string,
   batchId: number | string,
-  payload: { accessStatus?: "OPEN" | "CLOSED"; status?: "ACTIVE" | "SUSPENDED" | "COMPLETED" }
+  payload: {
+    accessStatus?: "OPEN" | "CLOSED";
+    status?: "ACTIVE" | "SUSPENDED" | "COMPLETED";
+    team?: "ONLINE_INDIVIDUAL" | "ONLINE_GROUP" | "PHYSICAL_INDIVIDUAL" | "PHYSICAL_GROUP";
+  }
 ) {
   const res = await authFetch(`${API_BASE}/students/${studentId}/batches/${batchId}`, {
     method: "PATCH",
@@ -285,7 +304,7 @@ export async function updateStudentEnrollmentAccess(
 
 export async function assignStudentBatch(
   studentId: number | string,
-  payload: { batchId: number | string; accessStatus?: "OPEN" | "CLOSED" }
+  payload: { batchId: number | string; accessStatus?: "OPEN" | "CLOSED"; team?: "ONLINE_INDIVIDUAL" | "ONLINE_GROUP" | "PHYSICAL_INDIVIDUAL" | "PHYSICAL_GROUP" }
 ) {
   const res = await authFetch(`${API_BASE}/students/${studentId}/batches`, {
     method: "POST",

@@ -16,6 +16,8 @@ import {
   FinalMockStatus,
 } from "@/lib/mockExams/api";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { stripCourseMetadata } from "@/utils/course";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   User,
   ArrowLeft,
@@ -43,9 +45,10 @@ import {
   ChevronRight,
   Receipt,
   UserCheck,
-  Sparkles,
   RefreshCw,
   Award,
+  Globe,
+  Shield,
 } from "lucide-react";
 
 import { formatCurrency } from "@/utils/currency";
@@ -196,13 +199,13 @@ export default function AdminViewStudentDetailPage({
 
   if (loading) {
     return (
-      <div className="space-y-6 max-w-7xl mx-auto font-sans text-slate-800 pb-16">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-20 text-center shadow-xs space-y-4">
-          <Loader2 className="w-9 h-9 animate-spin mx-auto text-primary" />
-          <div className="space-y-1">
-            <p className="text-sm font-semibold text-slate-800">Loading Candidate Profile...</p>
-            <p className="text-xs text-slate-400">Verifying live records, enrollments, and payment schedules from database</p>
-          </div>
+      <div className="space-y-6 max-w-7xl mx-auto font-sans text-slate-800 dark:text-slate-100 pb-16">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-20 text-center shadow-2xs flex items-center justify-center">
+          <MedicalDNALoader
+            size={60}
+            speed={2.2}
+            text="Loading Candidate Profile..."
+          />
         </div>
       </div>
     );
@@ -292,14 +295,14 @@ export default function AdminViewStudentDetailPage({
     : "ST";
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto font-sans text-slate-800 pb-16">
+    <div className="space-y-6 max-w-7xl mx-auto font-sans text-slate-800 dark:text-slate-100 pb-16">
       {/* Toast Notification */}
       {toast && (
         <div
           className={`fixed top-6 right-6 z-50 px-4 py-3 rounded-xl border shadow-lg flex items-center gap-2.5 animate-in fade-in slide-in-from-top-4 duration-200 ${
             toast.type === "success"
               ? "bg-primary/10 border-primary/20 text-primary"
-              : "bg-rose-50 border-rose-300 text-rose-900"
+              : "bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200"
           }`}
         >
           {toast.type === "success" ? (
@@ -312,19 +315,19 @@ export default function AdminViewStudentDetailPage({
       )}
 
       {/* Navigation Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
         <Link
           href="/admin/students"
           className="hover:text-primary transition-colors flex items-center gap-1 font-semibold"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Students Directory
         </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-        <span className="text-slate-800 font-semibold">{student.user?.fullName || "Candidate Details"}</span>
+        <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600" />
+        <span className="text-slate-800 dark:text-slate-200 font-semibold">{student.user?.fullName || "Candidate Details"}</span>
       </div>
 
       {/* Hero Profile Banner */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs relative overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-xs relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div className="flex items-center gap-3.5">
             {/* Student Profile Icon / Avatar */}
@@ -342,38 +345,50 @@ export default function AdminViewStudentDetailPage({
 
             <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
                   {student.user?.fullName || "Candidate"}
                 </h1>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                   {student.studentCode}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
                     student.user?.status === "ACTIVE"
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200/80"
-                      : student.user?.status === "PENDING"
-                      ? "bg-amber-50 text-amber-800 border-amber-200"
-                      : "bg-slate-100 text-slate-700 border-slate-200"
+                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60"
+                      : "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/60"
                   }`}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                  {student.user?.status || "INACTIVE"}
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      student.user?.status === "ACTIVE" ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
+                    }`}
+                  />
+                  LMS Access: {student.user?.status === "ACTIVE" ? "OPEN" : "CLOSED"}
+                </span>
+
+                <span
+                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                    student.registrationSource === "ADMIN_MANUAL"
+                      ? "bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800/60"
+                      : "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
+                  }`}
+                >
+                  {student.registrationSource === "ADMIN_MANUAL" ? "By Admin" : "Self Registered"}
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 font-medium pt-0.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 font-medium pt-0.5">
                 <span className="flex items-center gap-1">
-                  <Mail className="w-3.5 h-3.5 text-slate-400" />
+                  <Mail className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                   {student.user?.email}
                 </span>
                 {student.user?.phone && (
                   <span className="flex items-center gap-1">
-                    <Phone className="w-3.5 h-3.5 text-slate-400" />
+                    <Phone className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     {student.user.phone}
                   </span>
                 )}
-                <span className="flex items-center gap-1 text-slate-400">
+                <span className="flex items-center gap-1 text-slate-400 dark:text-slate-500">
                   <Calendar className="w-3.5 h-3.5" />
                   Registered {formatDate(student.user?.createdAt)}
                 </span>
@@ -392,7 +407,7 @@ export default function AdminViewStudentDetailPage({
             <button
               type="button"
               onClick={() => setDeleteModalOpen(true)}
-              className="px-3 py-1.5 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              className="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 hover:border-rose-200 dark:hover:border-rose-800 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete
             </button>
@@ -403,9 +418,9 @@ export default function AdminViewStudentDetailPage({
       {/* 4-Column Compact Metric KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Metric 1: Batches */}
-        <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider truncate">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
               Enrolled Batches
             </span>
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -413,19 +428,19 @@ export default function AdminViewStudentDetailPage({
             </div>
           </div>
           <div className="mt-2">
-            <p className="text-base sm:text-lg font-bold text-slate-900">
+            <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
               {allEnrollments.length}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
               {allEnrollments.filter((e) => e.accessStatus === "OPEN").length} with LMS Access
             </p>
           </div>
         </div>
 
         {/* Metric 2: Total Fee */}
-        <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider truncate">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
               Total Course Fee
             </span>
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -433,19 +448,19 @@ export default function AdminViewStudentDetailPage({
             </div>
           </div>
           <div className="mt-2">
-            <p className="text-base sm:text-lg font-bold text-slate-900">
+            <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
               {formatCurrency(totalCourseFee, primaryCurrency)}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
               Standard curriculum cost
             </p>
           </div>
         </div>
 
         {/* Metric 3: Amount Paid */}
-        <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider truncate">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
               Amount Paid
             </span>
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -456,7 +471,7 @@ export default function AdminViewStudentDetailPage({
             <p className="text-base sm:text-lg font-bold text-primary">
               {formatCurrency(totalPaid, primaryCurrency)}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
               {successfulPayments.length === 0 && totalPaid === 0
                 ? "No payments recorded yet"
                 : `${successfulPayments.length} verified ${successfulPayments.length === 1 ? "payment" : "payments"}`}
@@ -465,16 +480,16 @@ export default function AdminViewStudentDetailPage({
         </div>
 
         {/* Metric 4: Outstanding Balance */}
-        <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 p-3.5 sm:p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider truncate">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
               Outstanding Due
             </span>
             <div
               className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center shrink-0 ${
                 outstandingBalance > 0
-                  ? "bg-amber-50 text-amber-600"
-                  : "bg-slate-100 text-slate-500"
+                  ? "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
               }`}
             >
               <CreditCard className="w-4 h-4" />
@@ -483,12 +498,12 @@ export default function AdminViewStudentDetailPage({
           <div className="mt-2">
             <p
               className={`text-base sm:text-lg font-bold ${
-                outstandingBalance > 0 ? "text-amber-600" : "text-slate-900"
+                outstandingBalance > 0 ? "text-amber-600 dark:text-amber-400" : "text-slate-900 dark:text-white"
               }`}
             >
               {formatCurrency(outstandingBalance, primaryCurrency)}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
               {outstandingBalance === 0 ? "Account fully settled" : "Pending installment balance"}
             </p>
           </div>
@@ -499,13 +514,13 @@ export default function AdminViewStudentDetailPage({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Personal & Account Profile */}
         <div className="lg:col-span-1 space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
-            <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 rounded-t-2xl flex items-center justify-between">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs transition-colors">
+            <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 rounded-t-2xl flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
                   <User className="w-3.5 h-3.5" />
                 </div>
-                <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                <h2 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                   Personal Profile
                 </h2>
               </div>
@@ -519,67 +534,67 @@ export default function AdminViewStudentDetailPage({
 
             <div className="p-5 space-y-3.5 text-xs">
               <div>
-                <span className="text-slate-400 font-semibold block text-[11px]">Full Name</span>
-                <span className="font-semibold text-slate-900">{student.user?.fullName || "—"}</span>
+                <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[11px]">Full Name</span>
+                <span className="font-semibold text-slate-900 dark:text-white">{student.user?.fullName || "—"}</span>
               </div>
 
               <div>
-                <span className="text-slate-400 font-semibold block text-[11px]">Student ID</span>
-                <span className="font-mono font-semibold text-slate-800 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
+                <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[11px]">Student ID</span>
+                <span className="font-mono font-semibold text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
                   {student.studentCode}
                 </span>
               </div>
 
               <div>
-                <span className="text-slate-400 font-semibold block text-[11px]">Email Address</span>
-                <span className="font-semibold text-slate-900 break-all">{student.user?.email || "—"}</span>
+                <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[11px]">Email Address</span>
+                <span className="font-semibold text-slate-900 dark:text-white break-all">{student.user?.email || "—"}</span>
               </div>
 
               <div>
-                <span className="text-slate-400 font-semibold block text-[11px]">Contact Phone</span>
-                <span className="font-semibold text-slate-900">
-                  {student.user?.phone || <span className="text-slate-400 italic">Not provided</span>}
+                <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[11px]">Contact Phone</span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {student.user?.phone || <span className="text-slate-400 dark:text-slate-500 italic">Not provided</span>}
                 </span>
               </div>
 
               <div>
-                <span className="text-slate-400 font-semibold block text-[11px]">Date of Birth</span>
-                <span className="font-semibold text-slate-900">
-                  {student.dob ? formatDate(student.dob) : <span className="text-slate-400 italic">Not specified</span>}
+                <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[11px]">Date of Birth</span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {student.dob ? formatDate(student.dob) : <span className="text-slate-400 dark:text-slate-500 italic">Not specified</span>}
                 </span>
               </div>
 
               <div>
-                <span className="text-slate-400 font-semibold block text-[11px]">Residential Address / Country</span>
-                <span className="font-semibold text-slate-900">
-                  {student.address || <span className="text-slate-400 italic">Not provided</span>}
+                <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[11px]">Residential Address / Country</span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {student.address || <span className="text-slate-400 dark:text-slate-500 italic">Not provided</span>}
                 </span>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 space-y-2.5">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400 font-semibold text-[11px]">System Role</span>
-                  <span className="px-2 py-0.5 rounded bg-slate-100 font-semibold text-slate-700 text-[11px]">
+                  <span className="text-slate-400 dark:text-slate-500 font-semibold text-[11px]">System Role</span>
+                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-semibold text-slate-700 dark:text-slate-300 text-[11px]">
                     {student.user?.role || "STUDENT"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400 font-semibold text-[11px]">Account Status</span>
+                  <span className="text-slate-400 dark:text-slate-500 font-semibold text-[11px]">Account Status</span>
                   <span
                     className={`font-semibold text-[11px] ${
                       student.user?.status === "ACTIVE"
-                        ? "text-emerald-700"
+                        ? "text-emerald-700 dark:text-emerald-400"
                         : student.user?.status === "PENDING"
-                        ? "text-amber-600"
-                        : "text-rose-600"
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-rose-600 dark:text-rose-400"
                     }`}
                   >
                     {student.user?.status || "INACTIVE"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400 font-semibold text-[11px]">Registered Date</span>
-                  <span className="font-medium text-slate-600 text-[11px]">
+                  <span className="text-slate-400 dark:text-slate-500 font-semibold text-[11px]">Registered Date</span>
+                  <span className="font-medium text-slate-600 dark:text-slate-400 text-[11px]">
                     {formatDate(student.user?.createdAt)}
                   </span>
                 </div>
@@ -590,28 +605,28 @@ export default function AdminViewStudentDetailPage({
 
         {/* Right Column: Course & Batch Enrollments */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 rounded-t-2xl flex items-center justify-between">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs transition-colors">
+            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 rounded-t-2xl flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
                   <BookOpen className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                     Course & Batch Enrollments
                   </h2>
                 </div>
               </div>
 
-              <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-xs">
+              <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs border border-slate-200 dark:border-slate-700">
                 {allEnrollments.length} {allEnrollments.length === 1 ? "Program" : "Programs"}
               </span>
             </div>
 
             <div className="p-6 space-y-3">
               {allEnrollments.length === 0 ? (
-                <div className="p-8 text-center text-slate-400 border border-dashed border-slate-200 rounded-xl space-y-2.5">
-                  <Layers className="w-6 h-6 mx-auto text-slate-300" />
+                <div className="p-8 text-center text-slate-400 dark:text-slate-500 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl space-y-2.5">
+                  <Layers className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600" />
                   <p className="text-xs font-medium">No active course enrollments registered for this student.</p>
                   <Link
                     href={`/admin/students/${student.studentId}/edit`}
@@ -629,73 +644,67 @@ export default function AdminViewStudentDetailPage({
                   return (
                     <div
                       key={enrollment.enrollmentId}
-                      className="border border-slate-200 rounded-xl p-4 hover:border-primary/40 transition-all bg-slate-50/50 space-y-3"
+                      className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 hover:border-primary/40 transition-all bg-slate-50/50 dark:bg-slate-800/40 space-y-3"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2">
-                            <h3 className="font-bold text-slate-900 text-sm">
+                            <h3 className="font-bold text-slate-900 dark:text-white text-sm">
                               {course?.courseName || "Training Course"}
                             </h3>
                             <span className="px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-mono text-[11px] font-semibold">
                               {batch?.batchName || `Batch #${enrollment.batchId}`}
                             </span>
                           </div>
-                          {course?.description && (
-                            <p className="text-xs text-slate-500 line-clamp-1">
-                              {course.description}
+                          {stripCourseMetadata(course?.description) && (
+                            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
+                              {stripCourseMetadata(course?.description)}
                             </p>
                           )}
                         </div>
 
-                        {/* LMS Access Toggle */}
+                        {/* LMS Access Status (Read-Only Indicator) */}
                         <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            disabled={togglingAccessId === enrollment.enrollmentId}
-                            onClick={() => handleToggleAccess(enrollment)}
-                            className={`px-3 py-1.5 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer border ${
+                          <div
+                            className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 border select-none ${
                               isAccessOpen
-                                ? "bg-primary hover:opacity-90 text-on-primary border-primary shadow-2xs"
-                                : "bg-white hover:bg-rose-50 text-rose-700 border-rose-300"
+                                ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
+                                : "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800"
                             }`}
-                            title={isAccessOpen ? "Click to block portal access" : "Click to grant portal access"}
                           >
-                            {togglingAccessId === enrollment.enrollmentId ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : isAccessOpen ? (
-                              <Unlock className="w-3.5 h-3.5" />
+                            {isAccessOpen ? (
+                              <Unlock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                             ) : (
-                              <Lock className="w-3.5 h-3.5" />
+                              <Lock className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                             )}
-                            <span>{isAccessOpen ? "LMS Access OPEN" : "LMS Access BLOCKED"}</span>
-                          </button>
+                            <span>{isAccessOpen ? "LMS Access: OPEN" : "LMS Access: CLOSED"}</span>
+                          </div>
                         </div>
                       </div>
 
                       {/* Course & Batch Details Grid */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2.5 border-t border-slate-200/60">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2.5 border-t border-slate-200/60 dark:border-slate-800">
                         <div>
-                          <span className="text-slate-400 block text-[11px] font-medium">Duration</span>
-                          <span className="font-semibold text-slate-800">
+                          <span className="text-slate-400 dark:text-slate-500 block text-[11px] font-medium">Duration</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">
                             {course?.durationWeeks ? `${course.durationWeeks} Weeks` : "Standard"}
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[11px] font-medium">Start Date</span>
-                          <span className="font-semibold text-slate-800">
+                          <span className="text-slate-400 dark:text-slate-500 block text-[11px] font-medium">Start Date</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">
                             {batch?.startDate ? formatDate(batch.startDate) : "Ongoing"}
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[11px] font-medium">Tuition Fee</span>
+                          <span className="text-slate-400 dark:text-slate-500 block text-[11px] font-medium">Tuition Fee</span>
                           <span className="font-semibold text-primary">
                             {formatCurrency(course?.price, course?.currencyCode || primaryCurrency)}
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block text-[11px] font-medium">Enrolled Date</span>
-                          <span className="font-semibold text-slate-800">
+                          <span className="text-slate-400 dark:text-slate-500 block text-[11px] font-medium">Enrolled Date</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">
                             {formatDate(enrollment.enrolledAt)}
                           </span>
                         </div>
@@ -710,26 +719,26 @@ export default function AdminViewStudentDetailPage({
       </div>
 
       {/* Section 3: Financial Structure & Payment Installments */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
-        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 rounded-t-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs transition-colors">
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 rounded-t-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
               <CreditCard className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 Payment Schedule & Transaction History
               </h2>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-slate-500 font-medium">Total Paid:</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Total Paid:</span>
             <span className="text-xs font-bold text-primary">
               {formatCurrency(totalPaid, primaryCurrency)}
             </span>
-            <span className="text-slate-300">/</span>
-            <span className="text-xs font-bold text-slate-700">
+            <span className="text-slate-300 dark:text-slate-600">/</span>
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
               {formatCurrency(totalCourseFee, primaryCurrency)}
             </span>
           </div>
@@ -739,13 +748,13 @@ export default function AdminViewStudentDetailPage({
           {/* Installment Milestones (if any) */}
           {allInstallments.length > 0 ? (
             <div className="space-y-2.5">
-              <h3 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5 text-primary" /> Milestone Installment Schedule
               </h3>
 
-              <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
                     <tr>
                       <th className="p-3">Installment #</th>
                       <th className="p-3">Plan Reference</th>
@@ -754,29 +763,29 @@ export default function AdminViewStudentDetailPage({
                       <th className="p-3">Payment Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium text-slate-700 dark:text-slate-300">
                     {allInstallments.map((inst) => (
-                      <tr key={inst.installmentId} className="hover:bg-slate-50/70">
-                        <td className="p-3 font-semibold text-slate-900">
+                      <tr key={inst.installmentId} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                        <td className="p-3 font-semibold text-slate-900 dark:text-white">
                           Milestone {inst.installmentNo}
                         </td>
                         <td className="p-3">
-                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[11px]">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono text-[11px] border border-slate-200 dark:border-slate-700">
                             {inst.plan?.planName || "Custom Plan"}
                           </span>
                         </td>
-                        <td className="p-3 font-medium text-slate-600">{formatDate(inst.dueDate)}</td>
-                        <td className="p-3 font-semibold text-slate-900">
+                        <td className="p-3 font-medium text-slate-600 dark:text-slate-400">{formatDate(inst.dueDate)}</td>
+                        <td className="p-3 font-semibold text-slate-900 dark:text-white">
                           {formatCurrency(inst.amountDue, primaryCurrency)}
                         </td>
                         <td className="p-3">
                           <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                               inst.status === "PAID"
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
                                 : inst.status === "OVERDUE"
-                                ? "bg-rose-50 text-rose-800 border-rose-200"
-                                : "bg-amber-50 text-amber-800 border-amber-200"
+                                ? "bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-400 border-rose-200 dark:border-rose-800"
+                                : "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-400 border-amber-200 dark:border-amber-800"
                             }`}
                           >
                             <span className="w-1.5 h-1.5 rounded-full bg-current" />
@@ -790,7 +799,7 @@ export default function AdminViewStudentDetailPage({
               </div>
             </div>
           ) : (
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex items-center gap-2.5">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 flex items-center gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
               <span>This candidate is registered on a <strong>Full Single Payment</strong> plan.</span>
             </div>
@@ -798,19 +807,19 @@ export default function AdminViewStudentDetailPage({
 
           {/* Transactions Table */}
           <div className="space-y-2.5 pt-1">
-            <h3 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+            <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
               <Receipt className="w-3.5 h-3.5 text-primary" /> Verified Database Transactions Ledger
             </h3>
 
             {allPayments.length === 0 ? (
-              <div className="p-6 text-center text-slate-400 border border-dashed border-slate-200 rounded-xl">
-                <CreditCard className="w-5 h-5 mx-auto mb-1 text-slate-300" />
+              <div className="p-6 text-center text-slate-400 dark:text-slate-500 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                <CreditCard className="w-5 h-5 mx-auto mb-1 text-slate-300 dark:text-slate-600" />
                 <p className="text-xs font-medium">No payment transactions recorded in the database yet.</p>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
                     <tr>
                       <th className="p-3">Transaction Ref</th>
                       <th className="p-3">Payment Method</th>
@@ -819,10 +828,10 @@ export default function AdminViewStudentDetailPage({
                       <th className="p-3">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium text-slate-700 dark:text-slate-300">
                     {allPayments.map((p) => (
-                      <tr key={p.paymentId} className="hover:bg-slate-50/70">
-                        <td className="p-3 font-mono text-[11px] font-semibold text-slate-900">
+                      <tr key={p.paymentId} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                        <td className="p-3 font-mono text-[11px] font-semibold text-slate-900 dark:text-white">
                           {p.transactionRef}
                         </td>
                         <td className="p-3">
@@ -831,15 +840,15 @@ export default function AdminViewStudentDetailPage({
                         <td className="p-3 font-semibold text-primary">
                           {formatCurrency(p.amount, primaryCurrency)}
                         </td>
-                        <td className="p-3 text-slate-500">{formatDate(p.paidAt)}</td>
+                        <td className="p-3 text-slate-500 dark:text-slate-400">{formatDate(p.paidAt)}</td>
                         <td className="p-3">
                           <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                               p.status === "SUCCESS" || (p.status as string) === "COMPLETED"
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
                                 : p.status === "FAILED"
-                                ? "bg-rose-50 text-rose-800 border-rose-200"
-                                : "bg-amber-50 text-amber-800 border-amber-200"
+                                ? "bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-400 border-rose-200 dark:border-rose-800"
+                                : "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-400 border-amber-200 dark:border-amber-800"
                             }`}
                           >
                             <span className="w-1.5 h-1.5 rounded-full bg-current" />
@@ -857,26 +866,26 @@ export default function AdminViewStudentDetailPage({
       </div>
 
       {/* Section 4: Examination & Final Mock Qualifications */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
-        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 rounded-t-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs transition-colors">
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 rounded-t-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
               <GraduationCap className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 Examination & Assessment Qualifications
               </h2>
             </div>
           </div>
 
           {mockStatus?.is_eligible ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Qualified for Assessment
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Qualified for Assessment
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-              <Lock className="w-3.5 h-3.5 text-amber-600" /> Not Yet Qualified
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+              <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Not Yet Qualified
             </span>
           )}
         </div>
@@ -884,15 +893,15 @@ export default function AdminViewStudentDetailPage({
         <div className="p-6 space-y-5">
           {/* Metrics Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-1">
-              <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Attempts Used</p>
-              <p className="text-xl font-bold text-slate-900">
+            <div className="p-4 bg-slate-50/70 dark:bg-slate-800/60 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-1">
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider">Attempts Used</p>
+              <p className="text-xl font-bold text-slate-900 dark:text-white">
                 {mockStatus?.attempts_used ?? 0}{" "}
-                <span className="text-xs font-normal text-slate-400">
+                <span className="text-xs font-normal text-slate-400 dark:text-slate-500">
                   / {mockStatus?.max_attempts ?? 3}
                 </span>
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 {mockStatus
                   ? Math.max(mockStatus.max_attempts - mockStatus.attempts_used, 0)
                   : 3}{" "}
@@ -900,29 +909,29 @@ export default function AdminViewStudentDetailPage({
               </p>
             </div>
 
-            <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-1">
-              <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Benchmark Cutoff</p>
+            <div className="p-4 bg-slate-50/70 dark:bg-slate-800/60 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-1">
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider">Benchmark Cutoff</p>
               <p className="text-xl font-bold text-primary">
                 {mockStatus?.cutoff_marks ?? 70}%
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Passing threshold score required
               </p>
             </div>
 
-            <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-1">
-              <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Last Quota Reset</p>
-              <p className="text-xs font-bold text-slate-800">
+            <div className="p-4 bg-slate-50/70 dark:bg-slate-800/60 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-1">
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider">Last Quota Reset</p>
+              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
                 {mockStatus?.last_reset_at ? formatDate(mockStatus.last_reset_at) : "Never reset"}
               </p>
-              <p className="text-[11px] text-slate-400">Administrator granted</p>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500">Administrator granted</p>
             </div>
           </div>
 
           {/* Reset Action Box */}
-          <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="text-xs text-slate-500 space-y-0.5">
-              <p className="font-semibold text-slate-800">Grant Additional Attempt Quota</p>
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs text-slate-500 dark:text-slate-400 space-y-0.5">
+              <p className="font-semibold text-slate-800 dark:text-slate-200">Grant Additional Attempt Quota</p>
               <p className="text-[11px]">
                 Resetting attempts gives this candidate 3 fresh exam retries without clearing earned eligibility.
               </p>
@@ -941,30 +950,30 @@ export default function AdminViewStudentDetailPage({
 
       {/* Reset Confirmation Modal */}
       {resetModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 max-w-md w-full shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 max-w-md w-full shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
                 <RotateCcw className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Reset Assessment Attempts?</h3>
-                <p className="text-xs text-slate-500">{student.user?.fullName} ({student.studentCode})</p>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Reset Assessment Attempts?</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{student.user?.fullName} ({student.studentCode})</p>
               </div>
             </div>
 
-            <div className="p-3 bg-primary/5 rounded-xl border border-primary/20 text-slate-700 text-xs leading-relaxed space-y-1">
+            <div className="p-3 bg-primary/5 dark:bg-primary/10 rounded-xl border border-primary/20 text-slate-700 dark:text-slate-300 text-xs leading-relaxed space-y-1">
               <p className="font-semibold text-primary">Grant 3 Fresh Attempts</p>
-              <p className="text-slate-600">
+              <p className="text-slate-600 dark:text-slate-300">
                 This will reset the candidate&apos;s attempt counter back to <strong>0 of 3</strong>. Earned exam eligibility and existing attempt history will be preserved.
               </p>
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex gap-2.5">
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setResetModalOpen(false)}
-                className="flex-1 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                className="flex-1 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -989,30 +998,30 @@ export default function AdminViewStudentDetailPage({
 
       {/* Delete Student Confirmation Modal */}
       {deleteModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 max-w-md w-full shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 max-w-md w-full shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Delete Student Account?</h3>
-                <p className="text-xs text-slate-500">{student.user?.fullName} ({student.studentCode})</p>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Delete Student Account?</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{student.user?.fullName} ({student.studentCode})</p>
               </div>
             </div>
 
-            <div className="p-3 bg-rose-50/60 rounded-xl border border-rose-200 text-rose-950 text-xs leading-relaxed space-y-1">
-              <p className="font-semibold text-rose-800">Permanent Record Deletion</p>
-              <p className="text-slate-600">
+            <div className="p-3 bg-rose-50/60 dark:bg-rose-950/30 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-950 dark:text-rose-200 text-xs leading-relaxed space-y-1">
+              <p className="font-semibold text-rose-800 dark:text-rose-300">Permanent Record Deletion</p>
+              <p className="text-slate-600 dark:text-slate-300">
                 Are you sure you want to permanently delete this student account? This removes all active course assignments, enrollment records, and login access.
               </p>
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex gap-2.5">
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setDeleteModalOpen(false)}
-                className="flex-1 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                className="flex-1 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 Cancel
               </button>

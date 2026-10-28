@@ -1,8 +1,15 @@
 import React from "react";
-import { Material } from "../../types/material.types";
+import { Material, formatWeekLabel, formatAudience } from "../../types/material.types";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { getMaterialDownloadUrl } from "../../services/material.service";
+import {
+  CategoryBadge,
+  TypeBadge,
+  getMaterialTypeIcon,
+  getEffectiveVisibility,
+  formatFileSize,
+} from "./materialDisplay";
 import {
   FileTextIcon,
   DownloadIcon,
@@ -12,6 +19,7 @@ import {
   CalendarIcon,
   BookOpenIcon,
   LayersIcon,
+  LockIcon,
 } from "../ui/Icons";
 
 interface MaterialTableProps {
@@ -20,6 +28,7 @@ interface MaterialTableProps {
   onViewDetails: (material: Material) => void;
   onDeleteClick: (material: Material) => void;
   onToggleVisibility?: (material: Material) => void;
+  onToggleDownload?: (material: Material) => void;
   onCreateClick: () => void;
   isFiltering: boolean;
 }
@@ -30,26 +39,27 @@ export function MaterialTable({
   onViewDetails,
   onDeleteClick,
   onToggleVisibility,
+  onToggleDownload,
   onCreateClick,
   isFiltering,
 }: MaterialTableProps) {
   if (isLoading) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div className="hidden lg:block bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
         <div className="p-6 space-y-4">
           {[1, 2, 3, 4, 5].map((i) => (
             <div
               key={i}
-              className="animate-pulse flex items-center justify-between gap-4 py-3 border-b border-slate-100 last:border-0"
+              className="animate-pulse flex items-center justify-between gap-4 py-3 border-b border-slate-100 dark:border-slate-800 last:border-0"
             >
               <div className="w-1/3 space-y-2">
-                <div className="h-4 bg-slate-200 rounded w-3/4"></div>
-                <div className="h-3 bg-slate-100 rounded w-1/2"></div>
+                <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-3/4"></div>
+                <div className="h-3 bg-slate-100 dark:bg-slate-800 rounded w-1/2"></div>
               </div>
-              <div className="w-1/6 h-4 bg-slate-100 rounded"></div>
-              <div className="w-1/6 h-4 bg-slate-100 rounded"></div>
-              <div className="w-16 h-6 bg-slate-100 rounded-full"></div>
-              <div className="w-24 h-8 bg-slate-100 rounded-lg"></div>
+              <div className="w-1/6 h-4 bg-slate-100 dark:bg-slate-800 rounded"></div>
+              <div className="w-1/6 h-4 bg-slate-100 dark:bg-slate-800 rounded"></div>
+              <div className="w-16 h-6 bg-slate-100 dark:bg-slate-800 rounded-full"></div>
+              <div className="w-24 h-8 bg-slate-100 dark:bg-slate-800 rounded-lg"></div>
             </div>
           ))}
         </div>
@@ -59,17 +69,17 @@ export function MaterialTable({
 
   if (materials.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-12 text-center">
-        <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-4">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-12 text-center transition-colors">
+        <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 mx-auto flex items-center justify-center mb-4">
           <FileTextIcon className="w-6 h-6" />
         </div>
-        <h3 className="text-base font-bold text-slate-900 mb-1">
+        <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">
           {isFiltering ? "No materials match your filters" : "No materials available yet"}
         </h3>
-        <p className="text-xs text-slate-500 max-w-sm mx-auto mb-5">
+        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-5">
           {isFiltering
             ? "Try broadening your search criteria or resetting active filters to view all materials."
-            : "Upload lecture notes, reference PDFs, office documents, or external resources for your students."}
+            : "Upload short notes, NICE summaries, guideline PDFs, images, or type a point-wise summary for your students."}
         </p>
         <Button
           variant="primary"
@@ -83,80 +93,62 @@ export function MaterialTable({
     );
   }
 
-  const getTypeBadge = (type: Material["materialType"]) => {
-    switch (type) {
-      case "SHORT_NOTE":
-        return <Badge variant="warning" size="sm">Short Note</Badge>;
-      case "NICE_SUMMARY":
-        return <Badge variant="success" size="sm">NICE Summary</Badge>;
-      case "LECTURE_MATERIALS":
-        return <Badge variant="info" size="sm">Lecture Material</Badge>;
-      case "RECORDINGS":
-        return <Badge variant="purple" size="sm">Recording</Badge>;
-      case "PDF":
-        return <Badge variant="danger" size="sm">PDF</Badge>;
-      case "DOCUMENT":
-        return <Badge variant="info" size="sm">Document</Badge>;
-      case "LINK":
-        return <Badge variant="purple" size="sm">Link</Badge>;
-      default:
-        return <Badge variant="neutral" size="sm">{type}</Badge>;
-    }
-  };
-
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden transition-colors">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-slate-200/90 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+            <tr className="border-b border-slate-200/90 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/60 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               <th className="py-3 px-4">Material Details</th>
               <th className="py-3 px-4">Module &amp; Batch</th>
-              <th className="py-3 px-4">Type / Format</th>
-              <th className="py-3 px-4">Visibility</th>
+              <th className="py-3 px-4">Week</th>
+              <th className="py-3 px-4">Category / Type</th>
+              <th className="py-3 px-4">Access</th>
               <th className="py-3 px-4">Uploaded</th>
               <th className="py-3 px-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs text-slate-700 dark:text-slate-300">
             {materials.map((mat) => {
-              const downloadUrl =
-                mat.materialType === "LINK"
-                  ? mat.fileUrl
-                  : getMaterialDownloadUrl(mat.materialId);
+              const isLink = mat.materialType === "LINK";
+              const downloadUrl = isLink
+                ? mat.fileUrl
+                : getMaterialDownloadUrl(mat.materialId);
+              const TypeIcon = getMaterialTypeIcon(mat.materialType);
+              const { isExpired, isVisible } = getEffectiveVisibility(mat);
+              const fileSize = formatFileSize(mat.fileSizeBytes);
 
               return (
                 <tr
                   key={mat.materialId}
-                  className="hover:bg-slate-50/70 transition-colors group"
+                  className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors group"
                 >
                   {/* Title & Metadata */}
                   <td className="py-3.5 px-4">
                     <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-slate-100 text-slate-600 shrink-0 mt-0.5 group-hover:bg-emerald-50 group-hover:text-emerald-700 transition-colors">
-                        {mat.materialType === "LINK" ? (
-                          <ExternalLinkIcon className="w-4 h-4" />
-                        ) : (
-                          <FileTextIcon className="w-4 h-4" />
-                        )}
+                      <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 shrink-0 mt-0.5 group-hover:bg-primary/10 dark:group-hover:bg-primary/20 group-hover:text-primary dark:group-hover:text-emerald-300 transition-colors">
+                        <TypeIcon className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
                         <button
                           type="button"
                           onClick={() => onViewDetails(mat)}
-                          className="font-semibold text-slate-900 hover:text-emerald-700 transition-colors line-clamp-1 text-left cursor-pointer"
+                          className="font-semibold text-slate-900 dark:text-white hover:text-primary dark:hover:text-primary transition-colors line-clamp-1 text-left cursor-pointer"
                           title={mat.title}
                         >
                           {mat.title}
                         </button>
-                        <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400">
+                        <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400 dark:text-slate-500 flex-wrap">
                           {mat.version && (
-                            <span className="font-mono bg-slate-100 px-1 rounded text-slate-600 text-[10px]">
+                            <span className="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded text-slate-600 dark:text-slate-300 text-[10px]">
                               v{mat.version}
                             </span>
                           )}
+                          {fileSize && (
+                            <span className="text-slate-500 text-[10px]">{fileSize}</span>
+                          )}
                           {mat.deadlineAt && (
-                            <span className="flex items-center gap-1 text-amber-700 bg-amber-50 px-1 rounded text-[10px]">
+                            <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-1 rounded text-[10px]">
                               <CalendarIcon className="w-3 h-3" />
                               Deadline: {new Date(mat.deadlineAt).toLocaleDateString()}
                             </span>
@@ -169,43 +161,63 @@ export function MaterialTable({
                   {/* Module & Batch */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     <div className="flex flex-col gap-0.5">
-                      <span className="font-medium text-slate-800 flex items-center gap-1.5">
-                        <BookOpenIcon className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="font-medium text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                        <BookOpenIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                         {mat.module?.moduleName || `Module #${mat.moduleId}`}
                       </span>
-                      <span className="text-[11px] text-slate-500 flex items-center gap-1.5">
-                        <LayersIcon className="w-3 h-3 text-slate-400" />
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                        <LayersIcon className="w-3 h-3 text-slate-400 dark:text-slate-500" />
                         {mat.batch?.batchName || `Batch #${mat.batchId}`}
+                      </span>
+                      <span
+                        className={`inline-flex self-start items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                          (mat.audienceTeams?.length ?? 0) === 0
+                            ? "bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700"
+                            : "bg-primary/10 text-primary border-primary/20"
+                        }`}
+                        title="Who can see it"
+                      >
+                        {formatAudience(mat.audienceTeams)}
                       </span>
                     </div>
                   </td>
 
-                  {/* Type / Format */}
+                  {/* Course week */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      {getTypeBadge(mat.materialType)}
-                      {mat.pageCount && mat.pageCount > 0 && (
-                        <span className="text-[11px] text-slate-500">
-                          {mat.pageCount} pages
-                        </span>
-                      )}
+                    {mat.weekNumber ? (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                        {formatWeekLabel(mat.weekNumber)}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                        {formatWeekLabel(null)}
+                      </span>
+                    )}
+                  </td>
+
+                  {/* Category / Type */}
+                  <td className="py-3.5 px-4 whitespace-nowrap">
+                    <div className="flex flex-col items-start gap-1">
+                      <CategoryBadge category={mat.category} />
+                      <div className="flex items-center gap-1.5">
+                        <TypeBadge type={mat.materialType} />
+                        {mat.pageCount && mat.pageCount > 0 ? (
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {mat.pageCount} pages
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                   </td>
 
-                  {/* Visibility */}
+                  {/* Access: visibility + download permission */}
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    {(() => {
-                      const isExpired = mat.deadlineAt ? new Date(mat.deadlineAt) < new Date() : false;
-                      const isVisible = mat.visibility === "VISIBLE" && mat.status === "ACTIVE" && !isExpired;
-
-                      if (isExpired) {
-                        return (
-                          <Badge variant="warning" size="sm">
-                            Expired (Hidden)
-                          </Badge>
-                        );
-                      }
-                      return (
+                    <div className="flex flex-col items-start gap-1">
+                      {isExpired ? (
+                        <Badge variant="warning" size="sm">
+                          Expired (Hidden)
+                        </Badge>
+                      ) : (
                         <button
                           type="button"
                           onClick={() => onToggleVisibility?.(mat)}
@@ -220,14 +232,28 @@ export function MaterialTable({
                             {isVisible ? "Visible" : "Hidden"}
                           </Badge>
                         </button>
-                      );
-                    })()}
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => onToggleDownload?.(mat)}
+                        className="cursor-pointer transition-transform active:scale-95 text-left"
+                        title="Click to toggle student download access"
+                      >
+                        <Badge
+                          variant={mat.allowDownload ? "info" : "danger"}
+                          size="sm"
+                        >
+                          {mat.allowDownload ? "Downloadable" : "No download"}
+                        </Badge>
+                      </button>
+                    </div>
                   </td>
 
                   {/* Uploaded */}
-                  <td className="py-3.5 px-4 whitespace-nowrap text-slate-500">
+                  <td className="py-3.5 px-4 whitespace-nowrap text-slate-500 dark:text-slate-400">
                     <div>{new Date(mat.uploadedAt).toLocaleDateString()}</div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-[10px] text-slate-400 dark:text-slate-500">
                       by {mat.uploader?.fullName || `User #${mat.uploadedBy}`}
                     </div>
                   </td>
@@ -238,23 +264,32 @@ export function MaterialTable({
                       {/* Download / Open Link */}
                       <a
                         href={downloadUrl}
-                        target={mat.materialType === "LINK" ? "_blank" : undefined}
+                        target={isLink ? "_blank" : undefined}
                         rel="noreferrer"
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
-                        title={mat.materialType === "LINK" ? "Open Link" : "Download File"}
+                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        title={isLink ? "Open Link" : "Download File"}
                       >
-                        {mat.materialType === "LINK" ? (
+                        {isLink ? (
                           <ExternalLinkIcon className="w-4 h-4" />
                         ) : (
                           <DownloadIcon className="w-4 h-4" />
                         )}
                       </a>
 
+                      {!mat.allowDownload && (
+                        <span
+                          className="p-1.5 text-rose-400"
+                          title="Students cannot download this material"
+                        >
+                          <LockIcon className="w-4 h-4" />
+                        </span>
+                      )}
+
                       {/* View details */}
                       <button
                         type="button"
                         onClick={() => onViewDetails(mat)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                         title="View details"
                       >
                         <EyeIcon className="w-4 h-4" />
@@ -264,7 +299,7 @@ export function MaterialTable({
                       <button
                         type="button"
                         onClick={() => onDeleteClick(mat)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                         title="Delete material"
                       >
                         <Trash2Icon className="w-4 h-4" />

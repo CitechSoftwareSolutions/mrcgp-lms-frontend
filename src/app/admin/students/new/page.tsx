@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { StudentTeamSelect } from "@/components/common/StudentTeamSelect";
+import { StudentTeam } from "@/types/material.types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,6 +12,7 @@ import {
   CourseWithBatches,
 } from "@/lib/student-api";
 import { formatCurrency, formatCurrencyDecimal } from "@/utils/currency";
+import { stripCourseMetadata } from "@/utils/course";
 import { UISelect } from "@/components/common/UISelect";
 import { UIDatePicker } from "@/components/common/UIDatePicker";
 import { useCurrencySymbol } from "@/components/payments/useCurrencySymbol";
@@ -44,7 +47,11 @@ import {
   SlidersHorizontal,
   Gift,
   BadgePercent,
+  Minus,
+  Wand2,
 } from "lucide-react";
+
+import { ALL_COUNTRIES } from "@/utils/countries";
 
 interface InstallmentRow {
   id: string;
@@ -54,30 +61,8 @@ interface InstallmentRow {
   periodLabel: string;
 }
 
-const COMMON_COUNTRIES = [
-  "United Kingdom",
-  "Sri Lanka",
-  "United Arab Emirates",
-  "India",
-  "Australia",
-  "Ireland",
-  "Pakistan",
-  "Saudi Arabia",
-  "Qatar",
-  "Oman",
-  "Kuwait",
-  "Bahrain",
-  "Singapore",
-  "Malaysia",
-  "New Zealand",
-  "Canada",
-  "United States",
-  "South Africa",
-  "Nigeria",
-  "Egypt",
-];
-
 function getFallbackSequentialCode() {
+
   const year = new Date().getFullYear();
   return `STU-${year}-0001`;
 }
@@ -90,7 +75,10 @@ function calculateInstallmentSchedule(
   count: number
 ): InstallmentRow[] {
   if (count <= 0) return [];
-  const baseAmount = (totalPrice / count).toFixed(2);
+  const totalCents = Math.round(Number(totalPrice || 0) * 100);
+  const baseCents = Math.floor(totalCents / count);
+  const remainderCents = totalCents - baseCents * count;
+
   const rows: InstallmentRow[] = [];
   const start = startDateStr ? new Date(startDateStr) : new Date();
   const totalDays = (durationWeeks || 4) * 7;
@@ -106,10 +94,14 @@ function calculateInstallmentSchedule(
         ? `${i}th Installment (Final)`
         : `${i}th Installment`;
 
+    // Put any remainder cents onto the final milestone so the sum always matches exactly
+    const rowCents = i === count ? baseCents + remainderCents : baseCents;
+    const amount = (rowCents / 100).toFixed(2);
+
     rows.push({
-      id: `inst-${i}-${Date.now()}`,
+      id: `inst-${i}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       installmentNo: i,
-      amount: baseAmount,
+      amount,
       dueDate: due.toISOString().split("T")[0],
       periodLabel: label,
     });
@@ -152,6 +144,8 @@ export default function AddNewStudentPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [selectedBatchId, setSelectedBatchId] = useState<string>("");
+  // The student's team in the chosen course; decides which materials they see
+  const [team, setTeam] = useState<StudentTeam | "">("");
 
   // Section 2: Personal Details
   const [fullName, setFullName] = useState("");
@@ -296,6 +290,15 @@ export default function AddNewStudentPage() {
     } else {
       setSelectedBatchId("");
     }
+    if (targetCourse) {
+      const effStart = (firstActiveBatch?.startDate ? firstActiveBatch.startDate.split("T")[0] : null) || startDate || todayStr;
+      const effEnd = (firstActiveBatch?.endDate ? firstActiveBatch.endDate.split("T")[0] : null) || endDate;
+      const weeks = Number(targetCourse.durationWeeks || 4);
+      const price = Number(targetCourse.price || 0);
+      setInstallments(
+        calculateInstallmentSchedule(price, effStart, effEnd, weeks, installments.length || 2)
+      );
+    }
   };
 
   // Handle Batch Selection Change
@@ -353,6 +356,38 @@ export default function AddNewStudentPage() {
     setInstallments((prev) =>
       prev.map((row) => (row.id === id ? { ...row, [field]: value } : row))
     );
+  };
+
+  const adjustInstallmentAmount = (id: string, delta: number) => {
+    setInstallments((prev) =>
+      prev.map((row) => {
+        if (row.id !== id) return row;
+        const current = parseFloat(row.amount) || 0;
+        const nextVal = Math.max(0, current + delta);
+        return { ...row, amount: nextVal.toFixed(2) };
+      })
+    );
+  };
+
+  const balanceInstallmentToCourseFee = (id: string) => {
+    if (!selectedCourse) return;
+    const otherTotalCents = installments.reduce((sum, row) => {
+      if (row.id === id) return sum;
+      return sum + (Math.round(Number(row.amount) * 100) || 0);
+    }, 0);
+    const targetCents = Math.max(0, feeCents - otherTotalCents);
+    setInstallments((prev) =>
+      prev.map((row) =>
+        row.id === id ? { ...row, amount: (targetCents / 100).toFixed(2) } : row
+      )
+    );
+    showToast("success", "Installment adjusted to balance remaining course fee!");
+  };
+
+  const autoFixInstallmentGap = () => {
+    if (!selectedCourse || installments.length === 0) return;
+    const lastRow = installments[installments.length - 1];
+    balanceInstallmentToCourseFee(lastRow.id);
   };
 
   // Helper: check if payment terms were customized from standard course pricing
@@ -430,6 +465,7 @@ export default function AddNewStudentPage() {
         courseId: selectedCourseId,
         batchId: enrollmentType === "BATCH" ? selectedBatchId : undefined,
         enrollmentType,
+        ...(team && { team }),
         startDate: enrollmentType === "INDIVIDUAL" ? startDate : undefined,
         endDate: enrollmentType === "INDIVIDUAL" ? endDate : undefined,
         paymentPlan: {
@@ -574,14 +610,14 @@ export default function AddNewStudentPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto font-sans text-slate-800 pb-20">
+    <div className="space-y-6 max-w-5xl mx-auto font-sans text-slate-800 dark:text-slate-100 pb-20">
       {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200">
           <div
             className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold ${
               toast.type === "success"
-                ? "bg-slate-900 text-white border-slate-800"
+                ? "bg-slate-900 dark:bg-slate-800 text-white border-slate-800 dark:border-slate-700"
                 : "bg-rose-900 text-white border-rose-700"
             }`}
           >
@@ -599,38 +635,46 @@ export default function AddNewStudentPage() {
       <div className="mb-2">
         <Link
           href="/admin/students"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-primary transition-colors mb-3"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary transition-colors mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Student Directory</span>
         </Link>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
               Add New Student
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Select course & enrollment cohort first, then enter personal details and customize payment plan.
             </p>
           </div>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "TEXTAREA") {
+            e.preventDefault();
+          }
+        }}
+        className="space-y-6"
+      >
         {/* ==================================================================== */}
         {/* SECTION 1: COURSE & ENROLLMENT COHORT (COURSE FIRST) */}
         {/* ==================================================================== */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 rounded-t-2xl flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 rounded-t-2xl flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
                 1
               </div>
-              <h2 className="text-sm font-bold text-slate-900">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 Course & Enrollment Cohort
               </h2>
             </div>
-            <span className="text-[11px] font-semibold text-slate-400">
+            <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
               Step 1 of 3
             </span>
           </div>
@@ -639,11 +683,11 @@ export default function AddNewStudentPage() {
             {/* 1. First: Course Selection */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-semibold text-slate-500">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   Select the main course track for the student
                 </span>
                 {selectedCourse && (
-                  <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                  <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
                     Fee: {formatMoney(Number(selectedCourse.price), currencySymbol)} • {selectedCourse.durationWeeks} Weeks
                   </span>
                 )}
@@ -664,16 +708,16 @@ export default function AddNewStudentPage() {
                 ))}
               </UISelect>
 
-              {selectedCourse?.description && (
-                <p className="text-[11px] text-slate-500 mt-1.5 line-clamp-2">
-                  {selectedCourse.description}
+              {stripCourseMetadata(selectedCourse?.description) && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 line-clamp-2">
+                  {stripCourseMetadata(selectedCourse?.description)}
                 </p>
               )}
             </div>
 
             {/* 2. Second: Enrollment Type Selector (Individual vs Mass Batch for this course) */}
-            <div className="pt-4 border-t border-slate-100 space-y-4">
-              <label className="block font-bold text-slate-900 text-xs">
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
+              <label className="block font-bold text-slate-900 dark:text-white text-xs">
                 Select Enrollment Mode for {selectedCourse ? `"${selectedCourse.courseName}"` : "Course"}
               </label>
 
@@ -684,7 +728,7 @@ export default function AddNewStudentPage() {
                   className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
                     enrollmentType === "INDIVIDUAL"
                       ? "border-primary bg-primary/10 ring-2 ring-primary/20"
-                      : "border-slate-200 hover:border-slate-300 bg-white"
+                      : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900"
                   }`}
                 >
                   <div className="flex items-start justify-between mb-3">
@@ -693,10 +737,10 @@ export default function AddNewStudentPage() {
                         <User className="w-4 h-4" />
                       </div>
                       <div>
-                        <span className="font-bold text-xs text-slate-900 block">
+                        <span className="font-bold text-xs text-slate-900 dark:text-white block">
                           Individual Student
                         </span>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
                           Custom personalized date range
                         </span>
                       </div>
@@ -709,7 +753,7 @@ export default function AddNewStudentPage() {
                       className="accent-primary mt-0.5"
                     />
                   </div>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                     Student gets isolated access duration calculated from chosen start date to expiry date.
                   </p>
                 </label>
@@ -720,7 +764,7 @@ export default function AddNewStudentPage() {
                   className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
                     enrollmentType === "BATCH"
                       ? "border-primary bg-primary/10 ring-2 ring-primary/20"
-                      : "border-slate-200 hover:border-slate-300 bg-white"
+                      : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900"
                   }`}
                 >
                   <div className="flex items-start justify-between mb-3">
@@ -729,10 +773,10 @@ export default function AddNewStudentPage() {
                         <Users className="w-4 h-4" />
                       </div>
                       <div>
-                        <span className="font-bold text-xs text-slate-900 block">
+                        <span className="font-bold text-xs text-slate-900 dark:text-white block">
                           Batch Cohort
                         </span>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
                           Join existing scheduled group
                         </span>
                       </div>
@@ -745,7 +789,7 @@ export default function AddNewStudentPage() {
                       className="accent-primary mt-0.5"
                     />
                   </div>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                     Synchronized timetable with active cohorts. Access opens & closes with batch dates.
                   </p>
                 </label>
@@ -754,14 +798,14 @@ export default function AddNewStudentPage() {
 
             {/* Individual Date Range Inputs (Only if Individual Mode) */}
             {enrollmentType === "INDIVIDUAL" && (
-              <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3 animate-in fade-in duration-150">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+              <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-850/50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-3 animate-in fade-in duration-150">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
                   <Calendar className="w-4 h-4 text-primary" />
                   <span>Individual Access Duration</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Access Start Date <span className="text-rose-500">*</span>
                     </label>
                     <UIDatePicker
@@ -783,7 +827,7 @@ export default function AddNewStudentPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Access Expiry Date <span className="text-rose-500">*</span>
                     </label>
                     <UIDatePicker
@@ -794,7 +838,7 @@ export default function AddNewStudentPage() {
                       onChange={(e) => setEndDate(e.target.value)}
                       placeholder="YYYY-MM-DD"
                     />
-                    <p className="text-[11px] text-slate-400 mt-1">
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
                       Must be strictly after start date (min 1 day later).
                     </p>
                   </div>
@@ -804,26 +848,26 @@ export default function AddNewStudentPage() {
 
             {/* Batch Selector (Only if Batch Mode) */}
             {enrollmentType === "BATCH" && (
-              <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3 animate-in fade-in duration-150">
+              <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-3 animate-in fade-in duration-150">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
                     <Users className="w-4 h-4 text-primary" />
                     <span>Select Active Course Cohort</span>
                   </div>
                   {availableBatches.length > 0 && (
-                    <span className="text-[11px] font-semibold text-slate-500">
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                       {availableBatches.length} batch{availableBatches.length > 1 ? "es" : ""} available
                     </span>
                   )}
                 </div>
 
                 {!selectedCourseId ? (
-                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
-                    <Info className="w-4 h-4 text-amber-700 shrink-0" />
+                  <div className="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs flex items-center gap-2">
+                    <Info className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
                     <span>Please select a course above to see its available cohort batches.</span>
                   </div>
                 ) : availableBatches.length === 0 ? (
-                  <div className="p-3 bg-slate-100 rounded-xl border border-slate-200 text-slate-600 text-xs flex items-center justify-between">
+                  <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs flex items-center justify-between">
                     <span>No active batches found for this course.</span>
                     <button
                       type="button"
@@ -852,23 +896,27 @@ export default function AddNewStudentPage() {
                 )}
               </div>
             )}
+
+            {selectedCourseId && (
+              <StudentTeamSelect courseId={Number(selectedCourseId)} value={team} onChange={setTeam} />
+            )}
           </div>
         </div>
 
         {/* ==================================================================== */}
         {/* SECTION 2: CANDIDATE PERSONAL DETAILS */}
         {/* ==================================================================== */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 rounded-t-2xl flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 rounded-t-2xl flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
                 2
               </div>
-              <h2 className="text-sm font-bold text-slate-900">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 Personal Information & Sign-in
               </h2>
             </div>
-            <span className="text-[11px] font-semibold text-slate-400">
+            <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
               Step 2 of 3
             </span>
           </div>
@@ -877,7 +925,7 @@ export default function AddNewStudentPage() {
             {/* Top Row: Full Name & Registration Number */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Full Name (with Title) <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
@@ -888,14 +936,14 @@ export default function AddNewStudentPage() {
                     placeholder="e.g. Dr. Sarah Jenkins"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl text-xs py-2.5 pl-9 pr-3 text-slate-800 font-medium focus:outline-none focus:border-primary focus:bg-white"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs py-2.5 pl-9 pr-3 text-slate-800 dark:text-slate-100 font-medium focus:outline-none focus:border-primary focus:bg-white dark:focus:bg-slate-900"
                   />
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold text-slate-800">
+                  <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
                     Student ID / Reg No <span className="text-rose-500">*</span>
                   </label>
                   <button
@@ -919,10 +967,10 @@ export default function AddNewStudentPage() {
                     required
                     value={studentCode}
                     onChange={(e) => setStudentCode(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl text-xs py-2.5 px-3 font-mono text-primary font-bold focus:outline-none focus:border-primary focus:bg-white"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs py-2.5 px-3 font-mono text-primary font-bold focus:outline-none focus:border-primary focus:bg-white dark:focus:bg-slate-900"
                   />
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
                   Sequential candidate registration identifier (e.g. STU-2026-0001).
                 </p>
               </div>
@@ -931,7 +979,7 @@ export default function AddNewStudentPage() {
             {/* Email & Phone */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Email Address <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
@@ -942,16 +990,16 @@ export default function AddNewStudentPage() {
                     placeholder="doctor@nhs.net"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl text-xs py-2.5 pl-9 pr-3 text-slate-800 font-medium focus:outline-none focus:border-primary focus:bg-white"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs py-2.5 pl-9 pr-3 text-slate-800 dark:text-slate-100 font-medium focus:outline-none focus:border-primary focus:bg-white dark:focus:bg-slate-900"
                   />
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
                   Credentials & confirmation will be dispatched to this email.
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Contact Number
                 </label>
                 <div className="relative">
@@ -961,7 +1009,7 @@ export default function AddNewStudentPage() {
                     placeholder="+44 7700 900077"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\s\-()]/g, ""))}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl text-xs py-2.5 pl-9 pr-3 text-slate-800 font-medium focus:outline-none focus:border-primary focus:bg-white"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs py-2.5 pl-9 pr-3 text-slate-800 dark:text-slate-100 font-medium focus:outline-none focus:border-primary focus:bg-white dark:focus:bg-slate-900"
                   />
                 </div>
               </div>
@@ -970,7 +1018,7 @@ export default function AddNewStudentPage() {
             {/* DOB & Country */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Date of Birth
                 </label>
                 <UIDatePicker
@@ -984,7 +1032,7 @@ export default function AddNewStudentPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Country of Practice / Residence
                 </label>
                 <UISelect
@@ -992,9 +1040,11 @@ export default function AddNewStudentPage() {
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
                   placeholder="-- Select Country --"
+                  searchable={true}
+                  searchPlaceholder="Search country..."
                   className="font-medium"
                 >
-                  {COMMON_COUNTRIES.map((c) => (
+                  {ALL_COUNTRIES.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -1005,7 +1055,7 @@ export default function AddNewStudentPage() {
 
             {/* Address */}
             <div>
-              <label className="block text-xs font-bold text-slate-800 mb-1.5">
+              <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                 Practice / Clinic Address
               </label>
               <div className="relative">
@@ -1015,7 +1065,7 @@ export default function AddNewStudentPage() {
                   placeholder="Royal London Hospital, Whitechapel, London"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl text-xs py-2.5 pl-9 pr-3 text-slate-800 font-medium focus:outline-none focus:border-primary focus:bg-white"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs py-2.5 pl-9 pr-3 text-slate-800 dark:text-slate-100 font-medium focus:outline-none focus:border-primary focus:bg-white dark:focus:bg-slate-900"
                 />
               </div>
             </div>
@@ -1023,7 +1073,7 @@ export default function AddNewStudentPage() {
             {/* Generated Password */}
             <div className="pt-1">
               <div className="max-w-md">
-                <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                   Initial Sign-in Password <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative flex gap-2">
@@ -1034,12 +1084,12 @@ export default function AddNewStudentPage() {
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full bg-slate-50 font-mono border border-slate-200 rounded-xl text-xs py-2.5 pl-9 pr-9 text-slate-800 font-bold focus:outline-none focus:border-primary"
+                      className="w-full bg-slate-50 dark:bg-slate-800 font-mono border border-slate-200 dark:border-slate-700 rounded-xl text-xs py-2.5 pl-9 pr-9 text-slate-800 dark:text-slate-100 font-bold focus:outline-none focus:border-primary"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -1047,13 +1097,13 @@ export default function AddNewStudentPage() {
                   <button
                     type="button"
                     onClick={() => setPassword(generateRandomPassword())}
-                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl whitespace-nowrap cursor-pointer transition-colors"
+                    className="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold rounded-xl whitespace-nowrap cursor-pointer transition-colors"
                   >
                     Generate Strong
                   </button>
                 </div>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1.5">
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1.5">
                 A welcome email with login credentials will be dispatched automatically upon submission.
               </p>
             </div>
@@ -1063,17 +1113,17 @@ export default function AddNewStudentPage() {
         {/* ==================================================================== */}
         {/* SECTION 3: PAYMENT PLAN CONFIGURATION */}
         {/* ==================================================================== */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 rounded-t-2xl flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 rounded-t-2xl flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
                 3
               </div>
-              <h2 className="text-sm font-bold text-slate-900">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 Payment Plan & Tuition Fees
               </h2>
             </div>
-            <span className="text-[11px] font-semibold text-slate-400">
+            <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
               Step 3 of 3
             </span>
           </div>
@@ -1081,7 +1131,7 @@ export default function AddNewStudentPage() {
           <div className="p-6 space-y-5">
             {/* Payment Mode Selector */}
             <div>
-              <label className="block font-bold text-slate-800 mb-2">
+              <label className="block font-bold text-slate-800 dark:text-slate-200 mb-2">
                 Choose Payment Structure {selectedCourse && `(Total: ${formatMoney(Number(selectedCourse.price), currencySymbol)})`}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1090,7 +1140,7 @@ export default function AddNewStudentPage() {
                   className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between ${
                     paymentPlanType === "FULL"
                       ? "border-primary bg-primary/5 ring-2 ring-primary/20"
-                      : "border-slate-200 hover:border-slate-300 bg-white"
+                      : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
@@ -1098,8 +1148,8 @@ export default function AddNewStudentPage() {
                       <CreditCard className="w-4 h-4 text-primary" />
                     </div>
                     <div>
-                      <span className="font-bold text-slate-900 block text-xs">Full Payment</span>
-                      <span className="text-[11px] text-slate-500">
+                      <span className="font-bold text-slate-900 dark:text-white block text-xs">Full Payment</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
                         {selectedCourse ? formatCurrency(selectedCourse.price, courseCurrency) : "Complete standard fee"}
                       </span>
                     </div>
@@ -1119,7 +1169,7 @@ export default function AddNewStudentPage() {
                   className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between ${
                     paymentPlanType === "INSTALLMENTS"
                       ? "border-primary bg-primary/5 ring-2 ring-primary/20"
-                      : "border-slate-200 hover:border-slate-300 bg-white"
+                      : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
@@ -1127,8 +1177,8 @@ export default function AddNewStudentPage() {
                       <Layers className="w-4 h-4 text-primary" />
                     </div>
                     <div>
-                      <span className="font-bold text-slate-900 block text-xs">Installments</span>
-                      <span className="text-[11px] text-slate-500">
+                      <span className="font-bold text-slate-900 dark:text-white block text-xs">Installments</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
                         Multi-part schedule
                       </span>
                     </div>
@@ -1148,7 +1198,7 @@ export default function AddNewStudentPage() {
                   className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between ${
                     paymentPlanType === "CUSTOM"
                       ? "border-primary bg-primary/5 ring-2 ring-primary/20"
-                      : "border-slate-200 hover:border-slate-300 bg-white"
+                      : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
@@ -1156,8 +1206,8 @@ export default function AddNewStudentPage() {
                       <SlidersHorizontal className="w-4 h-4 text-primary" />
                     </div>
                     <div>
-                      <span className="font-bold text-slate-900 block text-xs">Custom Payment</span>
-                      <span className="text-[11px] text-slate-500">
+                      <span className="font-bold text-slate-900 dark:text-white block text-xs">Custom Payment</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
                         Custom fee or 100% Free
                       </span>
                     </div>
@@ -1175,9 +1225,9 @@ export default function AddNewStudentPage() {
 
             {/* Custom Payment Panel */}
             {paymentPlanType === "CUSTOM" && (
-              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/90 border border-slate-200 space-y-4 animate-in fade-in duration-150">
-                <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200/80">
-                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-4 animate-in fade-in duration-150">
+                <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-700/80">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
                     <SlidersHorizontal className="w-4 h-4 text-primary" />
                     <span>Custom Tuition Fee Settings</span>
                   </div>
@@ -1191,7 +1241,7 @@ export default function AddNewStudentPage() {
                       </span>
                     </div>
                   ) : (
-                    <span className="text-[11px] font-medium text-slate-400 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg">
                       Select a course in Step 1 to view fee
                     </span>
                   )}
@@ -1203,18 +1253,18 @@ export default function AddNewStudentPage() {
                   className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
                     isCustomFree
                       ? "bg-primary/10 border-primary/30 ring-1 ring-primary/20"
-                      : "bg-white border-slate-200 hover:border-slate-300"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600"
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isCustomFree ? "bg-primary text-on-primary" : "bg-slate-100 text-slate-400"}`}>
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isCustomFree ? "bg-primary text-on-primary" : "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500"}`}>
                       <Gift className="w-4 h-4" />
                     </div>
                     <div>
-                      <span className="font-bold text-xs text-slate-900 block">
+                      <span className="font-bold text-xs text-slate-900 dark:text-white block">
                         100% Free / Tuition Fee Waiver
                       </span>
-                      <span className="text-[11px] text-slate-500 block">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                         No payment required for the student for this course ({formatCurrency(0, courseCurrency)} tuition fee)
                       </span>
                     </div>
@@ -1229,20 +1279,20 @@ export default function AddNewStudentPage() {
 
                 {/* When Free is Selected */}
                 {isCustomFree ? (
-                  <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 space-y-3 animate-in fade-in duration-150">
+                  <div className="p-4 rounded-xl bg-primary/5 dark:bg-primary/10 border border-primary/20 space-y-3 animate-in fade-in duration-150">
                     <div className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                       <div>
-                        <p className="text-xs font-bold text-slate-900">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white">
                           100% Full Tuition Waiver Active
                         </p>
-                        <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                        <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
                           The student will be registered with {formatCurrency(0, courseCurrency)} fee. Portal access is granted immediately without requiring payment or generating pending invoices.
                         </p>
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                      <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                         Waiver Justification / Scholarship Reason <span className="text-slate-400 font-normal">(Optional)</span>
                       </label>
                       <input
@@ -1250,7 +1300,7 @@ export default function AddNewStudentPage() {
                         placeholder="e.g. Full Academic Scholarship, Faculty / Reviewer Guest Pass, Partner Sponsor"
                         value={customPaymentNote}
                         onChange={(e) => setCustomPaymentNote(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded-xl text-xs py-2.5 px-3 text-slate-800 font-medium focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                        className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs py-2.5 px-3 text-slate-800 dark:text-slate-100 font-medium focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
                   </div>
@@ -1259,7 +1309,7 @@ export default function AddNewStudentPage() {
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                        <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                           Custom Tuition Amount {courseCurrency ? `(${courseCurrency})` : ""} <span className="text-rose-500">*</span>
                         </label>
                         <div className="relative">
@@ -1271,13 +1321,13 @@ export default function AddNewStudentPage() {
                             placeholder={selectedCourse ? `e.g. ${formatCurrencyDecimal(selectedCourse.price) || "0.00"}` : "e.g. 0.00"}
                             value={customPaymentAmount}
                             onChange={(e) => setCustomPaymentAmount(e.target.value)}
-                            className="w-full bg-white border border-slate-200 rounded-xl text-xs py-2.5 px-3 text-slate-900 font-bold focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs py-2.5 px-3 text-slate-900 dark:text-white font-bold focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                           />
                         </div>
-                        <p className="text-[11px] text-slate-500 mt-1">
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                           {selectedCourse ? (
                             <span>
-                              Standard course fee is <strong className="text-slate-700">{formatCurrency(selectedCourse.price, courseCurrency)}</strong>. Candidate will be invoiced for this customized amount.
+                              Standard course fee is <strong className="text-slate-700 dark:text-slate-300">{formatCurrency(selectedCourse.price, courseCurrency)}</strong>. Candidate will be invoiced for this customized amount.
                             </span>
                           ) : (
                             "The candidate will be invoiced for this specific amount instead of standard course fee."
@@ -1286,7 +1336,7 @@ export default function AddNewStudentPage() {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                        <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
                           Adjustment Note / Reason <span className="text-slate-400 font-normal">(Optional)</span>
                         </label>
                         <input
@@ -1294,17 +1344,17 @@ export default function AddNewStudentPage() {
                           placeholder="e.g. 40% Merit Scholarship, Corporate Discount, Sponsor Approved"
                           value={customPaymentNote}
                           onChange={(e) => setCustomPaymentNote(e.target.value)}
-                          className="w-full bg-white border border-slate-200 rounded-xl text-xs py-2.5 px-3 text-slate-800 font-medium focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                          className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs py-2.5 px-3 text-slate-800 dark:text-slate-100 font-medium focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                         />
-                        <p className="text-[11px] text-slate-400 mt-1">
+                        <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
                           Internal reference note attached to student&apos;s invoice and financial profile.
                         </p>
                       </div>
                     </div>
 
                     {/* Payment Deadline for Custom Amount */}
-                    <div className="pt-3 border-t border-slate-200/80">
-                      <label className="block font-bold text-slate-800 text-xs mb-2">
+                    <div className="pt-3 border-t border-slate-200/80 dark:border-slate-700/80">
+                      <label className="block font-bold text-slate-800 dark:text-slate-200 text-xs mb-2">
                         Payment Deadline
                       </label>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-2">
@@ -1321,7 +1371,7 @@ export default function AddNewStudentPage() {
                             className={`p-2.5 rounded-xl border text-xs text-center transition-all cursor-pointer ${
                               paymentDeadlinePreset === preset.key
                                 ? "bg-primary/10 text-primary border-primary/40 ring-2 ring-primary/20 font-bold shadow-2xs"
-                                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900 font-medium"
+                                : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white font-medium"
                             }`}
                           >
                             {preset.label}
@@ -1349,7 +1399,7 @@ export default function AddNewStudentPage() {
             {/* Payment Deadline Selector (For Full Payment) */}
             {paymentPlanType === "FULL" && (
               <div>
-                <label className="block font-bold text-slate-800 mb-2 text-xs">
+                <label className="block font-bold text-slate-800 dark:text-slate-200 mb-2 text-xs">
                   Payment Deadline
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-2">
@@ -1366,7 +1416,7 @@ export default function AddNewStudentPage() {
                       className={`p-2.5 rounded-xl border text-xs text-center transition-all cursor-pointer ${
                         paymentDeadlinePreset === preset.key
                           ? "bg-primary/10 text-primary border-primary/40 ring-2 ring-primary/20 font-bold shadow-2xs"
-                          : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900 font-medium"
+                          : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white font-medium"
                       }`}
                     >
                       {preset.label}
@@ -1392,10 +1442,10 @@ export default function AddNewStudentPage() {
             {paymentPlanType === "INSTALLMENTS" && (
               <div className="space-y-4 animate-in fade-in duration-150">
                 {/* Milestone Schedule Container */}
-                <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200 space-y-3.5">
+                <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3.5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div>
-                      <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
                         <Layers className="w-4 h-4 text-primary" />
                         <span>Installment Milestone Schedule</span>
                         {selectedCourse && (
@@ -1407,7 +1457,7 @@ export default function AddNewStudentPage() {
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         Due dates and amounts automatically divide across the course duration ({installments.length} milestone{installments.length > 1 ? "s" : ""}).
                       </p>
                     </div>
@@ -1416,7 +1466,7 @@ export default function AddNewStudentPage() {
                       <button
                         type="button"
                         onClick={handleAutoDistributeInstallments}
-                        className="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+                        className="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-[11px] flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
                         title="Recalculate due dates and amounts evenly across the course time period"
                       >
                         <Clock className="w-3.5 h-3.5 text-primary" />
@@ -1438,16 +1488,16 @@ export default function AddNewStudentPage() {
                     {installments.map((inst) => (
                       <div
                         key={inst.id}
-                        className="p-3 bg-white rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center shadow-2xs"
+                        className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center shadow-2xs"
                       >
                         <div className="sm:col-span-3">
-                          <span className="font-bold text-slate-900 block text-xs">
+                          <span className="font-bold text-slate-900 dark:text-white block text-xs">
                             Installment {inst.installmentNo}
                           </span>
                           <input
                             type="text"
                             placeholder="e.g. Month 1 Deposit"
-                            className="text-[11px] text-slate-500 bg-transparent border-0 p-0 focus:outline-none w-full"
+                            className="text-[11px] text-slate-500 dark:text-slate-400 bg-transparent border-0 p-0 focus:outline-none w-full"
                             value={inst.periodLabel}
                             onChange={(e) =>
                               updateInstallment(inst.id, "periodLabel", e.target.value)
@@ -1456,24 +1506,55 @@ export default function AddNewStudentPage() {
                         </div>
 
                       <div className="sm:col-span-4">
-                        <label className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-0.5">
-                          Amount ({currencySymbol})
-                        </label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          placeholder="e.g. 250.00"
-                          className="w-full bg-[#FAFDFB] border border-slate-200 rounded-lg p-2 text-xs text-slate-800 focus:outline-none focus:border-[#006c49]"
-                          value={inst.amount}
-                          onChange={(e) =>
-                            updateInstallment(inst.id, "amount", e.target.value)
-                          }
-                          required
-                        />
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500">
+                            Amount ({currencySymbol})
+                          </label>
+                          {installmentGapCents !== 0 && (
+                            <button
+                              type="button"
+                              onClick={() => balanceInstallmentToCourseFee(inst.id)}
+                              className="text-[10px] text-primary hover:text-primary-dark font-bold hover:underline transition-all cursor-pointer"
+                              title="Set this installment's amount so total equals course fee"
+                            >
+                              Auto-Balance
+                            </button>
+                          )}
+                        </div>
+                        <div className="relative flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-[#FAFDFB] dark:bg-slate-800 overflow-hidden focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+                          <button
+                            type="button"
+                            onClick={() => adjustInstallmentAmount(inst.id, -100)}
+                            className="px-2.5 py-2 text-xs font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0 border-r border-slate-200 dark:border-slate-700"
+                            title="Decrease amount by 100"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            placeholder="e.g. 250.00"
+                            className="w-full bg-transparent border-0 p-2 text-xs font-bold text-center text-slate-900 dark:text-slate-100 focus:outline-none"
+                            value={inst.amount}
+                            onChange={(e) =>
+                              updateInstallment(inst.id, "amount", e.target.value)
+                            }
+                            required
+                          />
+                          <button
+                            type="button"
+                            onClick={() => adjustInstallmentAmount(inst.id, 100)}
+                            className="px-2.5 py-2 text-xs font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0 border-l border-slate-200 dark:border-slate-700"
+                            title="Increase amount by 100"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
 
                         <div className="sm:col-span-4">
-                          <label className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-0.5">
+                          <label className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500 mb-1">
                             Due Date
                           </label>
                           <UIDatePicker
@@ -1492,7 +1573,7 @@ export default function AddNewStudentPage() {
                             type="button"
                             disabled={installments.length <= 1}
                             onClick={() => removeInstallmentRow(inst.id)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-700 hover:bg-rose-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
                             title="Remove installment"
                           >
                             <X className="w-4 h-4" />
@@ -1506,37 +1587,52 @@ export default function AddNewStudentPage() {
                 {feeCents > 0 && (
                   <div
                     role="status"
-                    className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold ${
+                    className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-xs font-semibold ${
                       installmentGapCents === 0
-                        ? "border-green-200 bg-green-50 text-green-800"
-                        : "border-amber-200 bg-amber-50 text-amber-800"
+                        ? "border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-950/40 text-green-800 dark:text-green-300"
+                        : "border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300"
                     }`}
                   >
-                    <span className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       {installmentGapCents === 0 ? (
-                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" aria-hidden="true" />
                       ) : (
-                        <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
                       )}
-                      {installmentGapCents === 0
-                        ? "The installments match the course fee"
-                        : installmentGapCents > 0
-                          ? `${formatMoney(installmentGapCents / 100, currencySymbol)} still to allocate`
-                          : `${formatMoney(-installmentGapCents / 100, currencySymbol)} over the course fee`}
-                    </span>
-                    <span>
-                      {formatMoney(installmentTotalCents / 100, currencySymbol)} of {formatMoney(feeCents / 100, currencySymbol)}
-                    </span>
+                      <span>
+                        {installmentGapCents === 0
+                          ? "The installments match the course fee exactly"
+                          : installmentGapCents > 0
+                            ? `${formatMoney(installmentGapCents / 100, currencySymbol)} still to allocate`
+                            : `${formatMoney(-installmentGapCents / 100, currencySymbol)} over the course fee`}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <span className="text-slate-700 dark:text-slate-300">
+                        {formatMoney(installmentTotalCents / 100, currencySymbol)} of {formatMoney(feeCents / 100, currencySymbol)}
+                      </span>
+                      {installmentGapCents !== 0 && (
+                        <button
+                          type="button"
+                          onClick={autoFixInstallmentGap}
+                          className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer flex items-center gap-1.5"
+                        >
+                          <Wand2 className="w-3.5 h-3.5" />
+                          <span>Auto-Adjust to Match Course Fee</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
 
                 {/* Payment Deadline for Initial Installment (Below Milestone Schedule) */}
-                <div className="pt-2 border-t border-slate-200/80">
+                <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700/80">
                   <div className="flex items-center justify-between mb-2">
-                    <label className="block font-bold text-slate-800 text-xs">
+                    <label className="block font-bold text-slate-800 dark:text-slate-200 text-xs">
                       1st Installment / Initial Deposit Deadline
                     </label>
-                    <span className="text-[11px] text-slate-400 font-medium">
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
                       Date by which student must pay first installment to confirm enrollment
                     </span>
                   </div>
@@ -1554,7 +1650,7 @@ export default function AddNewStudentPage() {
                         className={`p-2.5 rounded-xl border text-xs text-center transition-all cursor-pointer ${
                           paymentDeadlinePreset === preset.key
                             ? "bg-primary/10 text-primary border-primary/40 ring-2 ring-primary/20 font-bold shadow-2xs"
-                            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900 font-medium"
+                            : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white font-medium"
                         }`}
                       >
                         {preset.label}
@@ -1585,7 +1681,7 @@ export default function AddNewStudentPage() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3">
           <Link
             href="/admin/students"
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors text-center cursor-pointer shadow-2xs"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors text-center cursor-pointer shadow-2xs"
           >
             Cancel & Return
           </Link>
@@ -1615,18 +1711,18 @@ export default function AddNewStudentPage() {
       {/* ========================================================= */}
       {showScopeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-full overflow-hidden text-slate-800 animate-in zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800 max-w-lg w-full overflow-hidden text-slate-800 dark:text-slate-100 animate-in zoom-in-95 duration-200">
             {/* Modal Header */}
-            <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between">
+            <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shadow-xs">
                   <SlidersHorizontal className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     Payment Plan Scope
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {selectedCourse?.courseName || "Individual Student Enrollment"}
                   </p>
                 </div>
@@ -1634,7 +1730,7 @@ export default function AddNewStudentPage() {
               <button
                 type="button"
                 onClick={() => setShowScopeModal(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1642,8 +1738,8 @@ export default function AddNewStudentPage() {
 
             {/* Modal Body */}
             <div className="p-6 space-y-4">
-              <div className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-900 flex items-start gap-2.5">
-                <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+                <Info className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
                   You customized the standard payment terms for this course. How would you like to apply these changes?
                 </p>
@@ -1656,7 +1752,7 @@ export default function AddNewStudentPage() {
                   className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-start gap-3.5 ${
                     paymentScopeOption === "THIS_STUDENT_ONLY"
                       ? "border-primary bg-primary/10 ring-2 ring-primary/20"
-                      : "border-slate-200 hover:border-slate-300 bg-white"
+                      : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900"
                   }`}
                 >
                   <input
@@ -1667,10 +1763,10 @@ export default function AddNewStudentPage() {
                     className="accent-primary mt-1"
                   />
                   <div className="flex-1">
-                    <span className="font-bold text-xs text-slate-900 block">
+                    <span className="font-bold text-xs text-slate-900 dark:text-white block">
                       Apply for this student only
                     </span>
-                    <span className="text-[11px] text-slate-500 mt-0.5 block leading-relaxed">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block leading-relaxed">
                       The customized fee and schedule will be saved exclusively for {fullName || "this candidate"}. Standard course defaults remain unchanged.
                     </span>
                   </div>
@@ -1682,7 +1778,7 @@ export default function AddNewStudentPage() {
                   className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-start gap-3.5 ${
                     paymentScopeOption === "ALL_FUTURE_INDIVIDUAL_STUDENTS"
                       ? "border-primary bg-primary/10 ring-2 ring-primary/20"
-                      : "border-slate-200 hover:border-slate-300 bg-white"
+                      : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900"
                   }`}
                 >
                   <input
@@ -1693,11 +1789,11 @@ export default function AddNewStudentPage() {
                     className="accent-primary mt-1"
                   />
                   <div className="flex-1">
-                    <span className="font-bold text-xs text-slate-900 block">
+                    <span className="font-bold text-xs text-slate-900 dark:text-white block">
                       Apply for all future individual students in this course
                     </span>
-                    <span className="text-[11px] text-slate-500 mt-0.5 block leading-relaxed">
-                      Sets this payment structure as the default for upcoming individual registrations in <strong className="text-slate-700">{selectedCourse?.courseName}</strong>{courseCurrency ? ` (${courseCurrency})` : ""}. Existing/past student records are not affected.
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block leading-relaxed">
+                      Sets this payment structure as the default for upcoming individual registrations in <strong className="text-slate-700 dark:text-slate-300">{selectedCourse?.courseName}</strong>{courseCurrency ? ` (${courseCurrency})` : ""}. Existing/past student records are not affected.
                     </span>
                   </div>
                 </label>
@@ -1705,11 +1801,11 @@ export default function AddNewStudentPage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-2.5">
+            <div className="px-6 py-4 bg-slate-50/80 dark:bg-slate-800/60 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setShowScopeModal(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -1739,35 +1835,35 @@ export default function AddNewStudentPage() {
 
       {successModalData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-md w-full p-6 sm:p-7 relative text-slate-800 animate-in zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800 max-w-md w-full p-6 sm:p-7 relative text-slate-800 dark:text-slate-100 animate-in zoom-in-95 duration-200">
             {/* Success Icon */}
             <div className="flex flex-col items-center text-center mb-5">
               <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-3 shadow-inner border border-primary/20">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900">Student Account Created!</h3>
-              <p className="text-xs text-slate-500 mt-1 max-w-xs">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Student Account Created!</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs">
                 Welcome onboarding email with sign-in credentials has been dispatched to the candidate.
               </p>
             </div>
 
             {/* Credentials Card */}
-            <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 mb-5 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
-                <span className="text-slate-500 font-medium">Candidate Name</span>
-                <span className="font-bold text-slate-900">{successModalData.fullName}</span>
+            <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700 rounded-2xl p-4 mb-5 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-slate-700/60">
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Candidate Name</span>
+                <span className="font-bold text-slate-900 dark:text-white">{successModalData.fullName}</span>
               </div>
-              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
-                <span className="text-slate-500 font-medium">Student ID</span>
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-slate-700/60">
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Student ID</span>
                 <span className="font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20">{successModalData.studentCode}</span>
               </div>
-              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
-                <span className="text-slate-500 font-medium">Sign-in Email</span>
-                <span className="font-mono font-bold text-slate-900">{successModalData.email}</span>
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-slate-700/60">
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Sign-in Email</span>
+                <span className="font-mono font-bold text-slate-900 dark:text-white">{successModalData.email}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500 font-medium">Initial Password</span>
-                <span className="font-mono font-bold text-primary bg-white border border-primary/20 px-2 py-0.5 rounded-md select-all">{successModalData.password}</span>
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Initial Password</span>
+                <span className="font-mono font-bold text-primary bg-white dark:bg-slate-900 border border-primary/20 px-2 py-0.5 rounded-md select-all">{successModalData.password}</span>
               </div>
             </div>
 
@@ -1775,8 +1871,8 @@ export default function AddNewStudentPage() {
               <p
                 className={`mb-5 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold ${
                   successModalData.planNote.saved
-                    ? "border-green-200 bg-green-50 text-green-800"
-                    : "border-amber-200 bg-amber-50 text-amber-800"
+                    ? "border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-950/40 text-green-800 dark:text-green-300"
+                    : "border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300"
                 }`}
               >
                 {successModalData.planNote.saved ? (
@@ -1807,7 +1903,7 @@ export default function AddNewStudentPage() {
                     setStudentCode(getFallbackSequentialCode());
                   }
                 }}
-                className="w-full py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors text-center cursor-pointer"
+                className="w-full py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors text-center cursor-pointer"
               >
                 Register Another
               </button>

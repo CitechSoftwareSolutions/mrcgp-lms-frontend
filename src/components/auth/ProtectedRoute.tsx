@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -19,7 +20,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   useEffect(() => {
     if (!isLoading) {
       if (!isAuthenticated || !user) {
-        router.push("/login");
+        // Remember the page (e.g. a "Pay now" link from an email) so login can return to it
+        const next = `${window.location.pathname}${window.location.search}`;
+        router.push(next.startsWith("/student/") || next.startsWith("/admin/") ? `/login?next=${encodeURIComponent(next)}` : "/login");
         return;
       }
 
@@ -37,11 +40,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-3 border-[#0E9F6E] border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs font-semibold text-slate-500">Verifying session...</p>
-        </div>
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6 transition-colors">
+        <MedicalDNALoader
+          size={64}
+          speed={2.2}
+          text="Verifying Medical Session..."
+        />
       </div>
     );
   }

@@ -1,5 +1,7 @@
 import React from "react";
 import { Batch } from "../../types/batch.types";
+import { updateBatchGroupLink, sendBatchGroupLink } from "../../services/batch.service";
+import { WhatsAppGroupPanel } from "../common/WhatsAppGroupPanel";
 import { Drawer } from "../ui/Drawer";
 import { BatchStatusBadge, AccessStatusBadge, BatchTypeBadge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -19,6 +21,9 @@ interface BatchDetailDrawerProps {
   batch: Batch | null;
   onAssignClick: (batch: Batch) => void;
   onDeleteClick: (batch: Batch) => void;
+  /** The batch changed (its WhatsApp link was saved): show the saved version */
+  onBatchUpdated: (batch: Batch) => void;
+  onToast: (type: "success" | "error", message: string, title?: string) => void;
 }
 
 export function BatchDetailDrawer({
@@ -27,6 +32,8 @@ export function BatchDetailDrawer({
   batch,
   onAssignClick,
   onDeleteClick,
+  onBatchUpdated,
+  onToast,
 }: BatchDetailDrawerProps) {
   if (!batch) return null;
 
@@ -52,7 +59,7 @@ export function BatchDetailDrawer({
               onDeleteClick(batch);
             }}
             leftIcon={<Trash2Icon className="w-4 h-4" />}
-            className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+            className="text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40"
           >
             Delete Batch
           </Button>
@@ -78,7 +85,7 @@ export function BatchDetailDrawer({
     >
       <div className="flex flex-col gap-6">
         {/* Status & Key Metrics Summary */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 border border-slate-200/80 p-3.5 rounded-xl">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 p-3.5 rounded-xl">
           <div>
             <span className="text-[11px] text-slate-400 font-medium block">Status</span>
             <div className="mt-1">
@@ -99,7 +106,7 @@ export function BatchDetailDrawer({
           </div>
           <div>
             <span className="text-[11px] text-slate-400 font-medium block">Capacity</span>
-            <span className="text-xs font-semibold text-slate-900 mt-1 block">
+            <span className="text-xs font-semibold text-slate-900 dark:text-white mt-1 block">
               {batch.capacity} Students
             </span>
           </div>
@@ -110,32 +117,32 @@ export function BatchDetailDrawer({
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
             Schedule & Academic Timeline
           </h4>
-          <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 space-y-3 text-xs">
+          <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 space-y-3 text-xs">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <span className="text-[10px] text-slate-400 block font-medium">Start Date</span>
-                <span className="font-semibold text-slate-800 flex items-center gap-1.5 mt-1">
+                <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 mt-1">
                   <CalendarIcon className="w-3.5 h-3.5 text-slate-400" />
                   {startDateFormatted}
                 </span>
               </div>
               <div>
                 <span className="text-[10px] text-slate-400 block font-medium">End Date</span>
-                <span className="font-semibold text-slate-800 flex items-center gap-1.5 mt-1">
+                <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 mt-1">
                   <CalendarIcon className="w-3.5 h-3.5 text-slate-400" />
                   {endDateFormatted}
                 </span>
               </div>
               <div>
                 <span className="text-[10px] text-slate-400 block font-medium">Duration</span>
-                <span className="font-semibold text-slate-800 flex items-center gap-1.5 mt-1">
+                <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 mt-1">
                   <ClockIcon className="w-3.5 h-3.5 text-slate-400" />
                   {duration}
                 </span>
               </div>
               <div>
                 <span className="text-[10px] text-slate-400 block font-medium">Created On</span>
-                <span className="font-medium text-slate-600 block mt-1">
+                <span className="font-medium text-slate-600 dark:text-slate-400 block mt-1">
                   {createdOnFormatted}
                 </span>
               </div>
@@ -148,15 +155,15 @@ export function BatchDetailDrawer({
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
             Training Program & Curriculum
           </h4>
-          <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 space-y-3 text-xs">
+          <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 space-y-3 text-xs">
             <div className="flex items-start gap-3">
               <BookOpenIcon className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
               <div>
-                <span className="font-semibold text-slate-900 block">
+                <span className="font-semibold text-slate-900 dark:text-white block">
                   {batch.course?.courseName || `Course #${batch.courseId}`}
                 </span>
                 {batch.course?.durationWeeks && (
-                  <span className="text-[11px] text-slate-500 block mt-0.5">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                     Parent Course Duration: {batch.course.durationWeeks} weeks
                   </span>
                 )}
@@ -165,12 +172,24 @@ export function BatchDetailDrawer({
           </div>
         </div>
 
+        <WhatsAppGroupPanel
+          key={`${batch.batchId}:${batch.whatsappGroupUrl ?? ""}`}
+          url={batch.whatsappGroupUrl ?? null}
+          audience="the students in this batch"
+          onSave={async (url) => {
+            const saved = await updateBatchGroupLink(batch.batchId, url);
+            onBatchUpdated({ ...batch, ...saved, course: batch.course });
+          }}
+          onSend={() => sendBatchGroupLink(batch.batchId)}
+          onToast={onToast}
+        />
+
         {/* Enrollment Management Notice */}
-        <div className="p-4 bg-white border border-slate-200/80 rounded-xl flex items-start gap-3">
-          <UsersIcon className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+        <div className="p-4 bg-white dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 rounded-xl flex items-start gap-3">
+          <UsersIcon className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
           <div className="text-xs">
-            <span className="font-semibold text-slate-900 block">Student Assignments</span>
-            <p className="text-slate-500 mt-1 leading-relaxed">
+            <span className="font-semibold text-slate-900 dark:text-white block">Student Assignments</span>
+            <p className="text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
               Administrators can enroll candidates by student ID directly into this batch using the &ldquo;Assign Student&rdquo; action above.
             </p>
           </div>

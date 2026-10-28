@@ -15,12 +15,12 @@ import {
   AlertTriangle,
   CheckCircle2,
   HelpCircle,
-  Sparkles,
   Loader2,
   Calendar,
   Layers,
 } from "lucide-react";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 
 export default function StudentAnalyticsPage() {
   const { formatDate } = useSystemDateFormat();
@@ -99,46 +99,53 @@ export default function StudentAnalyticsPage() {
   };
 
   return (
-    <main className="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans">
+    <div className="w-full space-y-6 font-sans text-slate-800 dark:text-slate-200 pb-12">
       {/* Header */}
-      <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
         <div>
-          <div className="flex items-center gap-2.5 mb-1">
-            <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-primary text-on-primary rounded-xl shadow-xs">
               <BarChart3 className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Learning Analytics & Competency
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+              Learning Analytics
             </h1>
           </div>
-          <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
-            Real-time module mastery metrics derived from practice drills and examination papers.
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+            Real-time module mastery metrics, competency benchmarks, and performance trends derived from practice drills.
           </p>
         </div>
 
-        {/* Course Selector */}
-        {courses.length > 1 && (
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500">Course:</span>
-            <select
-              value={selectedCourseId}
-              onChange={(e) => setSelectedCourseId(Number(e.target.value))}
-              className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-            >
-              {courses.map((c) => (
-                <option key={c.course_id} value={c.course_id}>
-                  {c.course_name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        {/* Course Filter Selector in Top Right */}
+        <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
+          {courses.length > 1 && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Course:</span>
+              <select
+                id="analytics-course-selector"
+                aria-label="Filter analytics by course"
+                value={selectedCourseId}
+                onChange={(e) => setSelectedCourseId(Number(e.target.value))}
+                className="px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-primary shadow-xs cursor-pointer"
+              >
+                {courses.map((c) => (
+                  <option key={c.course_id} value={c.course_id}>
+                    {c.course_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
       </div>
 
       {loading ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-16 text-center text-slate-400 space-y-2">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto text-emerald-600" />
-          <p className="text-xs font-semibold">Aggregating competency analytics across curriculum...</p>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-16 text-center flex items-center justify-center shadow-2xs">
+          <MedicalDNALoader
+            size={56}
+            speed={2.2}
+            text="Aggregating Competency Analytics..."
+          />
         </div>
       ) : (
         <div className="space-y-10">
@@ -241,7 +248,7 @@ export default function StudentAnalyticsPage() {
 
             {trendAttempts.length === 0 ? (
               <div className="text-center py-10 text-slate-400 text-xs">
-                <Sparkles className="w-6 h-6 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
+                <Award className="w-6 h-6 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
                 No final mock attempts completed yet. Launch a Final Mock Exam to track your readiness.
               </div>
             ) : (
@@ -312,6 +319,6 @@ export default function StudentAnalyticsPage() {
           </section>
         </div>
       )}
-    </main>
+    </div>
   );
 }

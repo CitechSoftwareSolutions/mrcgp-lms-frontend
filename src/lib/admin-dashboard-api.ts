@@ -3,13 +3,17 @@ import { API_BASE, authFetch } from "./auth-api";
 export interface SummaryMetrics {
   totalStudents: number;
   activeStudents: number;
+  periodStudents?: number;
   totalCourses: number;
   activeCourses: number;
   totalBatches: number;
   activeBatches: number;
   totalEnrollments: number;
   activeEnrollments: number;
+  periodEnrollments?: number;
   totalRevenue: number;
+  periodRevenue?: number;
+  periodPaymentsCount?: number;
   pendingPayments: number;
   overduePayments: number;
   overdueInstallmentsCount: number;
@@ -48,28 +52,50 @@ export interface RevenueAnalytics {
   chartSeries: ChartSeriesPoint[];
   paymentStatusBreakdown: PaymentStatusBreakdown;
   revenueByCourse: RevenueByCourseItem[];
+  /** This period's takings by where they came from: courses, workshops, mock exams */
+  revenueBySource?: RevenueSourceItem[];
+  /** What each workshop and mock exam has taken, all time */
+  revenueByEvent?: RevenueByEventItem[];
+}
+
+export interface RevenueSourceItem {
+  source: "COURSE" | "WORKSHOP" | "MOCK_EXAM";
+  label: string;
+  revenue: number;
+  count: number;
+}
+
+export interface RevenueByEventItem {
+  kind: "WORKSHOP" | "MOCK_EXAM";
+  eventId: number;
+  title: string;
+  revenue: number;
+  bookings: number;
 }
 
 export interface RecentPaymentItem {
-  paymentId: number;
+  /** A workshop or mock exam booking has a text id */
+  paymentId: number | string;
+  /** Where the money came from; absent on older servers (a course payment) */
+  source?: "COURSE" | "WORKSHOP" | "MOCK_EXAM";
   transactionRef: string;
   amount: number;
   paymentMethod: string;
   status: "SUCCESS" | "PENDING" | "FAILED";
   paidAt: string;
   student: {
-    studentId: number;
-    studentCode: string;
+    studentId: number | null;
+    studentCode: string | null;
     fullName: string;
     email: string;
     profileImage?: string | null;
   };
   course: {
-    courseId: number;
+    courseId: number | null;
     courseName: string;
   };
   batch: {
-    batchId: number;
+    batchId: number | null;
     batchName: string;
   };
 }

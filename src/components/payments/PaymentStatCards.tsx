@@ -31,22 +31,22 @@ interface CardProps {
 
 function StatCard({ label, icon, chipClass, value, sub, isLoading }: CardProps) {
   return (
-    <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs flex flex-col justify-between gap-3 min-w-0">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs flex flex-col justify-between gap-3 min-w-0">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{label}</span>
+        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</span>
         <div className={`p-2 rounded-xl shrink-0 ${chipClass}`}>{icon}</div>
       </div>
       {isLoading ? (
         <div className="space-y-2">
-          <div className="h-7 w-28 bg-slate-200 rounded animate-pulse" />
-          <div className="h-3 w-24 bg-slate-100 rounded animate-pulse" />
+          <div className="h-7 w-28 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+          <div className="h-3 w-24 bg-slate-100 dark:bg-slate-800 rounded animate-pulse" />
         </div>
       ) : (
         <div className="min-w-0">
-          <p className="text-xl md:text-[22px] font-bold text-slate-900 leading-tight truncate" title={value}>
+          <p className="text-xl md:text-[22px] font-bold text-slate-900 dark:text-white leading-tight truncate" title={value}>
             {value}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1 leading-snug">{sub}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">{sub}</p>
         </div>
       )}
     </div>
@@ -70,7 +70,7 @@ export function PaymentStatCards({
       <StatCard
         label="Total collected"
         icon={<CreditCardIcon className="w-4 h-4" />}
-        chipClass="bg-emerald-50 text-emerald-600"
+        chipClass="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400"
         value={formatMoneyCard(kpis.collected, symbol)}
         sub={`From ${plural(kpis.successCount, "successful payment")}`}
         isLoading={isLoading}
@@ -78,7 +78,7 @@ export function PaymentStatCards({
       <StatCard
         label="Transactions"
         icon={<FileTextIcon className="w-4 h-4" />}
-        chipClass="bg-sky-50 text-sky-600"
+        chipClass="bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400"
         value={kpis.totalCount.toLocaleString("en-US")}
         sub={`${formatPercent(kpis.successRate)} success · ${kpis.pendingCount} pending · ${kpis.failedCount} failed`}
         isLoading={isLoading}
@@ -86,7 +86,7 @@ export function PaymentStatCards({
       <StatCard
         label="Average payment"
         icon={<BarChartIcon className="w-4 h-4" />}
-        chipClass="bg-slate-100 text-slate-600"
+        chipClass="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
         value={formatMoneyCard(kpis.averagePayment, symbol)}
         sub={`Largest ${formatMoneyCard(kpis.largestPayment, symbol)}`}
         isLoading={isLoading}
@@ -94,7 +94,7 @@ export function PaymentStatCards({
       <StatCard
         label="Discounts given"
         icon={<LayersIcon className="w-4 h-4" />}
-        chipClass="bg-violet-50 text-violet-600"
+        chipClass="bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400"
         value={formatMoneyCard(kpis.discountTotal, symbol)}
         sub={`On ${plural(kpis.discountCount, "payment")}`}
         isLoading={isLoading}
@@ -102,7 +102,7 @@ export function PaymentStatCards({
       <StatCard
         label="Upcoming dues"
         icon={<ClockIcon className="w-4 h-4" />}
-        chipClass="bg-amber-50 text-amber-600"
+        chipClass="bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400"
         value={snapshot ? formatMoneyCard(snapshot.upcomingAmount, symbol) : "—"}
         sub={
           snapshot
@@ -114,7 +114,7 @@ export function PaymentStatCards({
       <StatCard
         label="Overdue"
         icon={<AlertCircleIcon className="w-4 h-4" />}
-        chipClass="bg-rose-50 text-rose-600"
+        chipClass="bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400"
         value={snapshot ? formatMoneyCard(snapshot.overdueAmount, symbol) : "—"}
         sub={
           snapshot

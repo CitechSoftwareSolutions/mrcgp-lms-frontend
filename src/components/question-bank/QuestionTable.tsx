@@ -19,9 +19,9 @@ import {
   X,
   FileText,
   Layers,
-  Sparkles,
 } from 'lucide-react';
 import { QuestionPreview } from './QuestionPreview';
+import { ConfirmationModal } from '../ui/ConfirmationModal';
 
 interface QuestionTableProps {
   questions: Question[];
@@ -41,6 +41,7 @@ export const QuestionTable: React.FC<QuestionTableProps> = ({
   });
 
   const [previewQuestion, setPreviewQuestion] = useState<Question | null>(null);
+  const [questionToDelete, setQuestionToDelete] = useState<Question | null>(null);
 
   // Apply filtering
   const filteredQuestions = questions.filter((q) => {
@@ -274,11 +275,7 @@ export const QuestionTable: React.FC<QuestionTableProps> = ({
                           {/* Delete Button */}
                           <button
                             type="button"
-                            onClick={() => {
-                              if (confirm(`Are you sure you want to delete "${q.title}"?`)) {
-                                onDeleteQuestion(q.id);
-                              }
-                            }}
+                            onClick={() => setQuestionToDelete(q)}
                             className="p-1.5 text-slate-500 hover:text-[#006c49] hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-lg transition-colors"
                             title="Delete question"
                           >
@@ -311,6 +308,23 @@ export const QuestionTable: React.FC<QuestionTableProps> = ({
           </div>
         </div>
       )}
+
+      {/* Confirmation for Deleting Question */}
+      <ConfirmationModal
+        isOpen={Boolean(questionToDelete)}
+        title="Delete Question?"
+        message={`Are you sure you want to delete "${questionToDelete?.title}"? This question will be permanently removed from the question bank.`}
+        confirmLabel="Yes, Delete"
+        cancelLabel="Cancel"
+        variant="danger"
+        onConfirm={() => {
+          if (questionToDelete) {
+            onDeleteQuestion(questionToDelete.id);
+            setQuestionToDelete(null);
+          }
+        }}
+        onCancel={() => setQuestionToDelete(null)}
+      />
     </div>
   );
 };

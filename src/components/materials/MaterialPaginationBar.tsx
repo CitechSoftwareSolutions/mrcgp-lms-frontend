@@ -7,6 +7,8 @@ interface MaterialPaginationBarProps {
   onPageChange: (newPage: number) => void;
   onLimitChange: (newLimit: number) => void;
   isLoading?: boolean;
+  /** What is being counted, e.g. "recordings" */
+  itemLabel?: string;
 }
 
 export function MaterialPaginationBar({
@@ -14,6 +16,7 @@ export function MaterialPaginationBar({
   onPageChange,
   onLimitChange,
   isLoading,
+  itemLabel = "materials",
 }: MaterialPaginationBarProps) {
   const { page, limit, total, totalPages } = pagination;
 
@@ -21,13 +24,13 @@ export function MaterialPaginationBar({
   const endItem = Math.min(page * limit, total);
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
       {/* Left: Summary text */}
       <div className="flex items-center gap-2">
         <span>
-          Showing <strong className="text-slate-900">{startItem}</strong> to{" "}
-          <strong className="text-slate-900">{endItem}</strong> of{" "}
-          <strong className="text-slate-900">{total}</strong> materials
+          Showing <strong className="text-slate-900 dark:text-white">{startItem}</strong> to{" "}
+          <strong className="text-slate-900 dark:text-white">{endItem}</strong> of{" "}
+          <strong className="text-slate-900 dark:text-white">{total}</strong> {itemLabel}
         </span>
       </div>
 
@@ -35,7 +38,7 @@ export function MaterialPaginationBar({
       <div className="flex items-center gap-3">
         {/* Items per page */}
         <div className="flex items-center gap-1.5">
-          <label htmlFor="per-page-select" className="text-slate-500 whitespace-nowrap">
+          <label htmlFor="per-page-select" className="text-slate-500 dark:text-slate-400 whitespace-nowrap">
             Per page:
           </label>
           <select
@@ -43,7 +46,7 @@ export function MaterialPaginationBar({
             value={limit}
             onChange={(e) => onLimitChange(Number(e.target.value))}
             disabled={isLoading}
-            className="border border-slate-200 rounded-md px-2 py-1 bg-white text-slate-800 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer disabled:opacity-50"
+            className="border border-slate-200 dark:border-slate-700 rounded-md px-2 py-1 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer disabled:opacity-50"
           >
             <option value="10">10</option>
             <option value="20">20</option>
@@ -64,7 +67,7 @@ export function MaterialPaginationBar({
             Previous
           </Button>
 
-          <span className="px-2.5 py-1 text-xs font-semibold text-slate-700">
+          <span className="px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
             Page {page} of {Math.max(totalPages, 1)}
           </span>
 

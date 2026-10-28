@@ -1,8 +1,89 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+
+interface PasswordCondition {
+  id: string;
+  label: string;
+  met: boolean;
+}
+
+interface PasswordAnalysis {
+  conditions: PasswordCondition[];
+  metCount: number;
+  strengthLabel: string;
+  strengthColor: string;
+  strengthTextColor: string;
+  activeBars: number;
+}
+
+function evaluatePassword(password: string): PasswordAnalysis {
+  const conditions: PasswordCondition[] = [
+    { id: "length", label: "At least 8 characters", met: password.length >= 8 },
+    { id: "upper", label: "Uppercase letter (A-Z)", met: /[A-Z]/.test(password) },
+    { id: "lower", label: "Lowercase letter (a-z)", met: /[a-z]/.test(password) },
+    { id: "number", label: "One number (0-9)", met: /[0-9]/.test(password) },
+    { id: "special", label: "Special symbol (!@#$...)", met: /[^A-Za-z0-9]/.test(password) },
+  ];
+
+  const metCount = conditions.filter((c) => c.met).length;
+
+  if (!password) {
+    return {
+      conditions,
+      metCount: 0,
+      strengthLabel: "Enter a password",
+      strengthColor: "bg-slate-200",
+      strengthTextColor: "text-slate-400",
+      activeBars: 0,
+    };
+  }
+
+  if (metCount <= 2) {
+    return {
+      conditions,
+      metCount,
+      strengthLabel: "Weak",
+      strengthColor: "bg-rose-500",
+      strengthTextColor: "text-rose-600",
+      activeBars: 1,
+    };
+  }
+
+  if (metCount === 3) {
+    return {
+      conditions,
+      metCount,
+      strengthLabel: "Fair",
+      strengthColor: "bg-amber-500",
+      strengthTextColor: "text-amber-600",
+      activeBars: 2,
+    };
+  }
+
+  if (metCount === 4) {
+    return {
+      conditions,
+      metCount,
+      strengthLabel: "Good",
+      strengthColor: "bg-emerald-500",
+      strengthTextColor: "text-emerald-600",
+      activeBars: 3,
+    };
+  }
+
+  return {
+    conditions,
+    metCount,
+    strengthLabel: password.length >= 12 ? "Very Strong" : "Strong",
+    strengthColor: "bg-emerald-600",
+    strengthTextColor: "text-emerald-700",
+    activeBars: 4,
+  };
+}
 
 function LoginForm() {
   const router = useRouter();
@@ -19,6 +100,8 @@ function LoginForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const pwdAnalysis = evaluatePassword(newPassword);
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -61,8 +144,8 @@ function LoginForm() {
         return;
       }
 
-      // If user came via onboarding link (initial query param), transition to First-Time Password Change step
-      const hasInitialParam = Boolean(searchParams.get("initial"));
+      // If user came via onboarding link (initial or password query param), transition to First-Time Password Change step
+      const hasInitialParam = Boolean(searchParams.get("initial") || searchParams.get("password"));
       if (hasInitialParam) {
         setIsFirstTimeMode(true);
         return;
@@ -110,7 +193,7 @@ function LoginForm() {
         currentPassword: password,
         newPassword,
       });
-      // firstTimeLogin automatically redirects to /student/learn
+      // firstTimeLogin automatically redirects to /student/dashboard
     } catch (err: any) {
       if (err.errors) {
         setFieldErrors(err.errors);
@@ -123,182 +206,32 @@ function LoginForm() {
   };
 
   return (
-    <div className="login-root min-h-screen relative overflow-hidden font-sans text-[#122A22] flex items-center justify-center px-4">
-      {/* Import Fraunces and Inter fonts */}
-      <style jsx global>{`
-        @import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap");
+    <div
+      style={{ colorScheme: "light" }}
+      className="login-root min-h-screen relative overflow-hidden font-sans text-[#122A22] flex items-center justify-center p-4 sm:p-6 select-none"
+    >
+      {/* Light Theme Specular Light Shaft & Glowing Orbs */}
+      <div className="light-beam-shaft" aria-hidden="true" />
+      <div
+        className="ambient-glow-orb top-[-10%] right-[15%] w-[450px] h-[450px] bg-emerald-200/35"
+        aria-hidden="true"
+      />
+      <div
+        className="ambient-glow-orb bottom-[-10%] left-[10%] w-[500px] h-[500px] bg-teal-100/40"
+        aria-hidden="true"
+      />
 
-        .login-root {
-          background: radial-gradient(circle at 50% 22%, #ffffff 0%, #ffffff 45%, #f6fcf9 100%);
-        }
-
-        .ambient-orb {
-          background: #ffffff;
-          border: 1.5px solid #dcf3e8;
-          box-shadow: 0 10px 26px -12px rgba(14, 159, 110, 0.22);
-        }
-
-        .field-input {
-          background-color: #fafdfb;
-          border: 1.5px solid #e7eeea;
-          transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
-        }
-        .field-input:focus {
-          outline: none;
-          background-color: #ffffff;
-          border-color: #0e9f6e;
-          box-shadow: 0 0 0 4px rgba(14, 159, 110, 0.12);
-        }
-
-        .entrance {
-          animation: cardIn 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
-        }
-        @keyframes cardIn {
-          from {
-            opacity: 0;
-            transform: translateY(14px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        @keyframes floatOrbTop {
-          0%,
-          100% {
-            transform: translate(-50%, 0);
-          }
-          50% {
-            transform: translate(-50%, -9px);
-          }
-        }
-        @keyframes floatOrbLeft {
-          0%,
-          100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(-11px);
-          }
-        }
-        @keyframes floatOrbRight {
-          0%,
-          100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(9px);
-          }
-        }
-
-        .animate-float-top {
-          animation: floatOrbTop 6s ease-in-out infinite;
-        }
-        .animate-float-left {
-          animation: floatOrbLeft 7s ease-in-out infinite;
-        }
-        .animate-float-right {
-          animation: floatOrbRight 6.5s ease-in-out infinite 0.6s;
-        }
-
-        .font-fraunces {
-          font-family: "Fraunces", Georgia, serif;
-        }
-      `}</style>
-
-      {/* Ambient floating marker - Top Heart */}
-      <div className="ambient-orb absolute top-6 sm:top-8 left-1/2 -translate-x-1/2 w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center z-0 animate-float-top">
-        <svg
-          className="w-7 h-7 sm:w-8 sm:h-8 text-[#0B4D3C]"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-          <path d="M12 9v4l2-2 1.5 2" />
-        </svg>
-      </div>
-
-      {/* Ambient floating marker - Left */}
-      <div className="ambient-orb absolute top-[30%] left-[5%] md:left-[10%] lg:left-[14%] w-20 h-20 sm:w-24 sm:h-24 rounded-full items-center justify-center z-0 animate-float-left hidden sm:flex">
-        <svg
-          className="w-10 h-10 sm:w-11 sm:h-11 text-[#0B4D3C]"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path d="m8 8 3-3M16 16l3-3M12 10.5l2-2M10 13.5l2-2M9 5a8.7 8.7 0 0 0 6 6 8.7 8.7 0 0 1 4 4.5M5 9a8.7 8.7 0 0 1 4.5 4 8.7 8.7 0 0 0 6 6M5 19l3-3M16 8l3-3" />
-        </svg>
-      </div>
-
-      {/* Ambient floating marker - Right */}
-      <div className="ambient-orb absolute top-[36%] right-[5%] md:right-[10%] lg:right-[14%] w-20 h-20 sm:w-24 sm:h-24 rounded-full items-center justify-center z-0 animate-float-right hidden sm:flex">
-        <svg
-          className="w-10 h-10 sm:w-11 sm:h-11 text-[#0B4D3C]"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.8"
-          viewBox="0 0 24 24"
-        >
-          <path d="M4.8 2.5v5.5a7.2 7.2 0 0 0 14.4 0V2.5" />
-          <path d="M2.5 2.5h4.5M17 2.5h4.5" />
-          <path d="M12 15.2v2.3a4.5 4.5 0 0 0 9 0v-1" />
-          <circle cx="21" cy="16.5" fill="currentColor" r="1.5" />
-        </svg>
-      </div>
-
-      {/* Login Card */}
-      <main className="entrance w-full max-w-[400px] bg-white rounded-[24px] shadow-[0_24px_60px_-20px_rgba(14,159,110,0.16),0_6px_18px_-6px_rgba(15,23,20,0.06)] border border-slate-100 px-7 py-8 sm:py-9 relative z-10">
+      {/* Glassmorphic Login Card */}
+      <main className="entrance-anim w-full max-w-[400px] glass-login-card rounded-[28px] px-7 py-8 sm:py-9 relative z-10">
         {/* Site Emblem Logo */}
         <div className="flex flex-col items-center justify-center mb-4">
-          {logoUrl ? (
-            <div className="w-16 h-16 relative flex items-center justify-center rounded-2xl p-1.5 bg-slate-50 border border-slate-100 shadow-xs">
-              <img src={logoUrl} alt="LMS Logo" className="w-full h-full object-contain" />
-            </div>
-          ) : (
-            <div className="w-16 h-16 relative flex items-center justify-center">
-              <svg
-                viewBox="30 20 340 300"
-                className="w-full h-full drop-shadow-sm"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                {/* Green Heart Contour */}
-                <path
-                  d="M200,85 C165,20 70,25 55,110 C40,195 160,265 200,295 C240,265 360,195 345,110 C330,25 235,20 200,85 Z"
-                  fill="none"
-                  stroke="#4EA72E"
-                  strokeWidth="18"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-
-                {/* Central Figures in Blue */}
-                <g fill="#005A9E">
-                  {/* Center Main Figure */}
-                  <circle cx="200" cy="118" r="26" />
-                  <path d="M162,180 C162,153 178,147 200,147 C222,147 238,153 238,180 L238,266 L200,290 L162,266 Z" />
-
-                  {/* Left Figure */}
-                  <circle cx="146" cy="160" r="17" />
-                  <path d="M124,200 C124,185 133,179 146,179 C159,179 161,185 161,200 L161,242 L137,250 L124,236 Z" />
-
-                  {/* Right Figure */}
-                  <circle cx="254" cy="160" r="17" />
-                  <path d="M239,200 C239,185 241,179 254,179 C267,179 276,185 276,200 L276,236 L263,250 L239,242 Z" />
-                </g>
-              </svg>
-            </div>
-          )}
+          <div className="w-20 h-20 relative flex items-center justify-center">
+            <img
+              src={logoUrl || "/logo.png"}
+              alt="Family Medicine Forum"
+              className="w-full h-full object-contain"
+            />
+          </div>
         </div>
 
         {/* Dynamic Header */}
@@ -328,14 +261,32 @@ function LoginForm() {
           </>
         )}
 
-        {/* Session Expired Notice */}
-        {searchParams.get("reason") === "session_expired" && !errorMessage && (
+        {/* Session Expired / Concurrent Notices */}
+        {!errorMessage && searchParams.get("reason") === "session_expired" && (
           <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2">
             <svg className="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="10" />
               <polyline points="12 6 12 14 16 14" />
             </svg>
-            <span>Your session has expired due to 15 minutes of inactivity. Please sign in again.</span>
+            <span>Your session expired after 15 minutes away from the site. Please sign in again.</span>
+          </div>
+        )}
+
+        {!errorMessage && searchParams.get("reason") === "concurrent_tab" && (
+          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2">
+            <svg className="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span>You have been signed out because this account was opened in another browser tab.</span>
+          </div>
+        )}
+
+        {!errorMessage && searchParams.get("reason") === "concurrent_browser" && (
+          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2">
+            <svg className="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span>You have been signed out because this account was signed into from another browser or device.</span>
           </div>
         )}
 
@@ -448,12 +399,12 @@ function LoginForm() {
               </div>
 
               <div className="flex justify-end">
-                <a
+                <Link
                   className="text-[13px] font-medium text-[#0E9F6E] hover:text-[#0B4D3C] transition-colors"
                   href="/forgot-password"
                 >
                   Forgot password?
-                </a>
+                </Link>
               </div>
 
               <button
@@ -488,10 +439,15 @@ function LoginForm() {
                     id="newPassword"
                     name="newPassword"
                     type={showNewPassword ? "text" : "password"}
-                    placeholder="At least 8 characters"
+                    placeholder="Create a strong password"
                     autoComplete="new-password"
                     value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      if (fieldErrors.newPassword) {
+                        setFieldErrors((prev) => ({ ...prev, newPassword: "" }));
+                      }
+                    }}
                   />
                   <button
                     aria-label="Toggle new password visibility"
@@ -514,6 +470,61 @@ function LoginForm() {
                 {fieldErrors.newPassword && (
                   <p className="text-[11px] text-rose-600 font-medium mt-1">{fieldErrors.newPassword}</p>
                 )}
+
+                {/* Password Strength & Criteria Card */}
+                <div className="mt-2.5 p-3 rounded-xl bg-slate-50/90 border border-slate-200/80 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-500 font-medium">Password Strength:</span>
+                    <span className={`font-semibold transition-colors duration-200 ${pwdAnalysis.strengthTextColor}`}>
+                      {pwdAnalysis.strengthLabel}
+                    </span>
+                  </div>
+
+                  {/* 4 Segmented Strength Indicator */}
+                  <div className="grid grid-cols-4 gap-1.5 h-1.5 w-full">
+                    {[0, 1, 2, 3].map((barIdx) => (
+                      <div
+                        key={barIdx}
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          barIdx < pwdAnalysis.activeBars
+                            ? pwdAnalysis.strengthColor
+                            : "bg-slate-200"
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Password Conditions Checklist */}
+                  <div className="pt-2 border-t border-slate-200/60">
+                    <p className="text-[11px] font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
+                      <svg className="w-3.5 h-3.5 text-[#0E9F6E]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                      </svg>
+                      <span>To make it strong, include:</span>
+                    </p>
+                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-1">
+                      {pwdAnalysis.conditions.map((cond) => (
+                        <li
+                          key={cond.id}
+                          className={`flex items-center gap-1.5 text-[11px] transition-colors duration-150 ${
+                            cond.met ? "text-emerald-700 font-medium" : "text-slate-400"
+                          }`}
+                        >
+                          {cond.met ? (
+                            <svg className="w-3.5 h-3.5 text-[#0E9F6E] shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                          ) : (
+                            <span className="w-3.5 h-3.5 flex items-center justify-center shrink-0">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+                            </span>
+                          )}
+                          <span>{cond.label}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               </div>
 
               {/* Confirm Password Field */}
@@ -532,7 +543,12 @@ function LoginForm() {
                     placeholder="Re-enter your new password"
                     autoComplete="new-password"
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      if (fieldErrors.confirmPassword) {
+                        setFieldErrors((prev) => ({ ...prev, confirmPassword: "" }));
+                      }
+                    }}
                   />
                   <button
                     aria-label="Toggle confirm password visibility"
@@ -552,6 +568,25 @@ function LoginForm() {
                     )}
                   </button>
                 </div>
+                {confirmPassword && newPassword && (
+                  <div className="flex items-center gap-1.5 mt-1.5 text-[11px]">
+                    {newPassword === confirmPassword ? (
+                      <span className="text-emerald-700 font-medium flex items-center gap-1">
+                        <svg className="w-3.5 h-3.5 text-[#0E9F6E]" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                        Passwords match
+                      </span>
+                    ) : (
+                      <span className="text-rose-500 font-medium flex items-center gap-1">
+                        <svg className="w-3.5 h-3.5 text-rose-500" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                        </svg>
+                        Passwords do not match
+                      </span>
+                    )}
+                  </div>
+                )}
                 {fieldErrors.confirmPassword && (
                   <p className="text-[11px] text-rose-600 font-medium mt-1">{fieldErrors.confirmPassword}</p>
                 )}
@@ -585,16 +620,49 @@ function LoginForm() {
   );
 }
 
+function LoginSkeleton() {
+  return (
+    <div
+      style={{ colorScheme: "light" }}
+      className="login-root min-h-screen relative overflow-hidden font-sans text-[#122A22] flex items-center justify-center p-4 sm:p-6 select-none"
+    >
+      <div className="light-beam-shaft" aria-hidden="true" />
+      <div
+        className="ambient-glow-orb top-[-10%] right-[15%] w-[450px] h-[450px] bg-emerald-200/35"
+        aria-hidden="true"
+      />
+      <div
+        className="ambient-glow-orb bottom-[-10%] left-[10%] w-[500px] h-[500px] bg-teal-100/40"
+        aria-hidden="true"
+      />
+      <main className="w-full max-w-[400px] glass-login-card rounded-[28px] px-7 py-8 sm:py-9 relative z-10">
+        <div className="flex flex-col items-center justify-center mb-4">
+          <div className="w-20 h-20 relative flex items-center justify-center">
+            <img
+              src="/logo.png"
+              alt="Family Medicine Forum"
+              className="w-full h-full object-contain"
+            />
+          </div>
+        </div>
+        <div className="h-7 w-40 bg-slate-200/50 rounded-lg mx-auto mb-2" />
+        <div className="h-4 w-56 bg-slate-200/30 rounded-md mx-auto mb-6" />
+        <div className="space-y-4">
+          <div className="h-11 bg-slate-100/70 rounded-xl" />
+          <div className="h-11 bg-slate-100/70 rounded-xl" />
+          <div className="h-11 bg-emerald-600/70 rounded-xl mt-6" />
+        </div>
+      </main>
+    </div>
+  );
+}
+
 export default function LoginPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#f6fcf9]">
-          <div className="w-8 h-8 border-3 border-[#006c49] border-t-transparent rounded-full animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<LoginSkeleton />}>
       <LoginForm />
     </Suspense>
   );
 }
+
+

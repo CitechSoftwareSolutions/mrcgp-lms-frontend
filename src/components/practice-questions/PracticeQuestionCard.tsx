@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   ArrowRight,
   RotateCcw,
-  Sparkles,
 } from "lucide-react";
 import { PracticeQuestion, checkPracticeQuestion, CheckAnswerResult } from "@/lib/api";
 import FeedbackBox from "./FeedbackBox";
@@ -302,7 +301,7 @@ export const PracticeQuestionCard: React.FC<PracticeQuestionCardProps> = ({
               </>
             ) : (
               <>
-                <Sparkles className="w-4 h-4" /> Check Answer
+                <CheckCircle2 className="w-4 h-4" /> Check Answer
               </>
             )}
           </button>

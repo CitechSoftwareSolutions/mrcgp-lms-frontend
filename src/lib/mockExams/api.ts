@@ -1,4 +1,5 @@
 import { API_BASE, ApiError } from "@/lib/api";
+import { authFetch } from "@/lib/auth-api";
 
 export type MockExamOption = {
   option_id: number;
@@ -139,8 +140,85 @@ export async function submitMockExamAttemptApi(
   });
 }
 
+/** Like safeFetchJson, but signed in: the attempt endpoints only answer to the student they belong to */
+async function authJson<T>(url: string): Promise<T> {
+  const res = await authFetch(url);
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json || json.success === false) {
+    throw new ApiError(json?.message || `Request failed with status ${res.status}`, json?.errors);
+  }
+  return (json.data !== undefined ? json.data : json) as T;
+}
+
 export async function getMockExamAttemptApi(attemptId: number): Promise<any> {
-  return await safeFetchJson(`${API_BASE}/mock-exams/attempts/${attemptId}`);
+  return await authJson<any>(`${API_BASE}/mock-exams/attempts/${attemptId}`);
+}
+
+// ── Review of a submitted attempt ──────────────────────────────────────────
+
+export type ReviewOption = {
+  option_id: number;
+  option_text: string;
+  is_correct: boolean;
+  is_selected: boolean;
+  /** Why this option is right or wrong */
+  explanation: string | null;
+};
+
+export type ReviewQuestionStatus = "correct" | "incorrect" | "unanswered";
+
+export type ReviewQuestion = {
+  question_id: number;
+  question_order: number;
+  question_text: string;
+  question_type: string;
+  marks: number;
+  /** The overall explanation of the question */
+  explanation: string | null;
+  status: ReviewQuestionStatus;
+  selected_option_id: number | null;
+  answer_text: string | null;
+  options: ReviewOption[];
+};
+
+export type AttemptReview = {
+  attempt_id: number;
+  attempt_number: number;
+  status: string;
+  exam_source: string | null;
+  course_name: string | null;
+  module_name: string | null;
+  submitted_at: string | null;
+  score: number | null;
+  total_marks: number | null;
+  percentage: number | null;
+  /** False for older attempts, whose skipped questions were never recorded */
+  includes_unanswered: boolean;
+  summary: { total: number; correct: number; incorrect: number; unanswered: number };
+  questions: ReviewQuestion[];
+};
+
+export type AttemptSummary = {
+  attempt_id: number;
+  attempt_number: number;
+  exam_source: string;
+  course_name: string | null;
+  module_name: string | null;
+  total_questions: number;
+  submitted_at: string | null;
+  score: number | null;
+  total_marks: number | null;
+  percentage: number | null;
+};
+
+/** Calls GET /api/mock-exams/attempts/:id/review (submitted attempts only) */
+export async function getAttemptReviewApi(attemptId: number): Promise<AttemptReview> {
+  return await authJson<AttemptReview>(`${API_BASE}/mock-exams/attempts/${attemptId}/review`);
+}
+
+/** Calls GET /api/students/:id/mock-exam-attempts: a student's submitted attempts, newest first */
+export async function listAttemptsApi(studentId: number, limit = 10): Promise<AttemptSummary[]> {
+  return await authJson<AttemptSummary[]>(`${API_BASE}/students/${studentId}/mock-exam-attempts?limit=${limit}`);
 }
 
 export async function getFinalMockStatusApi(

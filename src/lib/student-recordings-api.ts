@@ -1,5 +1,5 @@
 import { API_BASE } from './api';
-import { authStorage } from './auth-api';
+import { authFetch } from './auth-api';
 
 export type StudentRecordingItem = {
   material_id: number;
@@ -17,6 +17,8 @@ export type StudentRecordingItem = {
   watched_secs: number;
   is_completed: boolean;
   is_locked: boolean;
+  lock_reason?: string;
+  uploaded_at?: string;
 };
 
 export type StudentRecordingsResponse = {
@@ -33,6 +35,8 @@ export type SinglePlayerResponse = {
     title: string;
     description?: string | null;
     file_url: string;
+    /** The Vimeo video ID; the player builds the embed from it. Empty for older file-based recordings. */
+    vimeo_video_id?: string | null;
     thumbnail_url?: string | null;
     duration_secs: number;
     module_id: number;
@@ -63,12 +67,7 @@ export type SinglePlayerResponse = {
 };
 
 async function safeJsonFetch(url: string, options?: RequestInit) {
-  const headers = new Headers(options?.headers || {});
-  const token = authStorage.getAccessToken();
-  if (token && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
-  const res = await fetch(url, { ...options, headers });
+  const res = await authFetch(url, options);
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
     const text = await res.text();
@@ -92,22 +91,11 @@ export async function fetchStudentRecordingsApi(params?: {
   if (params?.module_id) query.set('module_id', String(params.module_id));
   if (params?.search) query.set('search', params.search);
 
-  try {
-    const json = await safeJsonFetch(`${API_BASE}/student-portal/recordings?${query.toString()}`, {
-      cache: 'no-store',
-    });
-    return json.data;
-  } catch (err) {
-    console.error('Backend student recordings error:', err);
-    const user = authStorage.getUser();
-    return {
-      student_name: user?.fullName || '',
-      student_code: user?.student?.studentCode || (user?.userId ? `STU-${user.userId}` : ''),
-      student_id: user?.student?.studentCode || (user?.userId ? `STU-${user.userId}` : ''),
-      phone_number: user?.phone || '',
-      recordings: [],
-    };
-  }
+  // A failure is reported, not turned into an empty list: "no lectures" must mean there really are none
+  const json = await safeJsonFetch(`${API_BASE}/student-portal/recordings?${query.toString()}`, {
+    cache: 'no-store',
+  });
+  return json.data;
 }
 
 export async function fetchStudentRecordingByIdApi(

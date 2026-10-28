@@ -13,7 +13,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans antialiased text-slate-800">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col font-sans antialiased text-slate-800 dark:text-slate-100 transition-colors">
       {/* Top Header */}
       <AdminHeader
         onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)}
@@ -28,7 +28,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         />
 
         {/* Main Content Area - Aligned directly to right of sidebar */}
-        <main className="flex-1 min-w-0 bg-slate-50 p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 min-w-0 bg-slate-50 dark:bg-slate-950 p-4 sm:p-6 lg:p-8 transition-colors">
           <div className="max-w-7xl mx-auto w-full">
             {children}
           </div>

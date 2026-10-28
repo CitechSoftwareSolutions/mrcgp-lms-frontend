@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { RichTextEditor } from '@/components/common/RichTextEditor';
-import { FileText, Sparkles, CheckCircle, Info } from 'lucide-react';
+import { FileText, CheckCircle, Info } from 'lucide-react';
 
 interface OptionEditorEssayProps {
   modelAnswer: string;

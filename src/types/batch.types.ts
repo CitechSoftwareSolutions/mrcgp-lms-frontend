@@ -21,6 +21,7 @@ export interface Batch {
   capacity: number;
   accessStatus: AccessStatus;
   status: BatchStatus;
+  whatsappGroupUrl?: string | null;
   createdAt: string;
   course?: CourseSummary;
 }
@@ -48,12 +49,16 @@ export interface CreateBatchInput {
   capacity: number;
   accessStatus?: AccessStatus;
   status?: BatchStatus;
+  whatsappGroupUrl?: string;
 }
 
 export interface AssignStudentInput {
-  studentId: number;
+  /** The student's ID as shown across the admin portal, e.g. "STU-2026-0001" */
+  studentCode: string;
   accessStatus?: AccessStatus;
   status?: EnrollmentStatus;
+  /** The student's team in the course (Online/Physical x Individual/Group) */
+  team?: "ONLINE_INDIVIDUAL" | "ONLINE_GROUP" | "PHYSICAL_INDIVIDUAL" | "PHYSICAL_GROUP";
 }
 
 export interface EnrollmentResult {

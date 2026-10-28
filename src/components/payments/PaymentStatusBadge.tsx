@@ -10,9 +10,9 @@ import { STATUS_LABELS } from "../../utils/paymentAnalytics";
 type Tone = "green" | "amber" | "rose";
 
 const TONES: Record<Tone, { pill: string; dot: string }> = {
-  green: { pill: "bg-green-50 text-green-700 border-green-200/80", dot: "bg-green-500" },
-  amber: { pill: "bg-amber-50 text-amber-800 border-amber-200/80", dot: "bg-amber-500" },
-  rose: { pill: "bg-rose-50 text-rose-700 border-rose-200/80", dot: "bg-rose-500" },
+  green: { pill: "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 border-green-200/80 dark:border-green-900/50", dot: "bg-green-500" },
+  amber: { pill: "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-900/50", dot: "bg-amber-500" },
+  rose: { pill: "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200/80 dark:border-rose-900/50", dot: "bg-rose-500" },
 };
 
 export function StatusPill({

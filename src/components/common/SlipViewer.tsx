@@ -55,7 +55,7 @@ export function SlipViewer({ slipId, mimeType, fileName, className = "h-[60vh]" 
   if (!isCurrent) {
     return (
       <div
-        className={`${className} rounded-xl bg-slate-100 animate-pulse flex items-center justify-center text-xs text-slate-500`}
+        className={`${className} rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse flex items-center justify-center text-xs text-slate-500 dark:text-slate-400`}
         aria-busy="true"
       >
         Loading slip...
@@ -67,7 +67,7 @@ export function SlipViewer({ slipId, mimeType, fileName, className = "h-[60vh]" 
     return (
       <div
         role="alert"
-        className={`${className} rounded-xl border border-rose-200 bg-rose-50 flex items-center justify-center text-center px-6 text-xs text-rose-700`}
+        className={`${className} rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/50 flex items-center justify-center text-center px-6 text-xs text-rose-700 dark:text-rose-300`}
       >
         {loaded.error || "Could not load the slip file."}
       </div>
@@ -78,7 +78,7 @@ export function SlipViewer({ slipId, mimeType, fileName, className = "h-[60vh]" 
 
   return (
     <div className="space-y-2">
-      <div className={`${className} rounded-xl border border-slate-200 bg-slate-50 overflow-auto`}>
+      <div className={`${className} rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 overflow-auto`}>
         {isPdf ? (
           <iframe src={loaded.url} title={`Bank slip ${fileName}`} className="w-full h-full min-h-[24rem]" />
         ) : (
@@ -87,15 +87,15 @@ export function SlipViewer({ slipId, mimeType, fileName, className = "h-[60vh]" 
           <img src={loaded.url} alt={`Bank slip ${fileName}`} className="block max-w-full mx-auto" />
         )}
       </div>
-      <div className="flex items-center justify-between gap-3 text-[11px] text-slate-500">
+      <div className="flex items-center justify-between gap-3 text-[11px] text-slate-500 dark:text-slate-400">
         <span className="truncate" title={fileName}>
           {fileName}
         </span>
         <span className="flex items-center gap-3 shrink-0">
-          <a href={loaded.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 hover:underline">
+          <a href={loaded.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:underline">
             Open in new tab
           </a>
-          <a href={loaded.url} download={fileName} className="font-semibold text-emerald-700 hover:underline">
+          <a href={loaded.url} download={fileName} className="font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:underline">
             Download
           </a>
         </span>

@@ -4,9 +4,16 @@
 
 import { authStorage, refreshAccessToken } from "@/lib/auth-api";
 
-const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 const cleanBase = RAW_API_URL.replace(/\/$/, "");
 const API_HOST = cleanBase.endsWith("/api") ? cleanBase.slice(0, -4) : cleanBase;
+
+/**
+ * Backend origin without the trailing /api segment. Exported so callers that
+ * build a plain <a href> (downloads, redirects) resolve it the same way
+ * apiRequest does, instead of re-deriving it from the env var.
+ */
+export const API_ORIGIN = API_HOST;
 
 export class ApiError extends Error {
   statusCode: number;

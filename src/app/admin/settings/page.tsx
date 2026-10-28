@@ -7,7 +7,6 @@ import {
   Palette,
   Bell,
   Sliders,
-  CreditCard,
   Camera,
   Trash2,
   Lock,
@@ -31,8 +30,12 @@ import {
   ChevronDown,
   Search,
   Clock,
+  GraduationCap,
+  UploadCloud,
+  Image as ImageIcon,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   fetchAdminProfile,
   updateAdminProfile,
@@ -45,20 +48,23 @@ import {
   saveAdminPreferences,
   fetchSystemSettings,
   saveSystemSettings,
+  uploadLmsLogo,
   AdminProfileData,
   UserPreferences,
   SystemSettings,
   SessionInfo,
 } from "@/lib/admin-settings-api";
 import { setStoredDateFormat, setStoredTimezone, formatDate } from "@/lib/date-utils";
+import { applyAdminTheme, applyAdminAccent } from "@/lib/theme-utils";
+import { UISelect } from "@/components/common/UISelect";
 
 type SettingsTab =
   | "profile"
   | "security"
   | "appearance"
   | "notifications"
-  | "lms"
-  | "payment";
+  | "branding"
+  | "lms";
 
 const ACCENT_COLORS = [
   { id: "emerald", name: "Emerald Green", hex: "#006c49", bgClass: "bg-emerald-600" },
@@ -251,6 +257,8 @@ export default function AdminSettingsPage() {
     },
   });
   const [savingSystem, setSavingSystem] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   // Timezone & Date Dropdown State
   const [timezoneDropdownOpen, setTimezoneDropdownOpen] = useState(false);
@@ -303,8 +311,8 @@ export default function AdminSettingsPage() {
           let savedAccent: "emerald" | "teal" | "sapphire" | "violet" | "amber" | "black" = "emerald";
           let savedTheme: "light" | "dark" | "system" = "light";
           if (typeof window !== "undefined") {
-            const localAcc = localStorage.getItem("mrcgp_accent_color") as typeof savedAccent | null;
-            const localTh = localStorage.getItem("mrcgp_theme_mode") as typeof savedTheme | null;
+            const localAcc = localStorage.getItem("mrcgp_admin_accent_color") as typeof savedAccent | null;
+            const localTh = localStorage.getItem("mrcgp_admin_theme_mode") as typeof savedTheme | null;
             if (localAcc) {
               savedAccent = localAcc;
             } else if (prefsData.value.appearance?.accentColor) {
@@ -329,8 +337,6 @@ export default function AdminSettingsPage() {
               theme: savedTheme,
             },
           });
-          applyThemeMode(savedTheme);
-          applyAccentColor(savedAccent);
         }
         if (sysData.status === "fulfilled") {
           setSystemSettings(sysData.value);
@@ -361,40 +367,12 @@ export default function AdminSettingsPage() {
 
   // Theme application helper
   const applyThemeMode = (theme: "light" | "dark" | "system") => {
-    if (typeof window === "undefined") return;
-    try {
-      localStorage.setItem("mrcgp_theme_mode", theme);
-    } catch (e) {}
-    const root = document.documentElement;
-    if (theme === "dark") {
-      root.classList.add("dark");
-      root.classList.remove("light");
-      root.style.colorScheme = "dark";
-    } else if (theme === "light") {
-      root.classList.remove("dark");
-      root.classList.add("light");
-      root.style.colorScheme = "light";
-    } else {
-      const isSystemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      if (isSystemDark) {
-        root.classList.add("dark");
-        root.classList.remove("light");
-        root.style.colorScheme = "dark";
-      } else {
-        root.classList.remove("dark");
-        root.classList.add("light");
-        root.style.colorScheme = "light";
-      }
-    }
+    applyAdminTheme(theme);
   };
 
   // Accent color application helper
   const applyAccentColor = (accent: string) => {
-    if (typeof window === "undefined") return;
-    try {
-      localStorage.setItem("mrcgp_accent_color", accent);
-    } catch (e) {}
-    document.documentElement.setAttribute("data-accent", accent);
+    applyAdminAccent(accent);
   };
 
   // Profile Save
@@ -569,8 +547,6 @@ export default function AdminSettingsPage() {
       setSavingPreferences(true);
       const res = await saveAdminPreferences(nextPrefs);
       setPreferences(res);
-      if (res.appearance?.theme) applyThemeMode(res.appearance.theme);
-      if (res.appearance?.accentColor) applyAccentColor(res.appearance.accentColor);
       showToast("Preferences saved successfully!");
     } catch (err: any) {
       showToast(err.message || "Failed to save preferences", "error");
@@ -606,6 +582,91 @@ export default function AdminSettingsPage() {
     }
   };
 
+  // Logo Upload Handler
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 15 * 1024 * 1024) {
+      showToast("Logo file size must be less than 15MB", "error");
+      return;
+    }
+
+    try {
+      setUploadingLogo(true);
+      const res = await uploadLmsLogo(file);
+      setSystemSettings((prev) => ({
+        ...prev,
+        branding: {
+          ...prev.branding,
+          logoUrl: res.logoUrl,
+        },
+      }));
+      try {
+        localStorage.setItem("mrcgp_lms_logo", res.logoUrl);
+        window.dispatchEvent(new Event("mrcgp_logo_updated"));
+      } catch (e) {}
+      showToast("Institution logo uploaded and synced across all student & admin accounts!");
+    } catch (err: any) {
+      showToast(err.message || "Failed to upload logo", "error");
+    } finally {
+      setUploadingLogo(false);
+      if (logoInputRef.current) logoInputRef.current.value = "";
+    }
+  };
+
+  // Logo Removal Handler
+  const handleRemoveLogo = async () => {
+    if (!confirm("Are you sure you want to remove the institutional logo? The default MRCGP LMS icon will be restored across all student & admin accounts.")) return;
+    try {
+      setUploadingLogo(true);
+      const updatedBranding = {
+        ...systemSettings.branding,
+        logoUrl: null,
+      };
+      const res = await saveSystemSettings({
+        ...systemSettings,
+        branding: updatedBranding,
+      });
+      setSystemSettings(res);
+      try {
+        localStorage.removeItem("mrcgp_lms_logo");
+        window.dispatchEvent(new Event("mrcgp_logo_updated"));
+      } catch (e) {}
+      showToast("Institution logo removed. Default branding restored across all portals.");
+    } catch (err: any) {
+      showToast(err.message || "Failed to remove logo", "error");
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  // Branding & Platform Titles Save
+  const handleSaveBranding = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setSavingSystem(true);
+      const res = await saveSystemSettings(systemSettings);
+      setSystemSettings(res);
+      if (res.branding?.logoUrl) {
+        try {
+          localStorage.setItem("mrcgp_lms_logo", res.branding.logoUrl);
+          window.dispatchEvent(new Event("mrcgp_logo_updated"));
+        } catch (e) {}
+      } else {
+        try {
+          localStorage.removeItem("mrcgp_lms_logo");
+          window.dispatchEvent(new Event("mrcgp_logo_updated"));
+        } catch (e) {}
+      }
+      showToast("Institutional branding updated and broadcast to all student & admin sessions!");
+    } catch (err: any) {
+      showToast(err.message || "Failed to save branding", "error");
+    } finally {
+      setSavingSystem(false);
+    }
+  };
+
   const getInitials = (name?: string) => {
     if (!name) return "AD";
     const parts = name.trim().split(" ");
@@ -618,24 +679,25 @@ export default function AdminSettingsPage() {
     { id: "security" as SettingsTab, label: "Security", icon: Shield, desc: "Password & active sessions" },
     { id: "appearance" as SettingsTab, label: "Appearance", icon: Palette, desc: "Theme & visual palette" },
     { id: "notifications" as SettingsTab, label: "Notifications", icon: Bell, desc: "Alerts & event triggers" },
+    { id: "branding" as SettingsTab, label: "Branding & Logo", icon: GraduationCap, desc: "Platform logo & headers" },
     { id: "lms" as SettingsTab, label: "Date & Time", icon: Globe, desc: "Timezone & date format" },
-    { id: "payment" as SettingsTab, label: "Payment Settings", icon: CreditCard, desc: "Currency & reminders" },
   ];
 
   if (initialLoading) {
     return (
-      <main className="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen flex items-center justify-center">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-12 text-center text-slate-400 space-y-3 shadow-xs">
-          <Loader2 className="w-9 h-9 animate-spin mx-auto text-emerald-600" />
-          <p className="text-sm font-bold text-slate-900 dark:text-white">Loading Admin Settings...</p>
-          <p className="text-xs text-slate-400">Syncing administrator profiles and configurations</p>
-        </div>
-      </main>
+      <div className="flex-1 w-full min-h-[420px] flex items-center justify-center p-8">
+        <MedicalDNALoader
+          size={60}
+          speed={2.2}
+          text="Loading Admin Settings..."
+          variant="card"
+        />
+      </div>
     );
   }
 
   return (
-    <main className="flex-1 p-4 md:p-8 lg:p-10 max-w-7xl mx-auto w-full min-h-screen font-sans text-slate-900 dark:text-slate-100">
+    <div className="w-full font-sans text-slate-900 dark:text-slate-100 space-y-6">
       {/* Toast Notification Banner */}
       {toast && (
         <div
@@ -1074,7 +1136,7 @@ export default function AdminSettingsPage() {
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {[
-                    { id: "light", label: "Light Mode", icon: Sun, desc: "Clean crisp light background" },
+                    { id: "light", label: "Light Mode", icon: Sun, desc: "Clean light background" },
                     { id: "dark", label: "Dark Mode", icon: Moon, desc: "Sleek low-light contrast" },
                     { id: "system", label: "System Default", icon: Monitor, desc: "Sync with OS theme" },
                   ].map((t) => {
@@ -1362,7 +1424,314 @@ export default function AdminSettingsPage() {
           )}
 
           {/* ========================================== */}
-          {/* TAB 5: DATE & TIME SETTINGS */}
+          {/* TAB 5: INSTITUTIONAL BRANDING & LOGO */}
+          {/* ========================================== */}
+          {activeTab === "branding" && (
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xs space-y-8 animate-in fade-in duration-200">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400">
+                    <GraduationCap className="w-4 h-4" />
+                  </span>
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">Institutional Branding & Logo</h2>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Upload your medical academy or organization logo. Changing the logo here automatically updates all student accounts, portal headers, and dashboard views in real time.
+                </p>
+              </div>
+
+              {/* Global Sync Banner */}
+              <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex items-start gap-3">
+                <div className="p-2 rounded-xl bg-emerald-600 text-white shrink-0 mt-0.5 shadow-xs">
+                  <Globe className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
+                    Universal Real-Time Synchronization
+                  </h4>
+                  <p className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80 mt-0.5 leading-relaxed">
+                    Whenever an administrator uploads or changes the logo, all active student sessions, navigation bars, and mobile menus update immediately without requiring manual configuration by individual students.
+                  </p>
+                </div>
+              </div>
+
+              {/* Logo Management Section */}
+              <div className="p-5 md:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <ImageIcon className="w-4 h-4 text-emerald-600" />
+                      Platform Institution Logo
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Upload your official logo (PNG with transparent background, SVG, JPG, or WebP up to 15MB).
+                    </p>
+                  </div>
+
+                  <div>
+                    {systemSettings.branding.logoUrl ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold border border-emerald-200 dark:border-emerald-800">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        Custom Logo Active
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs font-semibold border border-slate-200 dark:border-slate-700">
+                        Default System Icon
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Logo Showcase & Previews */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Light Theme Preview Box */}
+                  <div className="p-4 rounded-xl border border-slate-200 bg-white flex flex-col items-center justify-center min-h-[140px] text-center space-y-2 shadow-2xs">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Light Theme Preview
+                    </span>
+                    <div className="h-16 flex items-center justify-center p-1">
+                      {systemSettings.branding.logoUrl ? (
+                        <img
+                          src={systemSettings.branding.logoUrl}
+                          alt="Platform Logo"
+                          className="max-h-14 max-w-full object-contain"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-emerald-700 flex items-center justify-center text-white shadow-xs">
+                          <GraduationCap className="w-6 h-6" />
+                        </div>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-slate-500 font-medium">
+                      {systemSettings.branding.logoUrl ? "Custom Logo" : "Default Academy Icon"}
+                    </span>
+                  </div>
+
+                  {/* Dark Theme Preview Box */}
+                  <div className="p-4 rounded-xl border border-slate-800 bg-slate-900 flex flex-col items-center justify-center min-h-[140px] text-center space-y-2 shadow-2xs">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Dark Theme Preview
+                    </span>
+                    <div className="h-16 flex items-center justify-center p-1">
+                      {systemSettings.branding.logoUrl ? (
+                        <img
+                          src={systemSettings.branding.logoUrl}
+                          alt="Platform Logo"
+                          className="max-h-14 max-w-full object-contain"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-emerald-700 flex items-center justify-center text-white shadow-xs">
+                          <GraduationCap className="w-6 h-6" />
+                        </div>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-slate-400 font-medium">
+                      {systemSettings.branding.logoUrl ? "Custom Logo" : "Default Academy Icon"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Upload & Remove Controls */}
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    onChange={handleLogoUpload}
+                    className="hidden"
+                    disabled={uploadingLogo}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => logoInputRef.current?.click()}
+                    disabled={uploadingLogo}
+                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    {uploadingLogo ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <UploadCloud className="w-4 h-4" />
+                    )}
+                    <span>{uploadingLogo ? "Uploading & Syncing..." : "Upload New Logo"}</span>
+                  </button>
+
+                  {systemSettings.branding.logoUrl && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveLogo}
+                      disabled={uploadingLogo}
+                      className="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-xs font-bold transition-all border border-rose-200 dark:border-rose-800 flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>Remove Logo</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Live Student Portal Header Simulation */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                    Live Header Simulation (Student View)
+                  </h3>
+                  <span className="text-[11px] text-slate-400">Synchronized View</span>
+                </div>
+
+                <div className="p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-2xs">
+                  <div className="h-14 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 flex items-center justify-between">
+                    {/* Simulated Logo & Brand */}
+                    <div className="flex items-center gap-2.5">
+                      {systemSettings.branding.logoUrl ? (
+                        <div className="w-8 h-8 rounded-lg overflow-hidden bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center p-0.5 shadow-2xs">
+                          <img
+                            src={systemSettings.branding.logoUrl}
+                            alt="Logo"
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-8 h-8 rounded-lg bg-emerald-700 flex items-center justify-center text-white shadow-2xs">
+                          <GraduationCap className="w-4 h-4" />
+                        </div>
+                      )}
+                      <div className="flex flex-col">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5 leading-none">
+                          {systemSettings.general.lmsName || "MRCGP Fast Track LMS"}
+                          <span className="text-[9px] px-1.5 py-0.2 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 font-semibold rounded uppercase">
+                            Student
+                          </span>
+                        </span>
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 leading-none">
+                          {systemSettings.general.organizationName || "Family Medicine Forum"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Simulated Right Controls */}
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+                        <Bell className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="w-7 h-7 rounded-full bg-emerald-700 text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
+                        DR
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Platform Identity & Subtitles Form */}
+              <form onSubmit={handleSaveBranding} className="space-y-5 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                      Organization / Academy Name
+                    </label>
+                    <input
+                      type="text"
+                      value={systemSettings.general.organizationName}
+                      onChange={(e) =>
+                        setSystemSettings({
+                          ...systemSettings,
+                          general: { ...systemSettings.general, organizationName: e.target.value },
+                        })
+                      }
+                      placeholder="Family Medicine Forum & MRCGP Academy"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-medium focus:border-emerald-600 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                      LMS Platform Display Name
+                    </label>
+                    <input
+                      type="text"
+                      value={systemSettings.general.lmsName}
+                      onChange={(e) =>
+                        setSystemSettings({
+                          ...systemSettings,
+                          general: { ...systemSettings.general, lmsName: e.target.value },
+                        })
+                      }
+                      placeholder="MRCGP Fast Track LMS"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-medium focus:border-emerald-600 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                      Login Tagline & Subtitle
+                    </label>
+                    <input
+                      type="text"
+                      value={systemSettings.branding.loginTagline}
+                      onChange={(e) =>
+                        setSystemSettings({
+                          ...systemSettings,
+                          branding: { ...systemSettings.branding, loginTagline: e.target.value },
+                        })
+                      }
+                      placeholder="Sign in to view your records and study modules"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-medium focus:border-emerald-600 focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                      Portal Display Title
+                    </label>
+                    <input
+                      type="text"
+                      value={systemSettings.branding.portalTitle}
+                      onChange={(e) =>
+                        setSystemSettings({
+                          ...systemSettings,
+                          branding: { ...systemSettings.branding, portalTitle: e.target.value },
+                        })
+                      }
+                      placeholder="MedLMS Admin Control Suite"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-medium focus:border-emerald-600 focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                    Footer Copyright & Attribution Text
+                  </label>
+                  <input
+                    type="text"
+                    value={systemSettings.branding.footerText}
+                    onChange={(e) =>
+                      setSystemSettings({
+                        ...systemSettings,
+                        branding: { ...systemSettings.branding, footerText: e.target.value },
+                      })
+                    }
+                    placeholder="© 2026 Family Medicine Forum MRCGP LMS. All rights reserved."
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-medium focus:border-emerald-600 focus:outline-hidden"
+                  />
+                </div>
+
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    disabled={savingSystem}
+                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    {savingSystem ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                    <span>{savingSystem ? "Saving & Syncing..." : "Save Branding Settings"}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* ========================================== */}
+          {/* TAB 6: DATE & TIME SETTINGS */}
           {/* ========================================== */}
           {activeTab === "lms" && (
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xs space-y-6 animate-in fade-in duration-200">
@@ -1621,160 +1990,6 @@ export default function AdminSettingsPage() {
               </form>
             </div>
           )}
-
-          {/* ========================================== */}
-          {/* TAB 6: PAYMENT SETTINGS */}
-          {/* ========================================== */}
-          {activeTab === "payment" && (
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 shadow-xs space-y-6 animate-in fade-in duration-200">
-              <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Payment & Financial Rules</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Configure default currency, automatic installment reminder lead times, and official receipt headers.
-                </p>
-              </div>
-
-              <form onSubmit={handleSaveSystemSettings} className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Primary Currency Code
-                    </label>
-                    <select
-                      value={systemSettings.payment.currencyCode}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          payment: {
-                            ...systemSettings.payment,
-                            currencyCode: e.target.value,
-                            currencySymbol: e.target.value === "LKR" ? "Rs." : e.target.value === "USD" ? "$" : "£",
-                          },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:outline-hidden"
-                    >
-                      <option value="LKR">LKR - Sri Lankan Rupee (Rs.)</option>
-                      <option value="USD">USD - US Dollar ($)</option>
-                      <option value="GBP">GBP - British Pound (£)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Currency Symbol
-                    </label>
-                    <input
-                      type="text"
-                      value={systemSettings.payment.currencySymbol}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          payment: { ...systemSettings.payment, currencySymbol: e.target.value },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Installment Reminder Lead Time (Days)
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="30"
-                      value={systemSettings.payment.installmentReminderDays}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          payment: {
-                            ...systemSettings.payment,
-                            installmentReminderDays: parseInt(e.target.value, 10) || 3,
-                          },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                    />
-                    <p className="text-[11px] text-slate-400 mt-1">
-                      Days before installment due date to trigger reminder notifications.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Overdue Grace Period (Days)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      max="30"
-                      value={systemSettings.payment.overdueGraceDays}
-                      onChange={(e) =>
-                        setSystemSettings({
-                          ...systemSettings,
-                          payment: {
-                            ...systemSettings.payment,
-                            overdueGraceDays: parseInt(e.target.value, 10) || 7,
-                          },
-                        })
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                    />
-                    <p className="text-[11px] text-slate-400 mt-1">
-                      Grace days after due date before overdue penalty actions apply.
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                    Official Fee Receipt Header
-                  </label>
-                  <input
-                    type="text"
-                    value={systemSettings.payment.receiptHeader}
-                    onChange={(e) =>
-                      setSystemSettings({
-                        ...systemSettings,
-                        payment: { ...systemSettings.payment, receiptHeader: e.target.value },
-                      })
-                    }
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                    Receipt Footer Terms & Notes
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={systemSettings.payment.receiptNotes}
-                    onChange={(e) =>
-                      setSystemSettings({
-                        ...systemSettings,
-                        payment: { ...systemSettings.payment, receiptNotes: e.target.value },
-                      })
-                    }
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium focus:border-emerald-600 focus:outline-hidden"
-                  />
-                </div>
-
-                <div className="flex justify-end pt-4">
-                  <button
-                    type="submit"
-                    disabled={savingSystem}
-                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center gap-2 cursor-pointer disabled:opacity-60"
-                  >
-                    {savingSystem ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    <span>{savingSystem ? "Saving..." : "Save Payment Rules"}</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
         </div>
       </div>
 
@@ -1868,6 +2083,6 @@ export default function AdminSettingsPage() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

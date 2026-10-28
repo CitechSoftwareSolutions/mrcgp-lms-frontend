@@ -4,6 +4,7 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { Input } from "../ui/Input";
+import { ConfirmationModal } from "../ui/ConfirmationModal";
 
 interface CourseSessionListProps {
   sessions: CourseSession[];
@@ -37,6 +38,10 @@ export function CourseSessionList({
   const [isUpdatingUrl, setIsUpdatingUrl] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
+  // Confirmations
+  const [confirmRescheduleOpen, setConfirmRescheduleOpen] = useState(false);
+  const [confirmLiveUrlOpen, setConfirmLiveUrlOpen] = useState(false);
+
   function openRescheduleModal(session: CourseSession) {
     setSelectedSession(session);
     const start = new Date(session.scheduledStartAt);
@@ -61,7 +66,7 @@ export function CourseSessionList({
     setLiveUrlModalOpen(true);
   }
 
-  async function handleRescheduleSubmit(e: React.FormEvent) {
+  function handleRescheduleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedSession) return;
     setRescheduleError(null);
@@ -78,6 +83,16 @@ export function CourseSessionList({
       setRescheduleError("End time must be after start time.");
       return;
     }
+
+    setConfirmRescheduleOpen(true);
+  }
+
+  async function executeReschedule() {
+    if (!selectedSession) return;
+    setConfirmRescheduleOpen(false);
+
+    const [startH, startM] = rescheduleStartTime.split(":").map(Number);
+    const [endH, endM] = rescheduleEndTime.split(":").map(Number);
 
     const newStart = new Date(rescheduleDate);
     newStart.setHours(startH, startM, 0, 0);
@@ -100,7 +115,7 @@ export function CourseSessionList({
     }
   }
 
-  async function handleLiveUrlSubmit(e: React.FormEvent) {
+  function handleLiveUrlSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedSession) return;
     setLiveUrlError(null);
@@ -122,6 +137,12 @@ export function CourseSessionList({
       }
     }
 
+    setConfirmLiveUrlOpen(true);
+  }
+
+  async function executeLiveUrl() {
+    if (!selectedSession) return;
+    setConfirmLiveUrlOpen(false);
     setIsUpdatingUrl(true);
     try {
       await onUpdateLiveUrl(
@@ -181,10 +202,10 @@ export function CourseSessionList({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto border border-slate-200/90 rounded-xl bg-white shadow-xs">
+      <div className="overflow-x-auto border border-slate-200/90 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 shadow-xs transition-colors">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-slate-200/80 bg-slate-50/80 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
+            <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
               <th className="py-2.5 px-3">Week</th>
               <th className="py-2.5 px-3">Date</th>
               <th className="py-2.5 px-3">Time</th>
@@ -193,25 +214,25 @@ export function CourseSessionList({
               <th className="py-2.5 px-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 text-slate-700">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-slate-700 dark:text-slate-300">
             {sessions.map((s) => {
               const isRescheduled = s.status === "RESCHEDULED";
               return (
-                <tr key={s.sessionId} className="hover:bg-slate-50/60 transition-colors">
-                  <td className="py-3 px-3 font-semibold text-emerald-800">
+                <tr key={s.sessionId} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                  <td className="py-3 px-3 font-semibold text-emerald-800 dark:text-emerald-400">
                     Week {s.sessionNumber}
                   </td>
                   <td className="py-3 px-3">
-                    <div className="font-medium text-slate-800">
+                    <div className="font-medium text-slate-800 dark:text-slate-200">
                       {formatDisplayDate(s.scheduledStartAt)}
                     </div>
                     {isRescheduled && s.originalStartAt && (
-                      <div className="text-[10px] text-amber-700 font-normal">
+                      <div className="text-[10px] text-amber-700 dark:text-amber-400 font-normal">
                         Originally: {formatDisplayDate(s.originalStartAt)}
                       </div>
                     )}
                   </td>
-                  <td className="py-3 px-3 font-mono text-[11px] text-slate-600">
+                  <td className="py-3 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-400">
                     {formatDisplayTime(s.scheduledStartAt, s.scheduledEndAt)}
                   </td>
                   <td className="py-3 px-3">
@@ -232,7 +253,7 @@ export function CourseSessionList({
                           href={s.liveUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700 font-medium underline max-w-[120px] truncate"
+                          className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 font-medium underline max-w-[120px] truncate"
                           title={s.liveUrl}
                         >
                           Zoom Link
@@ -240,14 +261,14 @@ export function CourseSessionList({
                         <button
                           type="button"
                           onClick={() => handleCopyLink(s.sessionId, s.liveUrl!)}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                           title="Copy Link"
                         >
                           {copiedId === s.sessionId ? "Copied!" : "Copy"}
                         </button>
                       </div>
                     ) : (
-                      <span className="text-slate-400 italic">No link</span>
+                      <span className="text-slate-400 dark:text-slate-500 italic">No link</span>
                     )}
                   </td>
                   <td className="py-3 px-3 text-right">
@@ -327,7 +348,7 @@ export function CourseSessionList({
 
           <Input
             label="Reason for Rescheduling (Optional)"
-            placeholder="e.g. Faculty clinical roster conflict"
+            placeholder="e.g. Instructor clinical roster conflict"
             value={rescheduleReason}
             onChange={(e) => setRescheduleReason(e.target.value)}
             helperText="Recorded for administrative tracking."
@@ -388,6 +409,32 @@ export function CourseSessionList({
           </div>
         </form>
       </Modal>
+
+      {/* Confirmation for Rescheduling */}
+      <ConfirmationModal
+        isOpen={confirmRescheduleOpen}
+        title="Reschedule Session?"
+        message={`Are you sure you want to reschedule Week ${selectedSession?.sessionNumber} to ${rescheduleDate} (${rescheduleStartTime} - ${rescheduleEndTime})?`}
+        confirmLabel="Yes, Reschedule"
+        cancelLabel="Cancel"
+        variant="primary"
+        isLoading={isRescheduling}
+        onConfirm={executeReschedule}
+        onCancel={() => setConfirmRescheduleOpen(false)}
+      />
+
+      {/* Confirmation for Live URL */}
+      <ConfirmationModal
+        isOpen={confirmLiveUrlOpen}
+        title="Update Live Lesson Link?"
+        message={`Are you sure you want to update the live lesson URL for Week ${selectedSession?.sessionNumber}?`}
+        confirmLabel="Yes, Update"
+        cancelLabel="Cancel"
+        variant="primary"
+        isLoading={isUpdatingUrl}
+        onConfirm={executeLiveUrl}
+        onCancel={() => setConfirmLiveUrlOpen(false)}
+      />
     </div>
   );
 }

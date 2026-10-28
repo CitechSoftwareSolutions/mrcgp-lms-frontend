@@ -3,7 +3,11 @@ import Link from "next/link";
 import { Course } from "../../types/course.types";
 import { CourseStatusBadge } from "../ui/Badge";
 import { Button } from "../ui/Button";
-import { formatCurrency } from "../../utils/currency";
+import { stripCourseMetadata, getCourseCoverUrl } from "@/utils/course";
+import { CoursePriceSummary } from "./CoursePriceSummary";
+import { CoursePromotionBadges } from "./CoursePromotionBadges";
+import { CourseCoverImage } from "./CourseCoverImage";
+import { Star, Tag } from "lucide-react";
 import {
   ClockIcon,
   EditIcon,
@@ -17,6 +21,13 @@ interface CourseCardsMobileProps {
   onViewDetails: (course: Course) => void;
   onEditClick: (course: Course) => void;
   onDeleteClick: (course: Course) => void;
+  onToggleFeatured?: (course: Course) => void;
+  onManageOffer?: (course: Course) => void;
+  featuringCourseId?: number | null;
+  /** Optional: omitting these renders the cards exactly as before. */
+  selectable?: boolean;
+  isSelected?: (courseId: number) => boolean;
+  onToggleSelect?: (courseId: number) => void;
 }
 
 export function CourseCardsMobile({
@@ -24,22 +35,50 @@ export function CourseCardsMobile({
   onViewDetails,
   onEditClick,
   onDeleteClick,
+  onToggleFeatured,
+  onManageOffer,
+  featuringCourseId = null,
+  selectable = false,
+  isSelected,
+  onToggleSelect,
 }: CourseCardsMobileProps) {
   return (
     <div className="grid grid-cols-1 gap-3 md:hidden">
       {courses.map((course) => {
-        const formattedPrice = formatCurrency(course.price, course.currencyCode);
-        const groupOpt = course.deliveryOptions?.find((o) => o.mode === "GROUP");
-        const indOpt = course.deliveryOptions?.find((o) => o.mode === "INDIVIDUAL");
+        const coverUrl = getCourseCoverUrl(course.courseId, course.coverImageKey);
+
+        const cardSelected = selectable && Boolean(isSelected?.(course.courseId));
 
         return (
           <div
             key={course.courseId}
             onClick={() => onViewDetails(course)}
-            className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4 flex flex-col gap-3 hover:border-emerald-300 transition-colors cursor-pointer"
+            className={`bg-white rounded-xl border shadow-2xs p-4 flex flex-col gap-3 transition-colors cursor-pointer ${
+              cardSelected
+                ? "border-primary bg-primary/5"
+                : "border-slate-200/90 hover:border-emerald-300"
+            }`}
           >
+            {coverUrl && (
+              <CourseCoverImage src={coverUrl} className="w-full aspect-[16/7] rounded-lg border border-slate-200" />
+            )}
+
             {/* Header: Title & Badge */}
             <div className="flex items-start justify-between gap-2">
+              {selectable && (
+                <span
+                  className="pt-0.5 shrink-0"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="checkbox"
+                    checked={cardSelected}
+                    onChange={() => onToggleSelect?.(course.courseId)}
+                    className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer accent-primary"
+                    aria-label={`Select course ${course.courseName}`}
+                  />
+                </span>
+              )}
               <div className="flex flex-col gap-1 min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <h3 className="text-sm font-semibold text-slate-900 leading-snug truncate">
@@ -54,9 +93,9 @@ export function CourseCardsMobile({
             </div>
 
             {/* Description Snippet */}
-            {course.description && (
-              <p className="text-xs text-slate-600 line-clamp-2">
-                {course.description}
+            {stripCourseMetadata(course.description) && (
+              <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
+                {stripCourseMetadata(course.description)}
               </p>
             )}
 
@@ -71,10 +110,15 @@ export function CourseCardsMobile({
               </div>
               <div>
                 <span className="text-slate-400 text-[11px] block">Tuition Price</span>
-                <span className="text-emerald-700 font-semibold mt-0.5 block">
-                  {groupOpt ? formatCurrency(groupOpt.price, course.currencyCode) : indOpt ? formatCurrency(indOpt.price, course.currencyCode) : formattedPrice}
+                <span className="mt-0.5 block">
+                  <CoursePriceSummary course={course} />
                 </span>
               </div>
+              {(course.isFeatured || (course.offers?.length ?? 0) > 0) && (
+                <div className="col-span-2">
+                  <CoursePromotionBadges course={course} />
+                </div>
+              )}
             </div>
 
             {/* Teammate Links & Actions */}
@@ -97,6 +141,30 @@ export function CourseCardsMobile({
                 >
                   <BarChartIcon className="w-4 h-4" />
                 </Link>
+                {onToggleFeatured && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleFeatured(course)}
+                    disabled={featuringCourseId === course.courseId}
+                    className="p-1.5 rounded-md hover:bg-amber-50 transition-colors disabled:opacity-50"
+                    title={course.isFeatured ? "Remove from featured" : "Feature on the website"}
+                    aria-label={course.isFeatured ? "Remove from featured" : "Feature on the website"}
+                    aria-pressed={Boolean(course.isFeatured)}
+                  >
+                    <Star className={`w-4 h-4 ${course.isFeatured ? "fill-amber-400 text-amber-500" : "text-slate-500"}`} />
+                  </button>
+                )}
+                {onManageOffer && !course.isFree && (
+                  <button
+                    type="button"
+                    onClick={() => onManageOffer(course)}
+                    className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
+                    title="Manage Offer"
+                    aria-label="Manage Offer"
+                  >
+                    <Tag className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5">

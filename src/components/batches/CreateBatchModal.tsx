@@ -2,9 +2,12 @@ import React, { useState } from "react";
 import { CreateBatchInput, CourseSummary, AccessStatus, BatchStatus, BatchType } from "../../types/batch.types";
 import { getLocalTodayString, getNextDayString } from "../../utils/date";
 import { Modal } from "../ui/Modal";
+import { ConfirmationModal } from "../ui/ConfirmationModal";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
+
+const WHATSAPP_LINK = /^https:\/\/(chat\.whatsapp\.com|www\.whatsapp\.com|whatsapp\.com|wa\.me)\/\S+$/i;
 
 interface CreateBatchModalProps {
   isOpen: boolean;
@@ -27,9 +30,58 @@ export function CreateBatchModal({
   const [endDate, setEndDate] = useState("");
   const [accessStatus, setAccessStatus] = useState<AccessStatus>("OPEN");
   const [status, setStatus] = useState<BatchStatus>("ACTIVE");
+  const [whatsappGroupUrl, setWhatsappGroupUrl] = useState("");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [confirmCreateOpen, setConfirmCreateOpen] = useState(false);
+
+  // Helper to calculate end date based on start date & course duration (weeks)
+  function calculateAutoEndDate(startVal: string, targetCourseId: number | ""): string {
+    if (!startVal || !targetCourseId) return "";
+    const selectedCourse = courses.find((c) => Number(c.courseId) === Number(targetCourseId));
+    const weeks = selectedCourse?.durationWeeks || 12;
+
+    const parts = startVal.split("-");
+    if (parts.length < 3 || parts[0].length !== 4) return "";
+    const d = new Date(startVal);
+    if (isNaN(d.getTime())) return "";
+
+    d.setDate(d.getDate() + weeks * 7);
+
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function handleCourseChange(newId: number) {
+    setCourseId(newId);
+    if (startDate) {
+      const autoEnd = calculateAutoEndDate(startDate, newId);
+      if (autoEnd) {
+        setEndDate(autoEnd);
+      }
+    }
+  }
+
+  function handleStartDateChange(val: string) {
+    let cleanVal = val;
+    if (cleanVal) {
+      const parts = cleanVal.split("-");
+      if (parts[0] && parts[0].length > 4) {
+        parts[0] = parts[0].slice(0, 4);
+        cleanVal = parts.join("-");
+      }
+    }
+    setStartDate(cleanVal);
+    if (cleanVal && courseId) {
+      const autoEnd = calculateAutoEndDate(cleanVal, courseId);
+      if (autoEnd) {
+        setEndDate(autoEnd);
+      }
+    }
+  }
 
   // Clamp date input to prevent runaway >4-digit years (e.g. 378879)
   function handleDateInput(
@@ -102,14 +154,22 @@ export function CreateBatchModal({
       }
     }
 
+    if (whatsappGroupUrl.trim() && !WHATSAPP_LINK.test(whatsappGroupUrl.trim())) {
+      errs.whatsappGroupUrl = "Enter the invite link, e.g. https://chat.whatsapp.com/…";
+    }
+
     setErrors(errs);
     return Object.keys(errs).length === 0;
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!validate()) return;
+    setConfirmCreateOpen(true);
+  }
 
+  async function executeCreate() {
+    setConfirmCreateOpen(false);
     setIsSubmitting(true);
     try {
       await onSubmit({
@@ -121,6 +181,7 @@ export function CreateBatchModal({
         endDate: endDate ? new Date(endDate).toISOString() : null,
         accessStatus,
         status,
+        whatsappGroupUrl: whatsappGroupUrl.trim() || undefined,
       });
 
       // Reset form
@@ -132,6 +193,7 @@ export function CreateBatchModal({
       setEndDate("");
       setAccessStatus("OPEN");
       setStatus("ACTIVE");
+      setWhatsappGroupUrl("");
       setErrors({});
       onClose();
     } catch (err: unknown) {
@@ -139,6 +201,17 @@ export function CreateBatchModal({
       setErrors({ form: message });
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  function handleFormKeyDown(e: React.KeyboardEvent<HTMLFormElement>) {
+    if (e.key === "Enter") {
+      const target = e.target as HTMLElement;
+      if (target.tagName === "TEXTAREA") return;
+      e.preventDefault();
+      if (validate()) {
+        setConfirmCreateOpen(true);
+      }
     }
   }
 
@@ -153,9 +226,9 @@ export function CreateBatchModal({
       subtitle="Configure a new student batch for an MRCGP program"
       maxWidth="lg"
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className="flex flex-col gap-4">
         {errors.form && (
-          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs">
+          <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-300 rounded-lg text-xs">
             {errors.form}
           </div>
         )}
@@ -165,7 +238,7 @@ export function CreateBatchModal({
           label="Training Course"
           required
           value={courseId}
-          onChange={(e) => setCourseId(Number(e.target.value))}
+          onChange={(e) => handleCourseChange(Number(e.target.value))}
           error={errors.courseId}
         >
           <option value="" disabled>
@@ -237,7 +310,7 @@ export function CreateBatchModal({
             min={todayStr}
             max="2099-12-31"
             value={startDate}
-            onChange={(e) => handleDateInput(e.target.value, setStartDate)}
+            onChange={(e) => handleStartDateChange(e.target.value)}
             error={errors.startDate}
           />
 
@@ -263,8 +336,19 @@ export function CreateBatchModal({
           <option value="COMPLETED">Completed (Archived)</option>
         </Select>
 
+        <Input
+          label="WhatsApp group link"
+          type="url"
+          placeholder="https://chat.whatsapp.com/…"
+          value={whatsappGroupUrl}
+          onChange={(e) => setWhatsappGroupUrl(e.target.value)}
+          error={errors.whatsappGroupUrl}
+          maxLength={300}
+          helperText="Optional. Students added to this batch get the link in their welcome email, so they can join the group."
+        />
+
         {/* Actions Footer */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 mt-2">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 mt-2">
           <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
@@ -273,6 +357,17 @@ export function CreateBatchModal({
           </Button>
         </div>
       </form>
+
+      <ConfirmationModal
+        isOpen={confirmCreateOpen}
+        onClose={() => setConfirmCreateOpen(false)}
+        onConfirm={executeCreate}
+        title="Create Batch?"
+        message={`Are you sure you want to create the batch "${batchName.trim()}"?`}
+        confirmText="Yes, Create Batch"
+        variant="primary"
+        isLoading={isSubmitting}
+      />
     </Modal>
   );
 }

@@ -114,7 +114,7 @@ export function GenerateReportDrawer({
       }
     >
       <fieldset className="space-y-2">
-        <legend className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+        <legend className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
           Report type
         </legend>
         <div role="radiogroup" aria-label="Report type" className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -129,21 +129,21 @@ export function GenerateReportDrawer({
                 onClick={() => setReportType(type.id)}
                 className={`text-left rounded-xl border p-3.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${
                   isSelected
-                    ? "border-emerald-600 bg-emerald-50"
-                    : "border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50"
+                    ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 dark:border-emerald-500"
+                    : "border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60"
                 }`}
               >
-                <span className="block text-xs font-bold text-slate-900">{type.title}</span>
-                <span className="block text-[11px] text-slate-500 mt-1 leading-snug">{type.description}</span>
+                <span className="block text-xs font-bold text-slate-900 dark:text-white">{type.title}</span>
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">{type.description}</span>
               </button>
             );
           })}
         </div>
       </fieldset>
 
-      <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-4">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Report scope</div>
-        <ul className="text-xs text-slate-700 space-y-1">
+      <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/50 p-4">
+        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Report scope</div>
+        <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1">
           {filterLines.map((line) => (
             <li key={line}>{line}</li>
           ))}
@@ -152,16 +152,16 @@ export function GenerateReportDrawer({
 
       <div className="space-y-2.5">
         <div className="flex items-baseline justify-between gap-3">
-          <h3 className="text-sm font-bold text-slate-900">Preview: {report.title}</h3>
-          <span className="text-[11px] text-slate-500">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">Preview: {report.title}</h3>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
             {report.rows.length.toLocaleString("en-US")} row{report.rows.length === 1 ? "" : "s"}
           </span>
         </div>
 
         {hasData ? (
-          <div className="overflow-x-auto rounded-lg border border-slate-200/80">
+          <div className="overflow-x-auto rounded-lg border border-slate-200/80 dark:border-slate-800">
             <table className="w-full text-left text-xs whitespace-nowrap">
-              <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <thead className="bg-slate-50 dark:bg-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <tr>
                   {report.columns.map((col) => (
                     <th key={col.key} className={`py-2 px-3 ${col.kind === "text" ? "" : "text-right"}`}>
@@ -170,7 +170,7 @@ export function GenerateReportDrawer({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                 {previewRows.map((row, i) => (
                   <tr key={i}>
                     {report.columns.map((col) => (
@@ -185,7 +185,7 @@ export function GenerateReportDrawer({
                 ))}
               </tbody>
               {report.totals && (
-                <tfoot className="bg-slate-50 font-bold text-slate-900">
+                <tfoot className="bg-slate-50 dark:bg-slate-800 font-bold text-slate-900 dark:text-white">
                   <tr>
                     {report.columns.map((col) => (
                       <td
@@ -201,21 +201,21 @@ export function GenerateReportDrawer({
             </table>
           </div>
         ) : (
-          <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">
+          <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
             There are no payments to report on for this scope. Widen the date range or clear the course,
             batch and method filters.
           </div>
         )}
 
         {hiddenRows > 0 && (
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             Showing the first {PREVIEW_ROWS} rows. All {report.rows.length.toLocaleString("en-US")} rows are
             included in the download and print.
           </p>
         )}
 
         {report.notes.length > 0 && (
-          <ul className="list-disc pl-4 text-[11px] text-slate-500 space-y-0.5">
+          <ul className="list-disc pl-4 text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
             {report.notes.map((note) => (
               <li key={note}>{note}</li>
             ))}

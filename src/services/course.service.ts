@@ -10,6 +10,14 @@ import {
   UpdateSessionInput,
   CreateExamInput,
   ApiResponse,
+  CourseModule,
+  CreateModuleInput,
+  UpdateModuleInput,
+  FreeCourseShare,
+  FreeCourseNotifyResult,
+  CourseOffer,
+  CourseOfferInput,
+  RunningOfferUpdate,
 } from "../types/course.types";
 import { apiRequest } from "./api";
 
@@ -211,6 +219,228 @@ export async function deleteExam(examId: number): Promise<{ examId: number }> {
     {
       method: "DELETE",
     }
+  );
+  return response.data;
+}
+
+// ==========================================
+// COURSE MODULE API FUNCTIONS
+// ==========================================
+
+/**
+ * Get all modules for a course
+ * Calls GET /api/courses/:courseId/modules
+ */
+export async function getModulesByCourseId(courseId: number): Promise<CourseModule[]> {
+  const response = await apiRequest<ApiResponse<CourseModule[]>>(
+    `/api/courses/${courseId}/modules`
+  );
+  return response.data || [];
+}
+
+/**
+ * Create a new module for a course (with optional banner image + curriculum PDF uploads to R2)
+ * Calls POST /api/courses/:courseId/modules  (multipart/form-data)
+ */
+export async function createCourseModule(
+  courseId: number,
+  input: CreateModuleInput,
+  bannerFile?: File | null,
+  curriculumFile?: File | null
+): Promise<CourseModule> {
+  const formData = new FormData();
+  formData.append("moduleName", input.moduleName);
+  if (input.description != null) formData.append("description", input.description);
+  if (input.status) formData.append("status", input.status);
+  if (input.curriculumText != null) formData.append("curriculumText", input.curriculumText);
+  if (bannerFile) formData.append("banner", bannerFile);
+  if (curriculumFile) formData.append("curriculum", curriculumFile);
+
+  const response = await apiRequest<ApiResponse<CourseModule>>(
+    `/api/courses/${courseId}/modules`,
+    { method: "POST", body: formData }
+  );
+  return response.data;
+}
+
+/**
+ * Update a module (with optional new banner image + curriculum PDF uploads to R2)
+ * Calls PATCH /api/courses/:courseId/modules/:moduleId  (multipart/form-data)
+ */
+export async function updateCourseModule(
+  courseId: number,
+  moduleId: number,
+  input: UpdateModuleInput,
+  bannerFile?: File | null,
+  curriculumFile?: File | null
+): Promise<CourseModule> {
+  const formData = new FormData();
+  if (input.moduleName != null) formData.append("moduleName", input.moduleName);
+  if (input.description !== undefined) formData.append("description", input.description ?? "");
+  if (input.status) formData.append("status", input.status);
+  if (input.curriculumText !== undefined) formData.append("curriculumText", input.curriculumText ?? "");
+  if (bannerFile) formData.append("banner", bannerFile);
+  if (curriculumFile) formData.append("curriculum", curriculumFile);
+
+  const response = await apiRequest<ApiResponse<CourseModule>>(
+    `/api/courses/${courseId}/modules/${moduleId}`,
+    { method: "PATCH", body: formData }
+  );
+  return response.data;
+}
+
+/**
+ * Delete a module
+ * Calls DELETE /api/courses/:courseId/modules/:moduleId
+ */
+export async function deleteCourseModule(
+  courseId: number,
+  moduleId: number
+): Promise<CourseModule> {
+  const response = await apiRequest<ApiResponse<CourseModule>>(
+    `/api/courses/${courseId}/modules/${moduleId}`,
+    { method: "DELETE" }
+  );
+  return response.data;
+}
+
+// ==========================================
+// FEATURED COURSES & LIMITED-TIME OFFERS
+// ==========================================
+
+/**
+ * Feature / unfeature a course on the public website
+ * Calls PATCH /api/courses/:courseId/featured
+ */
+export async function setCourseFeatured(
+  courseId: number,
+  isFeatured: boolean
+): Promise<{ courseId: number; isFeatured: boolean; featuredAt: string | null }> {
+  const response = await apiRequest<ApiResponse<{ courseId: number; isFeatured: boolean; featuredAt: string | null }>>(
+    `/api/courses/${courseId}/featured`,
+    { method: "PATCH", body: JSON.stringify({ isFeatured }) }
+  );
+  return response.data;
+}
+
+/**
+ * Every offer of a course, newest first (running, scheduled and ended)
+ * Calls GET /api/courses/:courseId/offers
+ */
+export async function getCourseOffers(courseId: number): Promise<CourseOffer[]> {
+  const response = await apiRequest<ApiResponse<CourseOffer[]>>(`/api/courses/${courseId}/offers`);
+  return response.data || [];
+}
+
+/**
+ * Create a limited-time offer
+ * Calls POST /api/courses/:courseId/offers
+ */
+export async function createCourseOffer(courseId: number, input: CourseOfferInput): Promise<CourseOffer> {
+  const response = await apiRequest<ApiResponse<CourseOffer>>(`/api/courses/${courseId}/offers`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return response.data;
+}
+
+/**
+ * Edit an offer: everything while scheduled, only label / end date once running
+ * Calls PATCH /api/courses/:courseId/offers/:offerId
+ */
+export async function updateCourseOffer(
+  courseId: number,
+  offerId: number,
+  input: Partial<CourseOfferInput> | RunningOfferUpdate
+): Promise<CourseOffer> {
+  const response = await apiRequest<ApiResponse<CourseOffer>>(`/api/courses/${courseId}/offers/${offerId}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  return response.data;
+}
+
+/**
+ * End an offer now (kept as history)
+ * Calls POST /api/courses/:courseId/offers/:offerId/end
+ */
+export async function endCourseOffer(courseId: number, offerId: number): Promise<CourseOffer> {
+  const response = await apiRequest<ApiResponse<CourseOffer>>(`/api/courses/${courseId}/offers/${offerId}/end`, {
+    method: "POST",
+  });
+  return response.data;
+}
+
+/**
+ * Delete an offer that has not started yet
+ * Calls DELETE /api/courses/:courseId/offers/:offerId
+ */
+export async function deleteCourseOffer(courseId: number, offerId: number): Promise<{ offerId: number }> {
+  const response = await apiRequest<ApiResponse<{ offerId: number }>>(`/api/courses/${courseId}/offers/${offerId}`, {
+    method: "DELETE",
+  });
+  return response.data;
+}
+
+// ==========================================
+// COVER IMAGE & FREE COURSE SHARING
+// ==========================================
+
+/**
+ * Upload or replace a course's cover image
+ * Calls PUT /api/courses/:courseId/cover  (multipart/form-data, field "cover")
+ */
+export async function uploadCourseCover(
+  courseId: number,
+  file: File
+): Promise<{ courseId: number; coverImageKey: string }> {
+  const formData = new FormData();
+  formData.append("cover", file);
+  const response = await apiRequest<ApiResponse<{ courseId: number; coverImageKey: string }>>(
+    `/api/courses/${courseId}/cover`,
+    { method: "PUT", body: formData }
+  );
+  return response.data;
+}
+
+/**
+ * Remove a course's cover image
+ * Calls DELETE /api/courses/:courseId/cover
+ */
+export async function removeCourseCover(courseId: number): Promise<{ courseId: number; coverImageKey: null }> {
+  const response = await apiRequest<ApiResponse<{ courseId: number; coverImageKey: null }>>(
+    `/api/courses/${courseId}/cover`,
+    { method: "DELETE" }
+  );
+  return response.data;
+}
+
+/** The origin this frontend is served from, so shared links point back here */
+function currentOrigin(): string | undefined {
+  return typeof window !== "undefined" ? window.location.origin : undefined;
+}
+
+/**
+ * Copyable share message and public link of a free course
+ * Calls GET /api/courses/:courseId/free-share
+ */
+export async function getFreeCourseShare(courseId: number): Promise<FreeCourseShare> {
+  const origin = currentOrigin();
+  const query = origin ? `?baseUrl=${encodeURIComponent(origin)}` : "";
+  const response = await apiRequest<ApiResponse<FreeCourseShare>>(
+    `/api/courses/${courseId}/free-share${query}`
+  );
+  return response.data;
+}
+
+/**
+ * Announce a free course to every active student
+ * Calls POST /api/courses/:courseId/free-share/notify
+ */
+export async function notifyStudentsAboutFreeCourse(courseId: number): Promise<FreeCourseNotifyResult> {
+  const response = await apiRequest<ApiResponse<FreeCourseNotifyResult>>(
+    `/api/courses/${courseId}/free-share/notify`,
+    { method: "POST", body: JSON.stringify({ baseUrl: currentOrigin() }) }
   );
   return response.data;
 }

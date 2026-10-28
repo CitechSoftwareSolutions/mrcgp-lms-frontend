@@ -141,7 +141,8 @@ export function PaymentTrendChart({
                 x2={left + plotW}
                 y1={y}
                 y2={y}
-                stroke={i === 0 ? AXIS : GRID}
+                stroke="currentColor"
+                className={i === 0 ? "text-slate-300 dark:text-slate-700" : "text-slate-200 dark:text-slate-800"}
                 strokeWidth={1}
               />
               <text
@@ -150,7 +151,7 @@ export function PaymentTrendChart({
                 textAnchor="end"
                 dominantBaseline="middle"
                 fontSize={11}
-                fill={MUTED}
+                className="fill-slate-400 dark:fill-slate-500"
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
                 {tickLabels[i]}
@@ -166,7 +167,7 @@ export function PaymentTrendChart({
             y={MARGIN.top}
             width={band}
             height={plotH}
-            fill={HOVER_WASH}
+            className="fill-slate-100/70 dark:fill-slate-800/50"
             opacity={chartType === "bar" ? 0.9 : 0}
           />
         )}
@@ -211,7 +212,7 @@ export function PaymentTrendChart({
             {/* End dot always; hovered dot on interaction. 2px surface ring keeps them legible. */}
             {Array.from(new Set([n - 1, ...(activeIdx !== null ? [activeIdx] : [])])).map((i) => (
               <g key={i}>
-                <circle cx={xCenter(i)} cy={yOf(points[i].amount)} r={6} fill={SURFACE} />
+                <circle cx={xCenter(i)} cy={yOf(points[i].amount)} r={6} className="fill-white dark:fill-slate-900" />
                 <circle
                   cx={xCenter(i)}
                   cy={yOf(points[i].amount)}
@@ -232,7 +233,7 @@ export function PaymentTrendChart({
               y={baseline + 18}
               textAnchor="middle"
               fontSize={11}
-              fill={MUTED}
+              className="fill-slate-400 dark:fill-slate-500"
             >
               {p.label}
             </text>
@@ -289,16 +290,16 @@ export function TrendTable({ points, granularity, formatMoney }: TrendTableProps
   const totalCount = points.reduce((sum, p) => sum + p.count, 0);
 
   return (
-    <div className="max-h-72 overflow-auto rounded-lg border border-slate-200/80">
+    <div className="max-h-72 overflow-auto rounded-lg border border-slate-200/80 dark:border-slate-800">
       <table className="w-full text-left text-xs">
-        <thead className="sticky top-0 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+        <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <tr>
             <th className="py-2 px-3">{granularity === "day" ? "Date" : "Month"}</th>
             <th className="py-2 px-3 text-right">Payments</th>
             <th className="py-2 px-3 text-right">Collected</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 text-slate-700">
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
           {points.map((p) => (
             <tr key={p.key}>
               <td className="py-1.5 px-3">{p.fullLabel}</td>
@@ -307,7 +308,7 @@ export function TrendTable({ points, granularity, formatMoney }: TrendTableProps
             </tr>
           ))}
         </tbody>
-        <tfoot className="sticky bottom-0 bg-slate-50 font-bold text-slate-900">
+        <tfoot className="sticky bottom-0 bg-slate-50 dark:bg-slate-800 font-bold text-slate-900 dark:text-white">
           <tr>
             <td className="py-2 px-3">Total</td>
             <td className="py-2 px-3 text-right tabular-nums">{totalCount}</td>

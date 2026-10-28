@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, use } from "react";
+import { StudentTeamSelect } from "@/components/common/StudentTeamSelect";
+import { StudentTeam, STUDENT_TEAM_LABELS } from "@/types/material.types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -16,8 +18,12 @@ import {
   EnrollmentDetail,
 } from "@/lib/student-api";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { stripCourseMetadata } from "@/utils/course";
 import { UISelect } from "@/components/common/UISelect";
 import { UIDatePicker } from "@/components/common/UIDatePicker";
+import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
+import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
+import { PaymentScheduleCard } from "@/components/students/PaymentScheduleCard";
 import {
   User,
   ArrowLeft,
@@ -49,31 +55,10 @@ import {
 } from "lucide-react";
 
 import { formatCurrency } from "@/utils/currency";
-
-const COMMON_COUNTRIES = [
-  "United Kingdom",
-  "Sri Lanka",
-  "United Arab Emirates",
-  "India",
-  "Australia",
-  "Ireland",
-  "Pakistan",
-  "Saudi Arabia",
-  "Qatar",
-  "Oman",
-  "Kuwait",
-  "Bahrain",
-  "Singapore",
-  "Malaysia",
-  "New Zealand",
-  "Canada",
-  "United States",
-  "South Africa",
-  "Nigeria",
-  "Egypt",
-];
+import { ALL_COUNTRIES } from "@/utils/countries";
 
 export default function AdminEditStudentPage({
+
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -102,6 +87,8 @@ export default function AdminEditStudentPage({
   const [showAddEnrollment, setShowAddEnrollment] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [newBatchId, setNewBatchId] = useState<string>("");
+  const [newTeam, setNewTeam] = useState<StudentTeam | "">("");
+  const [savingTeamEnrollmentId, setSavingTeamEnrollmentId] = useState<number | null>(null);
   const [newAccessStatus, setNewAccessStatus] = useState<"OPEN" | "CLOSED">("OPEN");
   const [addingEnrollment, setAddingEnrollment] = useState(false);
 
@@ -114,6 +101,15 @@ export default function AdminEditStudentPage({
   const [unenrollModalEnrollment, setUnenrollModalEnrollment] = useState<EnrollmentDetail | null>(null);
   const [removingEnrollment, setRemovingEnrollment] = useState(false);
   const [togglingAccessEnrollmentId, setTogglingAccessEnrollmentId] = useState<number | null>(null);
+  const [togglingGlobalAccess, setTogglingGlobalAccess] = useState(false);
+
+  // LMS Access Status Success Pop-up Modal State
+  const [accessSuccessModal, setAccessSuccessModal] = useState<{
+    open: boolean;
+    type: "CLOSED" | "OPENED";
+    studentName: string;
+    studentCode: string;
+  } | null>(null);
 
   // Toast
   const [toast, setToast] = useState<{
@@ -124,6 +120,32 @@ export default function AdminEditStudentPage({
   const showToast = (type: "success" | "error", message: string) => {
     setToast({ type, message });
     setTimeout(() => setToast(null), 4000);
+  };
+
+  // Toggle Global LMS Portal Access
+  const handleToggleGlobalAccess = async () => {
+    if (!student) return;
+    const isCurrentlyActive = status === "ACTIVE" || student.user?.status === "ACTIVE";
+    const nextStatus: "ACTIVE" | "INACTIVE" = isCurrentlyActive ? "INACTIVE" : "ACTIVE";
+
+    try {
+      setTogglingGlobalAccess(true);
+      const updated = await updateStudent(student.studentId, { status: nextStatus });
+      setStudent(updated);
+      setStatus(nextStatus);
+
+      // Open professional system pop-up window
+      setAccessSuccessModal({
+        open: true,
+        type: nextStatus === "ACTIVE" ? "OPENED" : "CLOSED",
+        studentName: student.user?.fullName || "Candidate",
+        studentCode: student.studentCode,
+      });
+    } catch (err: any) {
+      showToast("error", err.message || "Failed to update LMS platform access");
+    } finally {
+      setTogglingGlobalAccess(false);
+    }
   };
 
   const loadData = async () => {
@@ -159,7 +181,7 @@ export default function AdminEditStudentPage({
       if (studentData.address) {
         const parts = studentData.address.split(", ");
         if (parts.length > 1) {
-          const matchedCountry = COMMON_COUNTRIES.find(
+          const matchedCountry = ALL_COUNTRIES.find(
             (c) => c.toLowerCase() === parts[parts.length - 1].trim().toLowerCase()
           );
           if (matchedCountry) {
@@ -190,6 +212,8 @@ export default function AdminEditStudentPage({
     loadData();
   }, [studentId]);
 
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+
   // Memoize max date for 18+ requirement
   const maxDobDate = useMemo(() => {
     const d = new Date();
@@ -198,7 +222,7 @@ export default function AdminEditStudentPage({
   }, []);
 
   // Form Submit: Update Personal Details
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!student) return;
 
@@ -235,10 +259,15 @@ export default function AdminEditStudentPage({
       }
     }
 
-    const isEmailChanging = email.trim().toLowerCase() !== (student.user?.email || "").toLowerCase();
+    setConfirmSaveOpen(true);
+  };
 
+  const executeSaveStudent = async () => {
+    if (!student) return;
+    setConfirmSaveOpen(false);
     try {
       setSaving(true);
+      const isEmailChanging = email.trim().toLowerCase() !== (student.user?.email || "").toLowerCase();
 
       const fullAddress = address.trim()
         ? `${address.trim()}, ${country}`
@@ -300,6 +329,23 @@ export default function AdminEditStudentPage({
     }
   };
 
+  // Change which team the student is in for one enrollment
+  const handleChangeTeam = async (batchId: number, nextTeam: StudentTeam) => {
+    if (!student) return;
+    const enrollment = student.enrollments?.find((e) => e.batchId === batchId);
+    setSavingTeamEnrollmentId(enrollment?.enrollmentId ?? null);
+    try {
+      await updateStudentEnrollmentAccess(student.studentId, batchId, { team: nextTeam });
+      showToast("success", `Team changed to ${STUDENT_TEAM_LABELS[nextTeam]}`);
+      const updated = await fetchStudentById(studentId);
+      setStudent(updated);
+    } catch (err: unknown) {
+      showToast("error", err instanceof Error ? err.message : "Failed to change the student's team");
+    } finally {
+      setSavingTeamEnrollmentId(null);
+    }
+  };
+
   // Add Enrollment
   const handleAddNewEnrollment = async () => {
     if (!student || !newBatchId) {
@@ -312,6 +358,7 @@ export default function AdminEditStudentPage({
       await assignStudentBatch(student.studentId, {
         batchId: Number(newBatchId),
         accessStatus: newAccessStatus,
+        ...(newTeam && { team: newTeam }),
       });
 
       showToast("success", "Student successfully enrolled into cohort");
@@ -373,11 +420,13 @@ export default function AdminEditStudentPage({
 
   if (loading) {
     return (
-      <div className="space-y-6 max-w-5xl mx-auto font-sans text-slate-800 pb-16">
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-20 text-center shadow-2xs space-y-3">
-          <Loader2 className="w-9 h-9 animate-spin mx-auto text-primary" />
-          <p className="text-sm font-semibold text-slate-800">Loading Student Profile Editor...</p>
-          <p className="text-xs text-slate-400">Fetching personal records and cohort assignments</p>
+      <div className="space-y-6 max-w-5xl mx-auto font-sans text-slate-800 dark:text-slate-100 pb-16">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-20 text-center shadow-2xs flex items-center justify-center">
+          <MedicalDNALoader
+            size={60}
+            speed={2.2}
+            text="Loading Student Profile Editor..."
+          />
         </div>
       </div>
     );
@@ -410,20 +459,20 @@ export default function AdminEditStudentPage({
   const allEnrollments = student.enrollments || [];
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto font-sans text-slate-800 pb-16">
+    <div className="space-y-6 max-w-5xl mx-auto font-sans text-slate-800 dark:text-slate-100 pb-16">
       {/* Toast Notification */}
       {toast && (
         <div
           className={`fixed top-6 right-6 z-50 px-4 py-3 rounded-xl border shadow-lg flex items-center gap-2.5 animate-in fade-in slide-in-from-top-4 duration-200 ${
             toast.type === "success"
               ? "bg-primary/10 border-primary/20 text-primary"
-              : "bg-rose-50 border-rose-300 text-rose-900"
+              : "bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200"
           }`}
         >
           {toast.type === "success" ? (
             <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
           ) : (
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
           )}
           <span className="text-xs font-semibold">{toast.message}</span>
         </div>
@@ -433,7 +482,7 @@ export default function AdminEditStudentPage({
       <div>
         <Link
           href={`/admin/students/${student.studentId}`}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-primary transition-colors mb-3"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary transition-colors mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Candidate View</span>
@@ -441,21 +490,21 @@ export default function AdminEditStudentPage({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                 Edit Candidate Profile
               </h1>
-              <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+              <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                 {student.studentCode}
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Manage personal identity, contact information, and cohort training assignments.
             </p>
           </div>
 
           <Link
             href={`/admin/students/${student.studentId}`}
-            className="px-3.5 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl transition-all shadow-2xs self-start sm:self-auto"
+            className="px-3.5 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl transition-all shadow-2xs self-start sm:self-auto"
           >
             Cancel & View Profile
           </Link>
@@ -463,16 +512,103 @@ export default function AdminEditStudentPage({
       </div>
 
       {/* ==================================================================== */}
+      {/* LMS PORTAL ACCESS CONTROL & STATUS */}
+      {/* ==================================================================== */}
+      <div
+        className={`p-5 rounded-2xl border transition-all ${
+          status === "ACTIVE"
+            ? "bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-teal-500/10 dark:from-emerald-950/40 dark:via-emerald-950/20 dark:to-teal-950/40 border-emerald-300/80 dark:border-emerald-800/80"
+            : "bg-gradient-to-r from-rose-500/10 via-rose-500/5 to-amber-500/10 dark:from-rose-950/40 dark:via-rose-950/20 dark:to-amber-950/40 border-rose-300/80 dark:border-rose-800/80"
+        }`}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                status === "ACTIVE"
+                  ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-400"
+                  : "bg-rose-500/20 text-rose-700 dark:text-rose-400"
+              }`}
+            >
+              {status === "ACTIVE" ? <Unlock className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
+            </div>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
+                    status === "ACTIVE"
+                      ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                      : "bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
+                  }`}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      status === "ACTIVE" ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
+                    }`}
+                  />
+                  LMS Access: {status === "ACTIVE" ? "OPEN" : "CLOSED"}
+                </span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  {status === "ACTIVE"
+                    ? "Portal access is open. Student can log in normally."
+                    : "Portal access is closed. Login permissions are restricted."}
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {status === "ACTIVE"
+                  ? "Click \"Close LMS Access\" to restrict login permissions for this student. They will see a notice from administration on login."
+                  : "Click \"Open LMS Access\" to restore login permissions for this student immediately."}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-center">
+            <button
+              type="button"
+              disabled={togglingGlobalAccess}
+              onClick={handleToggleGlobalAccess}
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-sm ${
+                status === "ACTIVE"
+                  ? "bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800 hover:border-rose-400"
+                  : "bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white shadow-emerald-700/20"
+              }`}
+            >
+              {togglingGlobalAccess ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : status === "ACTIVE" ? (
+                <Lock className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+              ) : (
+                <Unlock className="w-4 h-4 text-white" />
+              )}
+              <span>{status === "ACTIVE" ? "Close LMS Access" : "Open LMS Access"}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Payment schedule: extend a deadline, or reopen the LMS for an overdue student */}
+      {student && (
+        <PaymentScheduleCard
+          student={student}
+          onToast={showToast}
+          onChanged={async () => {
+            const fresh = await fetchStudentById(student.studentId);
+            setStudent(fresh);
+          }}
+        />
+      )}
+
+      {/* ==================================================================== */}
       {/* SECTION 1: COURSE & BATCH ENROLLMENTS MANAGEMENT */}
       {/* ==================================================================== */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
-        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 rounded-t-2xl flex items-center justify-between">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 rounded-t-2xl flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
               1
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 Course & Batch Enrollments
               </h2>
             </div>
@@ -491,12 +627,12 @@ export default function AdminEditStudentPage({
         <div className="p-6 space-y-4">
           {/* Add New Enrollment Drawer / Card */}
           {showAddEnrollment && (
-            <div className="p-5 bg-slate-50 rounded-xl border border-primary/20 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-primary/20 space-y-4 animate-in fade-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold text-primary flex items-center gap-1.5">
                   <Plus className="w-3.5 h-3.5" /> Enroll Student into a Course Cohort
                 </h3>
-                <span className="text-[11px] text-slate-400 font-medium">
+                <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
                   Assigns curriculum access and schedule
                 </span>
               </div>
@@ -504,7 +640,7 @@ export default function AdminEditStudentPage({
               {/* Course Selector */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Target Course Curriculum <span className="text-rose-500">*</span>
                   </label>
                   <UISelect
@@ -525,7 +661,7 @@ export default function AdminEditStudentPage({
 
                 {/* Batch Selector */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Select Cohort Batch <span className="text-rose-500">*</span>
                   </label>
                   <UISelect
@@ -541,15 +677,23 @@ export default function AdminEditStudentPage({
                     ))}
                   </UISelect>
                   {batchesForSelectedCourse.length === 0 && (
-                    <p className="text-[11px] text-amber-600 mt-1">
+                    <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1">
                       No active batches found for this course.
                     </p>
                   )}
                 </div>
 
+                {/* Team in the chosen course */}
+                <StudentTeamSelect
+                  courseId={selectedCourseId ? Number(selectedCourseId) : null}
+                  value={newTeam}
+                  onChange={setNewTeam}
+                  compact
+                />
+
                 {/* Initial LMS Access */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Initial LMS Access Status
                   </label>
                   <UISelect
@@ -587,10 +731,10 @@ export default function AdminEditStudentPage({
 
           {/* Existing Enrollments List */}
           {allEnrollments.length === 0 ? (
-            <div className="p-8 text-center text-slate-400 border border-dashed border-slate-200 rounded-xl space-y-2">
-              <Layers className="w-6 h-6 mx-auto text-slate-300" />
+            <div className="p-8 text-center text-slate-400 dark:text-slate-500 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl space-y-2">
+              <Layers className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600" />
               <p className="text-xs font-medium">No active enrollments for this student yet.</p>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-400 dark:text-slate-500">
                 Click &quot;Add Course Enrollment&quot; above to assign this student to a cohort.
               </p>
             </div>
@@ -604,21 +748,21 @@ export default function AdminEditStudentPage({
                 return (
                   <div
                     key={enrollment.enrollmentId}
-                    className="border border-slate-200 rounded-xl p-4 hover:border-primary/40 transition-all bg-slate-50/50 space-y-3"
+                    className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 hover:border-primary/40 transition-all bg-slate-50/50 dark:bg-slate-800/40 space-y-3"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <h3 className="font-bold text-slate-900 text-sm">
+                          <h3 className="font-bold text-slate-900 dark:text-white text-sm">
                             {course?.courseName || "Medical Curriculum"}
                           </h3>
                           <span className="px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-mono text-[11px] font-semibold">
                             {batch?.batchName || `Batch #${enrollment.batchId}`}
                           </span>
                         </div>
-                        {course?.description && (
-                          <p className="text-xs text-slate-500 line-clamp-1">
-                            {course.description}
+                        {stripCourseMetadata(course?.description) && (
+                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
+                            {stripCourseMetadata(course?.description)}
                           </p>
                         )}
                       </div>
@@ -633,7 +777,7 @@ export default function AdminEditStudentPage({
                           className={`px-3 py-1.5 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer border ${
                             isAccessOpen
                               ? "bg-primary hover:opacity-90 text-on-primary border-primary shadow-2xs"
-                              : "bg-white hover:bg-rose-50 text-rose-700 border-rose-300"
+                              : "bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800"
                           }`}
                           title={isAccessOpen ? "Lock access" : "Grant access"}
                         >
@@ -654,17 +798,17 @@ export default function AdminEditStudentPage({
                             setTransferModalEnrollment(enrollment);
                             setTransferTargetBatchId("");
                           }}
-                          className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                          className="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-semibold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
                           title="Transfer to another cohort"
                         >
-                          <RotateCcw className="w-3.5 h-3.5 text-slate-400" /> Transfer Batch
+                          <RotateCcw className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" /> Transfer Batch
                         </button>
 
                         {/* Remove Enrollment */}
                         <button
                           type="button"
                           onClick={() => setUnenrollModalEnrollment(enrollment)}
-                          className="p-1.5 bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 rounded-xl transition-all cursor-pointer inline-flex items-center justify-center shadow-2xs"
+                          className="p-1.5 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 hover:border-rose-200 dark:hover:border-rose-800 rounded-xl transition-all cursor-pointer inline-flex items-center justify-center shadow-2xs"
                           title="Remove Enrollment"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -672,29 +816,43 @@ export default function AdminEditStudentPage({
                       </div>
                     </div>
 
+                    {/* Team: which materials the student sees in this course */}
+                    <div className="max-w-xs">
+                      <StudentTeamSelect
+                        courseId={course?.courseId ?? null}
+                        value={enrollment.team ?? "ONLINE_GROUP"}
+                        onChange={(next) => {
+                          if (next !== (enrollment.team ?? "ONLINE_GROUP")) handleChangeTeam(enrollment.batchId, next);
+                        }}
+                        autoSelect={false}
+                        compact
+                        disabled={savingTeamEnrollmentId === enrollment.enrollmentId}
+                      />
+                    </div>
+
                     {/* Enrollment Details Strip */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2.5 border-t border-slate-200/60">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2.5 border-t border-slate-200/60 dark:border-slate-700/60">
                       <div>
-                        <span className="text-slate-400 block text-[11px] font-medium">Duration</span>
-                        <span className="font-semibold text-slate-800">
+                        <span className="text-slate-400 dark:text-slate-500 block text-[11px] font-medium">Duration</span>
+                        <span className="font-semibold text-slate-800 dark:text-slate-200">
                           {course?.durationWeeks ? `${course.durationWeeks} Weeks` : "Standard"}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[11px] font-medium">Schedule</span>
-                        <span className="font-semibold text-slate-800">
+                        <span className="text-slate-400 dark:text-slate-500 block text-[11px] font-medium">Schedule</span>
+                        <span className="font-semibold text-slate-800 dark:text-slate-200">
                           {batch?.startDate ? formatDate(batch.startDate) : "Flexible"}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[11px] font-medium">Tuition Fee</span>
+                        <span className="text-slate-400 dark:text-slate-500 block text-[11px] font-medium">Tuition Fee</span>
                         <span className="font-semibold text-primary">
                           {formatCurrency(course?.price, course?.currencyCode)}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[11px] font-medium">Enrolled Date</span>
-                        <span className="font-semibold text-slate-800">
+                        <span className="text-slate-400 dark:text-slate-500 block text-[11px] font-medium">Enrolled Date</span>
+                        <span className="font-semibold text-slate-800 dark:text-slate-200">
                           {formatDate(enrollment.enrolledAt)}
                         </span>
                       </div>
@@ -711,17 +869,17 @@ export default function AdminEditStudentPage({
       {/* SECTION 2: PERSONAL & ACCOUNT PROFILE FORM */}
       {/* ==================================================================== */}
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 rounded-t-2xl flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 rounded-t-2xl flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
                 2
               </div>
-              <h2 className="text-sm font-bold text-slate-900">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 Personal & Contact Information
               </h2>
             </div>
-            <span className="text-[11px] font-semibold text-slate-400">
+            <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
               Identity & Credentials
             </span>
           </div>
@@ -730,7 +888,7 @@ export default function AdminEditStudentPage({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               {/* Full Name */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Full Name <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
@@ -741,14 +899,14 @@ export default function AdminEditStudentPage({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Dr. John Doe"
-                    className="w-full bg-white border border-slate-200 rounded-xl py-2.5 pl-9 pr-3 text-xs font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all shadow-2xs"
+                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 pl-9 pr-3 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all shadow-2xs"
                   />
                 </div>
               </div>
 
               {/* Email Address */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Email Address <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
@@ -759,14 +917,14 @@ export default function AdminEditStudentPage({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="e.g. doctor@mrcgp.com"
-                    className="w-full bg-white border border-slate-200 rounded-xl py-2.5 pl-9 pr-3 text-xs font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all shadow-2xs"
+                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 pl-9 pr-3 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all shadow-2xs"
                   />
                 </div>
               </div>
 
               {/* Phone Number */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Phone Number
                 </label>
                 <div className="relative">
@@ -776,14 +934,14 @@ export default function AdminEditStudentPage({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\s\-()]/g, ""))}
                     placeholder="e.g. +44 7911 123456"
-                    className="w-full bg-white border border-slate-200 rounded-xl py-2.5 pl-9 pr-3 text-xs font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all shadow-2xs"
+                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 pl-9 pr-3 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all shadow-2xs"
                   />
                 </div>
               </div>
 
               {/* Date of Birth (UIDatePicker) */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Date of Birth
                 </label>
                 <UIDatePicker
@@ -797,15 +955,17 @@ export default function AdminEditStudentPage({
 
               {/* Country (UISelect) */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Country
                 </label>
                 <UISelect
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
                   icon={<Globe className="w-3.5 h-3.5 text-slate-400" />}
+                  searchable={true}
+                  searchPlaceholder="Search country..."
                 >
-                  {COMMON_COUNTRIES.map((c) => (
+                  {ALL_COUNTRIES.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -815,7 +975,7 @@ export default function AdminEditStudentPage({
 
               {/* Account Status (UISelect) */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Account Status
                 </label>
                 <UISelect
@@ -832,7 +992,7 @@ export default function AdminEditStudentPage({
 
               {/* Residential Address */}
               <div className="md:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Residential / Clinic Address
                 </label>
                 <div className="relative">
@@ -842,7 +1002,7 @@ export default function AdminEditStudentPage({
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="e.g. 10 Harley Street, London, W1G 9PF"
-                    className="w-full bg-white border border-slate-200 rounded-xl py-2.5 pl-9 pr-3 text-xs font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all shadow-2xs"
+                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2.5 pl-9 pr-3 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all shadow-2xs"
                   />
                 </div>
               </div>
@@ -854,7 +1014,7 @@ export default function AdminEditStudentPage({
         <div className="flex items-center justify-end gap-2.5 pt-1">
           <Link
             href={`/admin/students/${student.studentId}`}
-            className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-xl transition-all shadow-2xs"
+            className="px-4 py-2 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl transition-all shadow-2xs"
           >
             Cancel
           </Link>
@@ -878,32 +1038,32 @@ export default function AdminEditStudentPage({
 
       {/* Transfer Batch Modal */}
       {transferModalEnrollment && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 max-w-md w-full shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 max-w-md w-full shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
                 <RotateCcw className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   Transfer to Another Cohort
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {student.user?.fullName} ({student.studentCode})
                 </p>
               </div>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
-                <span className="text-slate-400 block text-[11px] font-medium">Current Cohort</span>
-                <span className="font-semibold text-slate-900">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700">
+                <span className="text-slate-400 dark:text-slate-500 block text-[11px] font-medium">Current Cohort</span>
+                <span className="font-semibold text-slate-900 dark:text-white">
                   {transferModalEnrollment.batch?.batchName}
                 </span>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Select Target Cohort Batch <span className="text-rose-500">*</span>
                 </label>
                 <UISelect
@@ -924,11 +1084,11 @@ export default function AdminEditStudentPage({
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex gap-2.5">
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setTransferModalEnrollment(null)}
-                className="flex-1 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                className="flex-1 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -951,35 +1111,48 @@ export default function AdminEditStudentPage({
         </div>
       )}
 
+      {/* Confirmation for Saving Student Profile */}
+      <ConfirmationModal
+        isOpen={confirmSaveOpen}
+        title="Save Student Changes?"
+        message={`Are you sure you want to save changes to student "${fullName}"?`}
+        confirmLabel="Yes, Save"
+        cancelLabel="Cancel"
+        variant="primary"
+        isLoading={saving}
+        onConfirm={executeSaveStudent}
+        onCancel={() => setConfirmSaveOpen(false)}
+      />
+
       {/* Remove Enrollment Confirmation Modal (Replacing browser alert) */}
       {unenrollModalEnrollment && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 max-w-md w-full shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 max-w-md w-full shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Remove Course Enrollment?</h3>
-                <p className="text-xs text-slate-500">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Remove Course Enrollment?</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {student.user?.fullName} ({student.studentCode})
                 </p>
               </div>
             </div>
 
-            <div className="p-3 bg-rose-50/60 rounded-xl border border-rose-200 text-rose-950 text-xs leading-relaxed space-y-1">
-              <p className="font-semibold text-rose-800">Confirm Cohort Removal</p>
-              <p className="text-slate-600">
+            <div className="p-3 bg-rose-50/60 dark:bg-rose-950/40 rounded-xl border border-rose-200 dark:border-rose-900/50 text-rose-950 dark:text-rose-200 text-xs leading-relaxed space-y-1">
+              <p className="font-semibold text-rose-800 dark:text-rose-300">Confirm Cohort Removal</p>
+              <p className="text-slate-600 dark:text-slate-300">
                 Are you sure you want to remove the enrollment for{" "}
                 <strong>&quot;{unenrollModalEnrollment.batch?.batchName}&quot;</strong>? This will revoke curriculum and LMS access for this cohort.
               </p>
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex gap-2.5">
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setUnenrollModalEnrollment(null)}
-                className="flex-1 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                className="flex-1 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -996,6 +1169,131 @@ export default function AdminEditStudentPage({
                 ) : (
                   "Confirm Remove"
                 )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Professional System Pop-up Window: LMS Access Status Changed */}
+      {accessSuccessModal && accessSuccessModal.open && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="relative bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 sm:p-7 max-w-lg w-full shadow-2xl space-y-5 animate-in zoom-in-95 duration-200">
+            {/* Close 'X' Button */}
+            <button
+              type="button"
+              onClick={() => setAccessSuccessModal(null)}
+              className="absolute right-4 top-4 p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            {/* Header / Icon */}
+            <div className="flex items-start gap-4">
+              <div
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${
+                  accessSuccessModal.type === "CLOSED"
+                    ? "bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900/50 shadow-rose-100 shadow-sm"
+                    : "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900/50 shadow-emerald-100 shadow-sm"
+                }`}
+              >
+                {accessSuccessModal.type === "CLOSED" ? (
+                  <Lock className="w-6 h-6" />
+                ) : (
+                  <Unlock className="w-6 h-6" />
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                      accessSuccessModal.type === "CLOSED"
+                        ? "bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800"
+                        : "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        accessSuccessModal.type === "CLOSED" ? "bg-rose-600" : "bg-emerald-600"
+                      }`}
+                    />
+                    {accessSuccessModal.type === "CLOSED"
+                      ? "Access Blocked"
+                      : "Access Restored"}
+                  </span>
+                  <span className="text-[11px] font-mono font-semibold text-slate-400 dark:text-slate-500">
+                    {accessSuccessModal.studentCode}
+                  </span>
+                </div>
+
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
+                  {accessSuccessModal.type === "CLOSED"
+                    ? "LMS Portal Access Closed Successfully"
+                    : "LMS Portal Access Opened Successfully"}
+                </h3>
+
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  Candidate: <strong className="text-slate-800 dark:text-slate-200">{accessSuccessModal.studentName}</strong>
+                </p>
+              </div>
+            </div>
+
+            {/* Information Card Box */}
+            <div
+              className={`p-4 rounded-2xl border text-xs leading-relaxed space-y-2 ${
+                accessSuccessModal.type === "CLOSED"
+                  ? "bg-rose-50/50 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-900/50 text-rose-950 dark:text-rose-200"
+                  : "bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200/80 dark:border-emerald-900/50 text-emerald-950 dark:text-emerald-200"
+              }`}
+            >
+              {accessSuccessModal.type === "CLOSED" ? (
+                <>
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold text-rose-900 dark:text-rose-200">
+                        Login Permissions Suspended
+                      </p>
+                      <p className="text-slate-600 dark:text-slate-300 mt-0.5">
+                        This candidate is now restricted from signing in to the LMS system.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="pt-2 border-t border-rose-200/60 dark:border-rose-900/50 text-slate-600 dark:text-slate-300 space-y-1 pl-6">
+                    <p>
+                      • If the candidate attempts to log in, the system will display a formal notification stating that their account access has been suspended by administration.
+                    </p>
+                    <p>
+                      • You can restore their full login permissions at any time by clicking <strong>&quot;Open LMS Access&quot;</strong>.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold text-emerald-900 dark:text-emerald-200">
+                        Full Platform Login Restored
+                      </p>
+                      <p className="text-slate-600 dark:text-slate-300 mt-0.5">
+                        The candidate can now log in using their credentials and access their active curriculum without restriction.
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Modal Action Buttons */}
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setAccessSuccessModal(null)}
+                className="w-full sm:w-auto px-6 py-2.5 bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white rounded-xl text-xs font-semibold shadow transition cursor-pointer"
+              >
+                Understood & Close
               </button>
             </div>
           </div>

@@ -10,6 +10,7 @@ export interface StudentProfile {
   address?: string | null;
   dob?: string | null;
   status: string;
+  registrationSource?: string;
 }
 
 export interface SummaryMetrics {
@@ -46,6 +47,11 @@ export interface DashboardCourse {
   description: string;
   durationWeeks: number;
   price: number;
+  isFree?: boolean;
+  /** R2 key of the course cover; build its URL with getCourseCoverUrl */
+  coverImageKey?: string | null;
+  /** Where the course's physical classes are held, if it has any */
+  physicalVenue?: string | null;
   batchId: number;
   batchName: string;
   batchType: string;
