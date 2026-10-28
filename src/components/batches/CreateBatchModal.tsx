@@ -7,6 +7,8 @@ import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
 
+const WHATSAPP_LINK = /^https:\/\/(chat\.whatsapp\.com|www\.whatsapp\.com|whatsapp\.com|wa\.me)\/\S+$/i;
+
 interface CreateBatchModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -28,6 +30,7 @@ export function CreateBatchModal({
   const [endDate, setEndDate] = useState("");
   const [accessStatus, setAccessStatus] = useState<AccessStatus>("OPEN");
   const [status, setStatus] = useState<BatchStatus>("ACTIVE");
+  const [whatsappGroupUrl, setWhatsappGroupUrl] = useState("");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -151,6 +154,10 @@ export function CreateBatchModal({
       }
     }
 
+    if (whatsappGroupUrl.trim() && !WHATSAPP_LINK.test(whatsappGroupUrl.trim())) {
+      errs.whatsappGroupUrl = "Enter the invite link, e.g. https://chat.whatsapp.com/…";
+    }
+
     setErrors(errs);
     return Object.keys(errs).length === 0;
   }
@@ -174,6 +181,7 @@ export function CreateBatchModal({
         endDate: endDate ? new Date(endDate).toISOString() : null,
         accessStatus,
         status,
+        whatsappGroupUrl: whatsappGroupUrl.trim() || undefined,
       });
 
       // Reset form
@@ -185,6 +193,7 @@ export function CreateBatchModal({
       setEndDate("");
       setAccessStatus("OPEN");
       setStatus("ACTIVE");
+      setWhatsappGroupUrl("");
       setErrors({});
       onClose();
     } catch (err: unknown) {
@@ -326,6 +335,17 @@ export function CreateBatchModal({
           <option value="INACTIVE">Inactive (Draft / Suspended)</option>
           <option value="COMPLETED">Completed (Archived)</option>
         </Select>
+
+        <Input
+          label="WhatsApp group link"
+          type="url"
+          placeholder="https://chat.whatsapp.com/…"
+          value={whatsappGroupUrl}
+          onChange={(e) => setWhatsappGroupUrl(e.target.value)}
+          error={errors.whatsappGroupUrl}
+          maxLength={300}
+          helperText="Optional. Students added to this batch get the link in their welcome email, so they can join the group."
+        />
 
         {/* Actions Footer */}
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 mt-2">

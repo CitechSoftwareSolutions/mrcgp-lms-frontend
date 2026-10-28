@@ -5,8 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   getMockExamAttemptApi,
+  getAttemptReviewApi,
+  AttemptReview as AttemptReviewData,
   SubmitMockExamResponse,
 } from "@/lib/mockExams/api";
+import { AttemptReview } from "@/components/practice-questions/AttemptReview";
 import {
   Trophy,
   Award,
@@ -29,6 +32,37 @@ export default function MockExamResultsPage({ params }: { params: Promise<{ atte
   const [results, setResults] = useState<SubmitMockExamResponse | null>(null);
   const [attemptDetails, setAttemptDetails] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [review, setReview] = useState<AttemptReviewData | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewLoading, setReviewLoading] = useState(true);
+  const [reviewReload, setReviewReload] = useState(0);
+
+  // Every question with the correct answer and the explanations
+  useEffect(() => {
+    let alive = true;
+    setReviewLoading(true);
+    setReviewError(null);
+    getAttemptReviewApi(attemptId)
+      .then((data) => {
+        if (alive) setReview(data);
+      })
+      .catch((err: Error) => {
+        if (alive) setReviewError(err.message || "The review could not be loaded");
+      })
+      .finally(() => {
+        if (alive) setReviewLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [attemptId, reviewReload]);
+
+  // Arriving from "Review" on the Practice Questions page: go straight to the review
+  useEffect(() => {
+    if (review && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("review") === "1") {
+      document.getElementById("review")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [review]);
 
   useEffect(() => {
     // Check localStorage cached submission result
@@ -75,7 +109,10 @@ export default function MockExamResultsPage({ params }: { params: Promise<{ atte
   const score = results?.score ?? 0;
   const totalMarks = results?.total_marks ?? 1;
   const percentage = results?.percentage ?? (totalMarks > 0 ? Math.round((score / totalMarks) * 100) : 0);
-  const isFinalMock = attemptDetails?.mockExam?.examSource === "final_mock" || results?.is_above_cutoff !== undefined;
+  // Only a final mock has a cutoff: is_above_cutoff is null for every other kind of paper
+  const isFinalMock =
+    attemptDetails?.mockExam?.examSource === "final_mock" ||
+    (results?.is_above_cutoff !== undefined && results?.is_above_cutoff !== null);
   const passed = percentage >= 50;
 
   return (
@@ -195,6 +232,29 @@ export default function MockExamResultsPage({ params }: { params: Promise<{ atte
             <BarChart2 className="w-4 h-4" /> View Module Strength Analytics
           </Link>
         </div>
+      </div>
+
+      {/* Review: each question with the correct answer and explanations */}
+      <div id="review" className="mt-8 scroll-mt-6">
+        {reviewLoading ? (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 flex items-center justify-center gap-2 text-sm text-slate-500">
+            <Loader2 className="w-4 h-4 animate-spin" /> Loading your review…
+          </div>
+        ) : review ? (
+          <AttemptReview review={review} />
+        ) : (
+          <div role="alert" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-3">
+            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">The answer review isn&apos;t available right now</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{reviewError}</p>
+            <button
+              type="button"
+              onClick={() => setReviewReload((n) => n + 1)}
+              className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              Try again
+            </button>
+          </div>
+        )}
       </div>
     </main>
   );

@@ -8,6 +8,8 @@ import { createWorkshop, updateWorkshop } from "@/services/workshop.service";
 import type { AdminWorkshop, WorkshopInput, WorkshopStatus } from "@/types/workshop.types";
 import { fromVenueDateTimeInput, toVenueDateTimeInput } from "./workshopDisplay";
 
+const WHATSAPP_LINK = /^https:\/\/(chat\.whatsapp\.com|www\.whatsapp\.com|whatsapp\.com|wa\.me)\/\S+$/i;
+
 interface WorkshopFormModalProps {
   isOpen: boolean;
   /** The workshop being edited; omitted to create a new one */
@@ -22,6 +24,8 @@ interface FormState {
   startsAt: string;
   venue: string;
   joinUrl: string;
+  whatsappGroupUrl: string;
+  endsAt: string;
   price: string;
   totalSlots: string;
   status: WorkshopStatus;
@@ -30,13 +34,15 @@ interface FormState {
 
 function initialState(workshop?: AdminWorkshop | null): FormState {
   if (!workshop) {
-    return { title: "", description: "", startsAt: "", venue: "", joinUrl: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false };
+    return { title: "", description: "", startsAt: "", endsAt: "", venue: "", joinUrl: "", whatsappGroupUrl: "", price: "", totalSlots: "", status: "DRAFT", isFeatured: false };
   }
   return {
     title: workshop.title,
     description: workshop.description ?? "",
     startsAt: toVenueDateTimeInput(workshop.startsAt),
+    endsAt: workshop.endsAt ? toVenueDateTimeInput(workshop.endsAt) : "",
     venue: workshop.venue,
+    whatsappGroupUrl: workshop.whatsappGroupUrl ?? "",
     joinUrl: workshop.joinUrl ?? "",
     price: String(workshop.price),
     totalSlots: String(workshop.totalSlots),
@@ -67,8 +73,12 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
     if (!form.title.trim()) e.title = "Title is required";
     if (!form.venue.trim()) e.venue = "Venue is required";
     if (!form.startsAt) e.startsAt = "Date and time are required";
+    if (form.endsAt && form.startsAt && form.endsAt <= form.startsAt) e.endsAt = "The end must be after the start";
     if (form.joinUrl.trim() && !/^https?:\/\/\S+$/i.test(form.joinUrl.trim())) {
       e.joinUrl = "Enter a full link starting with https://";
+    }
+    if (form.whatsappGroupUrl.trim() && !WHATSAPP_LINK.test(form.whatsappGroupUrl.trim())) {
+      e.whatsappGroupUrl = "Enter the invite link, e.g. https://chat.whatsapp.com/…";
     }
     const price = Number(form.price);
     if (form.price === "" || !Number.isFinite(price) || price < 0) e.price = "Enter 0 or a positive amount";
@@ -87,8 +97,10 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
       title: form.title.trim(),
       description: form.description.trim(),
       startsAt: fromVenueDateTimeInput(form.startsAt),
+      endsAt: form.endsAt ? fromVenueDateTimeInput(form.endsAt) : "",
       venue: form.venue.trim(),
       joinUrl: form.joinUrl.trim(),
+      whatsappGroupUrl: form.whatsappGroupUrl.trim(),
       price: Number(form.price),
       totalSlots: Number(form.totalSlots),
       status: form.status,
@@ -158,6 +170,16 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
         </div>
 
         <Input
+          label="Ends at (Sri Lanka time)"
+          type="datetime-local"
+          value={form.endsAt}
+          min={form.startsAt || undefined}
+          onChange={(e) => set("endsAt", e.target.value)}
+          error={errors.endsAt}
+          helperText="Optional. A guest's session link stops working 30 minutes after this. Empty: 3 hours after the start."
+        />
+
+        <Input
           label="Join link (online workshops)"
           type="url"
           placeholder="https://zoom.us/j/…"
@@ -165,7 +187,18 @@ function WorkshopForm({ workshop, onClose, onSaved }: WorkshopFormModalProps) {
           onChange={(e) => set("joinUrl", e.target.value)}
           error={errors.joinUrl}
           maxLength={500}
-          helperText="Optional. Only candidates with a confirmed seat receive it, in their confirmation email."
+          helperText="Optional. Having a join link makes it an online workshop. LMS students see it in the portal; website guests get a personal session link by email, valid only for this workshop."
+        />
+
+        <Input
+          label="WhatsApp group link"
+          type="url"
+          placeholder="https://chat.whatsapp.com/…"
+          value={form.whatsappGroupUrl}
+          onChange={(e) => set("whatsappGroupUrl", e.target.value)}
+          error={errors.whatsappGroupUrl}
+          maxLength={300}
+          helperText="Optional. Added to the confirmation email of everyone who registers, so they can join the group."
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

@@ -55,6 +55,7 @@ export function AnnouncementComposerModal({
   const [files, setFiles] = useState<File[]>([]);
   const [linkDraft, setLinkDraft] = useState("");
   const [links, setLinks] = useState<string[]>([]);
+  const [sendEmail, setSendEmail] = useState(false);
 
   const [recipientCount, setRecipientCount] = useState<number | null>(null);
   const [isCounting, setIsCounting] = useState(false);
@@ -183,6 +184,7 @@ export function AnnouncementComposerModal({
         })),
         linkAttachments: links,
         files,
+        sendEmail,
       });
       onClose();
     } catch (error: unknown) {
@@ -399,6 +401,24 @@ export function AnnouncementComposerModal({
             </span>
           </div>
 
+          <label className="flex items-start gap-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 px-3.5 py-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={sendEmail}
+              onChange={(e) => setSendEmail(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                Also send this by email
+              </span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Every selected student receives it in their inbox as well as in the portal. Attached files
+                stay in the portal; links are included in the email.
+              </span>
+            </span>
+          </label>
+
           <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800 mt-2">
             <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
               Cancel
@@ -419,7 +439,7 @@ export function AnnouncementComposerModal({
           recipientCount !== null
             ? `This will be delivered to ${recipientCount} student${
                 recipientCount === 1 ? "" : "s"
-              } and cannot be unsent.`
+              }${sendEmail ? " by email and in the portal" : ""} and cannot be unsent.`
             : "This announcement will be delivered to the selected audience and cannot be unsent."
         }
         confirmText="Yes, Send"

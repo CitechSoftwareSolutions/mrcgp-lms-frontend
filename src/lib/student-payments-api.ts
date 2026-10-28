@@ -320,8 +320,19 @@ export interface OverdueInstallmentSummary {
   enrollmentId: number;
 }
 
+/** An unpaid installment whose deadline an admin extended and that is still within the new deadline */
+export interface PaymentExtensionNotice {
+  installmentId: number;
+  installmentNo: number;
+  courseName: string | null;
+  dueDate: string;
+  originalDueDate: string | null;
+}
+
 export interface StudentPaymentAccessStatus {
   hasOverdue: boolean;
+  /** Absent from older backends */
+  extensions?: PaymentExtensionNotice[];
   overdueCount: number;
   overdueAmount: number;
   overdueInstallments: OverdueInstallmentSummary[];

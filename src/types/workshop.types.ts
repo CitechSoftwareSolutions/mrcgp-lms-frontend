@@ -1,3 +1,5 @@
+import type { BookingPass } from "./eventPass.types";
+
 /** Workshops (online or in person) that candidates book a seat for */
 
 export type WorkshopStatus = "DRAFT" | "PUBLISHED" | "CLOSED";
@@ -29,8 +31,13 @@ export interface AdminWorkshop extends PublicWorkshop {
   keepPublicAfterDate: boolean;
   /** Shown first on the website and in its home slideshow */
   isFeatured: boolean;
+  /** When it ends; empty means 3 hours after the start. Guests' session links stop working 30 minutes later */
+  endsAt: string | null;
+  /** Has a join link, so it is held online and website guests get a personal session link */
+  isOnline: boolean;
   /** Link to join an online workshop (admin only; candidates get it once their seat is confirmed) */
   joinUrl: string | null;
+  whatsappGroupUrl?: string | null;
   posterImageKey: string | null;
   createdAt: string;
   updatedAt: string;
@@ -44,6 +51,9 @@ export interface WorkshopInput {
   startsAt: string;
   venue: string;
   joinUrl?: string;
+  whatsappGroupUrl?: string;
+  /** Empty string clears it */
+  endsAt?: string;
   price: number;
   totalSlots: number;
   status?: WorkshopStatus;
@@ -69,6 +79,7 @@ export interface AdminWorkshopBooking {
   paidAt: string | null;
   emailSentAt: string | null;
   createdAt: string;
+  pass: BookingPass;
 }
 
 /** A candidate's own booking */

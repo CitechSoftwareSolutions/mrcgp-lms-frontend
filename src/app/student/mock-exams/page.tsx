@@ -187,6 +187,16 @@ function ExamBookings() {
                           <p className="text-slate-500 dark:text-slate-400 truncate">{b.exam.venue}</p>
                         </>
                       )}
+                      {b.joinUrl && (
+                        <a
+                          href={b.joinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 pt-1 font-semibold text-emerald-700 dark:text-emerald-300 hover:underline"
+                        >
+                          Join the mock exam
+                        </a>
+                      )}
                     </div>
                   </div>
                 ))}

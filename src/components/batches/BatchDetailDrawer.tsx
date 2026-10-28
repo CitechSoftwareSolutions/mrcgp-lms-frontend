@@ -1,5 +1,7 @@
 import React from "react";
 import { Batch } from "../../types/batch.types";
+import { updateBatchGroupLink, sendBatchGroupLink } from "../../services/batch.service";
+import { WhatsAppGroupPanel } from "../common/WhatsAppGroupPanel";
 import { Drawer } from "../ui/Drawer";
 import { BatchStatusBadge, AccessStatusBadge, BatchTypeBadge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -19,6 +21,9 @@ interface BatchDetailDrawerProps {
   batch: Batch | null;
   onAssignClick: (batch: Batch) => void;
   onDeleteClick: (batch: Batch) => void;
+  /** The batch changed (its WhatsApp link was saved): show the saved version */
+  onBatchUpdated: (batch: Batch) => void;
+  onToast: (type: "success" | "error", message: string, title?: string) => void;
 }
 
 export function BatchDetailDrawer({
@@ -27,6 +32,8 @@ export function BatchDetailDrawer({
   batch,
   onAssignClick,
   onDeleteClick,
+  onBatchUpdated,
+  onToast,
 }: BatchDetailDrawerProps) {
   if (!batch) return null;
 
@@ -164,6 +171,18 @@ export function BatchDetailDrawer({
             </div>
           </div>
         </div>
+
+        <WhatsAppGroupPanel
+          key={`${batch.batchId}:${batch.whatsappGroupUrl ?? ""}`}
+          url={batch.whatsappGroupUrl ?? null}
+          audience="the students in this batch"
+          onSave={async (url) => {
+            const saved = await updateBatchGroupLink(batch.batchId, url);
+            onBatchUpdated({ ...batch, ...saved, course: batch.course });
+          }}
+          onSend={() => sendBatchGroupLink(batch.batchId)}
+          onToast={onToast}
+        />
 
         {/* Enrollment Management Notice */}
         <div className="p-4 bg-white dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 rounded-xl flex items-start gap-3">

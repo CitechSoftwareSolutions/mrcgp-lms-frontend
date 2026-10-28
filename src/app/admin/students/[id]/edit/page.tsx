@@ -23,6 +23,7 @@ import { UISelect } from "@/components/common/UISelect";
 import { UIDatePicker } from "@/components/common/UIDatePicker";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
+import { PaymentScheduleCard } from "@/components/students/PaymentScheduleCard";
 import {
   User,
   ArrowLeft,
@@ -584,6 +585,18 @@ export default function AdminEditStudentPage({
           </div>
         </div>
       </div>
+
+      {/* Payment schedule: extend a deadline, or reopen the LMS for an overdue student */}
+      {student && (
+        <PaymentScheduleCard
+          student={student}
+          onToast={showToast}
+          onChanged={async () => {
+            const fresh = await fetchStudentById(student.studentId);
+            setStudent(fresh);
+          }}
+        />
+      )}
 
       {/* ==================================================================== */}
       {/* SECTION 1: COURSE & BATCH ENROLLMENTS MANAGEMENT */}

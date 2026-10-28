@@ -3,6 +3,9 @@ import type {
   AdminMockExam,
   AdminMockExamBooking,
   BookingFormInput,
+  ExamPaper,
+  ExamResults,
+  GeneratePaperInput,
   CheckoutSession,
   MockExamBooking,
   MockExamBookingStatus,
@@ -52,6 +55,15 @@ export async function updateMockExam(mockExamId: number, input: Partial<MockExam
     method: "PATCH",
     body: JSON.stringify(input),
   });
+  return res.data;
+}
+
+/** Calls POST /api/admin/mock-exams/:id/send-group-link */
+export async function sendMockExamGroupLink(mockExamId: number): Promise<{ total: number; sent: number; failed: number }> {
+  const res = await apiRequest<Envelope<{ total: number; sent: number; failed: number }>>(
+    `/api/admin/mock-exams/${mockExamId}/send-group-link`,
+    { method: "POST" }
+  );
   return res.data;
 }
 
@@ -109,6 +121,55 @@ export async function sendBookingPaymentLink(mockExamId: number, bookingId: numb
     `/api/admin/mock-exams/${mockExamId}/bookings/${bookingId}/send-payment-link`,
     { method: "POST" }
   );
+  return res.data;
+}
+
+/** Calls POST /api/admin/mock-exams/:id/bookings/:bookingId/deactivate-pass: switches a guest's session link off (it is kept) */
+export async function deactivateBookingPass(mockExamId: number, bookingId: number): Promise<AdminMockExamBooking> {
+  const res = await apiRequest<Envelope<AdminMockExamBooking>>(
+    `/api/admin/mock-exams/${mockExamId}/bookings/${bookingId}/deactivate-pass`,
+    { method: "POST" }
+  );
+  return res.data;
+}
+
+/** Calls POST /api/admin/mock-exams/:id/bookings/:bookingId/reactivate-pass: switches it back on */
+export async function reactivateBookingPass(mockExamId: number, bookingId: number): Promise<AdminMockExamBooking> {
+  const res = await apiRequest<Envelope<AdminMockExamBooking>>(
+    `/api/admin/mock-exams/${mockExamId}/bookings/${bookingId}/reactivate-pass`,
+    { method: "POST" }
+  );
+  return res.data;
+}
+
+// ── Online exam: the question paper and the results ────────────────────────
+
+/** Calls GET /api/admin/mock-exams/:id/paper */
+export async function getExamPaper(mockExamId: number): Promise<ExamPaper> {
+  const res = await apiRequest<Envelope<ExamPaper>>(`/api/admin/mock-exams/${mockExamId}/paper`);
+  return res.data;
+}
+
+/** Calls POST /api/admin/mock-exams/:id/paper/generate: picks the questions at random and replaces the paper */
+export async function generateExamPaper(mockExamId: number, input: GeneratePaperInput): Promise<ExamPaper> {
+  const res = await apiRequest<Envelope<ExamPaper>>(`/api/admin/mock-exams/${mockExamId}/paper/generate`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/** Calls DELETE /api/admin/mock-exams/:id/paper/questions/:questionId */
+export async function removePaperQuestion(mockExamId: number, questionId: number): Promise<ExamPaper> {
+  const res = await apiRequest<Envelope<ExamPaper>>(`/api/admin/mock-exams/${mockExamId}/paper/questions/${questionId}`, {
+    method: "DELETE",
+  });
+  return res.data;
+}
+
+/** Calls GET /api/admin/mock-exams/:id/results */
+export async function getExamResults(mockExamId: number): Promise<ExamResults> {
+  const res = await apiRequest<Envelope<ExamResults>>(`/api/admin/mock-exams/${mockExamId}/results`);
   return res.data;
 }
 

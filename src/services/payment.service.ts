@@ -199,3 +199,81 @@ export async function getOverdueInstallments(params: OverdueListParams = {}): Pr
     },
   };
 }
+
+// ── Payment extensions ─────────────────────────────────────────────────────
+
+/** Either a calendar date ("2026-10-28") or a number of days from today */
+export interface ExtensionInput {
+  dueDate?: string;
+  days?: number;
+  note?: string;
+}
+
+export interface ExtendedInstallment {
+  installmentId: number;
+  installmentNo: number;
+  courseName: string | null;
+  amountDue: number;
+  status: string;
+  dueDate: string;
+  originalDueDate: string | null;
+  extendedAt: string | null;
+  extensionNote: string | null;
+}
+
+export interface ReopenResult {
+  studentId: number;
+  dueDate: string;
+  extendedCount: number;
+}
+
+/** Calls PATCH /api/payments/installments/:id/extend */
+export async function extendInstallment(installmentId: number, input: ExtensionInput): Promise<ExtendedInstallment> {
+  const response = await apiRequest<PaymentApiResponse<ExtendedInstallment>>(
+    `/api/payments/installments/${installmentId}/extend`,
+    { method: "PATCH", body: JSON.stringify(input) }
+  );
+  return response.data;
+}
+
+/** Calls POST /api/payments/students/:id/extend-overdue: reopens the LMS for a student locked by overdue installments */
+export async function extendStudentOverdue(studentId: number, input: ExtensionInput): Promise<ReopenResult> {
+  const response = await apiRequest<PaymentApiResponse<ReopenResult>>(
+    `/api/payments/students/${studentId}/extend-overdue`,
+    { method: "POST", body: JSON.stringify(input) }
+  );
+  return response.data;
+}
+
+export interface EventRevenueTotal {
+  amount: number;
+  count: number;
+}
+
+export interface EventRevenueRow {
+  kind: "WORKSHOP" | "MOCK_EXAM";
+  eventId: number;
+  title: string;
+  revenue: number;
+  bookings: number;
+}
+
+export interface EventRevenue {
+  period: { workshops: EventRevenueTotal; mockExams: EventRevenueTotal; total: EventRevenueTotal };
+  allTime: { workshops: EventRevenueTotal; mockExams: EventRevenueTotal; total: EventRevenueTotal };
+  events: EventRevenueRow[];
+}
+
+/**
+ * What workshops and mock exams earned in a date range (they are paid through their own bookings,
+ * not through course payments).
+ * Calls GET /api/payments/events
+ */
+export async function getEventRevenue(params: { startDate?: string; endDate?: string } = {}): Promise<EventRevenue> {
+  const query = new URLSearchParams();
+  if (params.startDate) query.append("startDate", params.startDate);
+  if (params.endDate) query.append("endDate", params.endDate);
+  const qs = query.toString();
+  const response = await apiRequest<PaymentApiResponse<EventRevenue>>(`/api/payments/events${qs ? `?${qs}` : ""}`);
+  return response.data;
+}

@@ -55,6 +55,15 @@ export async function updateWorkshop(workshopId: number, input: Partial<Workshop
   return res.data;
 }
 
+/** Calls POST /api/admin/workshops/:id/send-group-link */
+export async function sendWorkshopGroupLink(workshopId: number): Promise<{ total: number; sent: number; failed: number }> {
+  const res = await apiRequest<Envelope<{ total: number; sent: number; failed: number }>>(
+    `/api/admin/workshops/${workshopId}/send-group-link`,
+    { method: "POST" }
+  );
+  return res.data;
+}
+
 /** Calls DELETE /api/admin/workshops/:id */
 export async function deleteWorkshop(workshopId: number): Promise<void> {
   await apiRequest(`/api/admin/workshops/${workshopId}`, { method: "DELETE" });
@@ -107,6 +116,24 @@ export async function resendBookingConfirmation(workshopId: number, bookingId: n
 export async function sendBookingPaymentLink(workshopId: number, bookingId: number): Promise<AdminWorkshopBooking> {
   const res = await apiRequest<Envelope<AdminWorkshopBooking>>(
     `/api/admin/workshops/${workshopId}/bookings/${bookingId}/send-payment-link`,
+    { method: "POST" }
+  );
+  return res.data;
+}
+
+/** Calls POST /api/admin/workshops/:id/bookings/:bookingId/deactivate-pass: switches a guest's session link off (it is kept) */
+export async function deactivateBookingPass(workshopId: number, bookingId: number): Promise<AdminWorkshopBooking> {
+  const res = await apiRequest<Envelope<AdminWorkshopBooking>>(
+    `/api/admin/workshops/${workshopId}/bookings/${bookingId}/deactivate-pass`,
+    { method: "POST" }
+  );
+  return res.data;
+}
+
+/** Calls POST /api/admin/workshops/:id/bookings/:bookingId/reactivate-pass: switches it back on */
+export async function reactivateBookingPass(workshopId: number, bookingId: number): Promise<AdminWorkshopBooking> {
+  const res = await apiRequest<Envelope<AdminWorkshopBooking>>(
+    `/api/admin/workshops/${workshopId}/bookings/${bookingId}/reactivate-pass`,
     { method: "POST" }
   );
   return res.data;

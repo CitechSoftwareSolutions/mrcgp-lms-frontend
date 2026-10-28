@@ -83,6 +83,16 @@ function BookingResult() {
           )}
           <div className="flex justify-between"><span className="text-slate-500">Paid</span><span className="font-semibold">{formatFee(booking.amount, booking.currencyCode)}</span></div>
         </div>
+        {booking.joinUrl && (
+          <a
+            href={booking.joinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mb-3 block px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
+          >
+            Join the mock exam
+          </a>
+        )}
         <Link href="/student/mock-exams" className="inline-block px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold">
           Back to mock exams
         </Link>

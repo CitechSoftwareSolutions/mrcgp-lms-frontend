@@ -299,6 +299,11 @@ export default function BatchManagementPage() {
         batch={detailDrawerBatch}
         onAssignClick={(b) => setAssignModalBatch(b)}
         onDeleteClick={(b) => setDeleteModalBatch(b)}
+        onBatchUpdated={(b) => {
+          setDetailDrawerBatch(b);
+          setBatches((prev) => prev.map((x) => (x.batchId === b.batchId ? b : x)));
+        }}
+        onToast={addToast}
       />
 
       <AssignStudentModal
