@@ -27,6 +27,7 @@ import {
   getPaymentMethods,
   getPaymentSummary,
 } from "@/services/payment.service";
+import { EventRevenueSection } from "@/components/payments/EventRevenueSection";
 import { getPaymentSlips } from "@/services/paymentSlip.service";
 import { getCourses } from "@/services/course.service";
 import { getBatches } from "@/services/batch.service";
@@ -873,6 +874,16 @@ export default function AdminPaymentsPage() {
           </ChartCard>
         )}
       </div>
+
+      {/* Workshops and mock exams are paid through their own bookings */}
+      {!rangeError && (
+        <EventRevenueSection
+          startDate={rangeToApiParams({ from: range.from, to: range.to }).startDate}
+          endDate={rangeToApiParams({ from: range.from, to: range.to }).endDate}
+          reloadToken={reloadToken}
+          formatMoney={money}
+        />
+      )}
 
       {/* Batch-wise view */}
       <BatchOverviewTable
