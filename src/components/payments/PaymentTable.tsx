@@ -2,11 +2,12 @@
 
 import React from "react";
 import { PaymentRecord } from "../../types/payment.types";
-import { formatMoney, normalizeMethod } from "../../utils/paymentAnalytics";
+import { formatMoney, normalizeMethod, paymentKey, paymentRefLabel } from "../../utils/paymentAnalytics";
 import { useSystemDateFormat } from "../../lib/date-utils";
 import { Button } from "../ui/Button";
 import { CreditCardIcon, EyeIcon } from "../ui/Icons";
 import { PaymentStatusBadge } from "./PaymentStatusBadge";
+import { PaymentSourceBadge } from "./PaymentSourceBadge";
 
 interface PaymentListProps {
   payments: PaymentRecord[];
@@ -98,15 +99,20 @@ export function PaymentTable({ payments, isLoading, isFiltering, symbol, onView 
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs text-slate-700 dark:text-slate-300">
             {payments.map((p) => (
               <tr
-                key={p.paymentId}
+                key={paymentKey(p)}
                 onClick={() => onView(p)}
                 className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
               >
                 <td className="py-3.5 px-4">
-                  <div className="font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200 break-all">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200 break-all">
+                      {paymentRefLabel(p)}
+                    </span>
+                    <PaymentSourceBadge payment={p} />
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono break-all">
                     {p.transactionRef}
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">PAY-{p.paymentId}</div>
                 </td>
                 <td className="py-3.5 px-4">
                   <div className="font-semibold text-slate-900 dark:text-white">{p.enrollment.studentName || "—"}</div>
@@ -181,7 +187,7 @@ export function PaymentCardsMobile({ payments, isLoading, isFiltering, symbol, o
     <div className="lg:hidden space-y-3">
       {payments.map((p) => (
         <button
-          key={p.paymentId}
+          key={paymentKey(p)}
           type="button"
           onClick={() => onView(p)}
           className="w-full text-left bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 space-y-2.5 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
@@ -193,7 +199,10 @@ export function PaymentCardsMobile({ payments, isLoading, isFiltering, symbol, o
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">{p.enrollment.studentCode || "—"}</div>
             </div>
-            <PaymentStatusBadge status={p.status} size="sm" />
+            <div className="flex flex-col items-end gap-1 shrink-0">
+              <PaymentStatusBadge status={p.status} size="sm" />
+              <PaymentSourceBadge payment={p} />
+            </div>
           </div>
           <div className="text-xs text-slate-600 dark:text-slate-400">
             {p.enrollment.courseName || "—"}

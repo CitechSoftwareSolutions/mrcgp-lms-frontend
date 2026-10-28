@@ -142,11 +142,39 @@ export function normalizeMethod(method: string | null | undefined): string {
   return trimmed || "Unspecified";
 }
 
+/** A workshop or mock exam booking rather than a course payment */
+export function isEventPayment(payment: PaymentRecord): boolean {
+  return payment.source === "WORKSHOP" || payment.source === "MOCK_EXAM";
+}
+
+/** Stable key for a row: bookings have no paymentId */
+export function paymentKey(payment: PaymentRecord): string {
+  return payment.id ?? `PAY-${payment.paymentId}`;
+}
+
+/** How a payment is labelled: PAY-12 for courses, WS-12 / MX-7 for event bookings */
+export function paymentRefLabel(payment: PaymentRecord): string {
+  if (payment.source === "WORKSHOP") return `WS-${payment.booking?.bookingId ?? payment.id}`;
+  if (payment.source === "MOCK_EXAM") return `MX-${payment.booking?.bookingId ?? payment.id}`;
+  return `PAY-${payment.paymentId}`;
+}
+
+/** "Courses", "Workshops" or "Mock exams" */
+export function sourceLabel(payment: PaymentRecord): string {
+  if (payment.source === "WORKSHOP") return "Workshops";
+  if (payment.source === "MOCK_EXAM") return "Mock exams";
+  return "Courses";
+}
+
 export function courseNameOf(payment: PaymentRecord): string {
+  // A booking is not attached to a course, so it is reported as its own product line
+  if (isEventPayment(payment)) return sourceLabel(payment);
   return (payment.enrollment.courseName || "").trim() || "Unassigned course";
 }
 
 export function batchNameOf(payment: PaymentRecord): string {
+  // For an event the useful grouping is the event itself
+  if (isEventPayment(payment)) return (payment.event?.title || "").trim() || sourceLabel(payment);
   return (payment.enrollment.batchName || "").trim() || "Unassigned batch";
 }
 
@@ -397,13 +425,19 @@ export function searchPayments(payments: PaymentRecord[], query: string): Paymen
   return payments.filter((p) => {
     const haystack = [
       p.transactionRef,
-      String(p.paymentId),
+      paymentRefLabel(p),
+      String(p.paymentId ?? ""),
       p.paymentMethod,
       p.enrollment.studentName,
       p.enrollment.studentEmail,
       p.enrollment.studentCode,
       p.enrollment.courseName,
       p.enrollment.batchName,
+      p.event?.title,
+      p.event?.venue,
+      p.booking?.reference,
+      p.booking?.source,
+      p.source,
     ]
       .filter(Boolean)
       .join(" ")

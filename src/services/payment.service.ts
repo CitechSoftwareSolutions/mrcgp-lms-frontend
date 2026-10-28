@@ -262,6 +262,8 @@ export interface EventRevenue {
   period: { workshops: EventRevenueTotal; mockExams: EventRevenueTotal; total: EventRevenueTotal };
   allTime: { workshops: EventRevenueTotal; mockExams: EventRevenueTotal; total: EventRevenueTotal };
   events: EventRevenueRow[];
+  /** The same money as one finance payment row per paid booking */
+  payments: PaymentRecord[];
 }
 
 /**

@@ -52,7 +52,7 @@ export function EventRevenueSection({ startDate, endDate, reloadToken, formatMon
       <div>
         <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Workshops & mock exams</h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Paid bookings in the chosen period. These are included in the dashboard revenue.
+          Paid bookings in the chosen period, broken down by event. Included in the totals above.
         </p>
       </div>
 
