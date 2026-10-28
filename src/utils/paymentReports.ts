@@ -8,6 +8,7 @@ import {
   batchNameOf,
   courseNameOf,
   normalizeMethod,
+  paymentRefLabel,
   toDateKey,
   toMonthKey,
 } from "./paymentAnalytics";
@@ -105,13 +106,13 @@ function ledgerColumns(symbol: string): ReportColumn[] {
 
 function ledgerRow(p: PaymentRecord): Record<string, ReportCell> {
   return {
-    paymentId: `PAY-${p.paymentId}`,
+    paymentId: paymentRefLabel(p),
     paidAt: toLocalDateTime(p.paidAt),
     student: p.enrollment.studentName || "—",
     studentCode: p.enrollment.studentCode || "—",
     email: p.enrollment.studentEmail || "—",
     course: courseNameOf(p),
-    batch: p.enrollment.batchName || "—",
+    batch: batchNameOf(p),
     method: normalizeMethod(p.paymentMethod),
     reference: p.transactionRef,
     status: STATUS_LABELS[p.status] ?? p.status,
