@@ -45,6 +45,7 @@ import {
   uploadMockExamPoster,
 } from "@/services/mockExam.service";
 import { SessionPassCell } from "@/components/events/SessionPassCell";
+import { OnlineExamPanel } from "@/components/mock-exams/OnlineExamPanel";
 import type { AdminMockExam, AdminMockExamBooking, MockExamBookingStatus, MockExamStatus } from "@/types/mockExam.types";
 
 type BookingFilter = "PAID" | "PENDING" | "FAILED" | "ALL";
@@ -328,6 +329,7 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
             <MockExamStatusBadge status={exam.status} />
             {exam.isFeatured && <FeaturedBadge />}
             {exam.isOnline && <Badge variant="info">Online</Badge>}
+            {exam.onlineExam && <Badge variant="purple">Online exam</Badge>}
             {isPast && <Badge variant="neutral">Past</Badge>}
             {exam.keepPublicAfterDate && <Badge variant="success">Kept public</Badge>}
           </div>
@@ -437,6 +439,9 @@ export default function AdminMockExamDetailPage({ params }: { params: Promise<{ 
           </div>
         </div>
       </div>
+
+      {/* Online exam: the question paper and the candidates' results */}
+      {exam.onlineExam && <OnlineExamPanel exam={exam} onChanged={reload} onToast={addToast} />}
 
       {/* Bookings */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">

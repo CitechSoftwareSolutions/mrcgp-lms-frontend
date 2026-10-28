@@ -3,6 +3,9 @@ import type {
   AdminMockExam,
   AdminMockExamBooking,
   BookingFormInput,
+  ExamPaper,
+  ExamResults,
+  GeneratePaperInput,
   CheckoutSession,
   MockExamBooking,
   MockExamBookingStatus,
@@ -127,6 +130,37 @@ export async function reactivateBookingPass(mockExamId: number, bookingId: numbe
     `/api/admin/mock-exams/${mockExamId}/bookings/${bookingId}/reactivate-pass`,
     { method: "POST" }
   );
+  return res.data;
+}
+
+// ── Online exam: the question paper and the results ────────────────────────
+
+/** Calls GET /api/admin/mock-exams/:id/paper */
+export async function getExamPaper(mockExamId: number): Promise<ExamPaper> {
+  const res = await apiRequest<Envelope<ExamPaper>>(`/api/admin/mock-exams/${mockExamId}/paper`);
+  return res.data;
+}
+
+/** Calls POST /api/admin/mock-exams/:id/paper/generate: picks the questions at random and replaces the paper */
+export async function generateExamPaper(mockExamId: number, input: GeneratePaperInput): Promise<ExamPaper> {
+  const res = await apiRequest<Envelope<ExamPaper>>(`/api/admin/mock-exams/${mockExamId}/paper/generate`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/** Calls DELETE /api/admin/mock-exams/:id/paper/questions/:questionId */
+export async function removePaperQuestion(mockExamId: number, questionId: number): Promise<ExamPaper> {
+  const res = await apiRequest<Envelope<ExamPaper>>(`/api/admin/mock-exams/${mockExamId}/paper/questions/${questionId}`, {
+    method: "DELETE",
+  });
+  return res.data;
+}
+
+/** Calls GET /api/admin/mock-exams/:id/results */
+export async function getExamResults(mockExamId: number): Promise<ExamResults> {
+  const res = await apiRequest<Envelope<ExamResults>>(`/api/admin/mock-exams/${mockExamId}/results`);
   return res.data;
 }
 
