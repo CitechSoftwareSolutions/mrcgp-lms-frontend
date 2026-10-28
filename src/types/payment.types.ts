@@ -5,11 +5,17 @@
 
 export type PaymentStatus = "SUCCESS" | "PENDING" | "FAILED";
 
+/**
+ * What the money was for. Course payments come from the `payments` table; workshop and
+ * mock exam bookings come from their own booking tables and are merged into the same list.
+ */
+export type PaymentSource = "COURSE" | "WORKSHOP" | "MOCK_EXAM";
+
 export type InstallmentStatus = "PAID" | "UNPAID" | "OVERDUE";
 
 export interface PaymentEnrollmentSummary {
-  enrollmentId: number;
-  studentId: number;
+  enrollmentId: number | null;
+  studentId: number | null;
   studentName: string | null;
   studentEmail: string | null;
   studentCode: string | null;
@@ -19,10 +25,34 @@ export interface PaymentEnrollmentSummary {
   courseName: string | null;
 }
 
+/** The workshop or mock exam a booking paid for */
+export interface PaymentEventSummary {
+  kind: "WORKSHOP" | "MOCK_EXAM";
+  eventId: number;
+  title: string;
+  /** ISO start time, when the event takes place */
+  startsAt: string | null;
+  venue: string | null;
+}
+
+/** The booking behind an event payment (no enrollment exists for it) */
+export interface PaymentBookingSummary {
+  bookingId: number;
+  reference: string;
+  slotNumber: number | null;
+  source: "WEBSITE" | "LMS" | null;
+}
+
 export interface PaymentRecord {
-  paymentId: number;
-  enrollmentId: number;
+  /** Stable list key for a booking (`WORKSHOP-12`); course payments use their id */
+  id?: string;
+  /** Null for a workshop or mock exam booking: it has no row in `payments` */
+  paymentId: number | null;
+  source?: PaymentSource;
+  enrollmentId?: number | null;
   amount: number;
+  /** Set on event payments only */
+  currencyCode?: string | null;
   paymentMethod: string;
   transactionRef: string;
   status: PaymentStatus;
@@ -30,6 +60,15 @@ export interface PaymentRecord {
   discountOfferId: string | null;
   discountAmount: number | null;
   enrollment: PaymentEnrollmentSummary;
+  /** Set on workshop / mock exam payments only */
+  event?: PaymentEventSummary | null;
+  booking?: PaymentBookingSummary | null;
+  student?: {
+    studentId: number | null;
+    studentCode: string | null;
+    fullName: string | null;
+    email: string | null;
+  } | null;
 }
 
 export interface PaymentInstallmentInfo {
@@ -93,6 +132,9 @@ export interface RangeState extends DateRange {
 }
 
 export type PaymentStatusFilter = "ALL" | PaymentStatus;
+
+/** Which kind of payment the list is showing */
+export type PaymentSourceFilter = "ALL" | PaymentSource;
 
 export type TrendGranularity = "day" | "month";
 

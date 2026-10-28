@@ -23,11 +23,13 @@ import { AlertCircleIcon, RefreshCwIcon } from "@/components/ui/Icons";
 import {
   getAllPayments,
   getBatchSummary,
+  getEventRevenue,
   getOverdueInstallments,
   getPaymentMethods,
   getPaymentSummary,
 } from "@/services/payment.service";
 import { EventRevenueSection } from "@/components/payments/EventRevenueSection";
+import { PaymentSourceCards } from "@/components/payments/PaymentSourceCards";
 import { getPaymentSlips } from "@/services/paymentSlip.service";
 import { getCourses } from "@/services/course.service";
 import { getBatches } from "@/services/batch.service";
@@ -46,6 +48,7 @@ import {
   PaymentMethodOption,
   PaymentPagination,
   PaymentRecord,
+  PaymentSourceFilter,
   PaymentStatus,
   PaymentStatusFilter,
   RangePreset,
@@ -162,6 +165,12 @@ export default function AdminPaymentsPage() {
   const [reloadToken, setReloadToken] = useState(0);
   const [optionsToken, setOptionsToken] = useState(0);
   const [symbol, setSymbol] = useState(DEFAULT_CURRENCY_SYMBOL);
+  /** Paid workshop and mock exam bookings, merged into the same list as course payments */
+  const [eventState, setEventState] = useState<{
+    key: string;
+    payments: PaymentRecord[];
+    error: string | null;
+  } | null>(null);
 
   // ── Page-level filters (scope stat cards, charts, table and reports) ─
   const [range, setRange] = useState<RangeState>(() => ({
@@ -172,6 +181,8 @@ export default function AdminPaymentsPage() {
   const [courseId, setCourseId] = useState("");
   const [batchId, setBatchId] = useState("");
   const [method, setMethod] = useState("");
+  /** Courses / Workshops / Mock exams, chosen with the category cards */
+  const [sourceFilter, setSourceFilter] = useState<PaymentSourceFilter>("ALL");
 
   // ── Chart controls ──────────────────────────────────────────────────
   const [chartType, setChartType] = useState<TrendChartType>("bar");
@@ -280,6 +291,31 @@ export default function AdminPaymentsPage() {
       cancelled = true;
     };
   }, [requestKey, rangeError, range.from, range.to, courseIdNum, batchIdNum]);
+
+  // Paid workshop and mock exam bookings for the same range. They live in their own booking
+  // tables, so they are fetched separately and merged into the list above.
+  const eventKey = `${range.from}|${range.to}|${reloadToken}`;
+  useEffect(() => {
+    if (rangeError) return;
+    let cancelled = false;
+    getEventRevenue(rangeToApiParams({ from: range.from, to: range.to })).then(
+      (data) => {
+        if (cancelled) return;
+        setEventState({ key: eventKey, payments: data.payments ?? [], error: null });
+      },
+      (err: unknown) => {
+        if (cancelled) return;
+        setEventState((prev) => ({
+          key: eventKey,
+          payments: prev?.payments ?? [],
+          error: err instanceof Error ? err.message : "Unable to load workshop and mock exam payments.",
+        }));
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [eventKey, rangeError, range.from, range.to]);
 
   // Collected / upcoming / overdue snapshot for the chosen course and batch
   const summaryKey = `${courseId}|${batchId}|${reloadToken}`;
@@ -412,7 +448,20 @@ export default function AdminPaymentsPage() {
 
   // ── Derived data ────────────────────────────────────────────────────
   const payments = loadState?.payments ?? null;
-  const allPayments = payments ?? EMPTY_PAYMENTS;
+  const coursePayments = payments ?? EMPTY_PAYMENTS;
+  const eventsLoaded = eventState?.key === eventKey;
+  const eventPayments = eventsLoaded ? eventState!.payments : EMPTY_PAYMENTS;
+  const eventPaymentsLoading = !eventsLoaded;
+  const eventPaymentsError = eventsLoaded ? eventState!.error : null;
+  /**
+   * Course payments and event bookings as one list. A workshop or mock exam belongs to no
+   * course or batch, so those rows drop out while a course / batch filter is applied.
+   */
+  const eventsApply = !courseId && !batchId;
+  const allPayments = useMemo(
+    () => (eventsApply ? [...coursePayments, ...eventPayments] : coursePayments),
+    [eventsApply, coursePayments, eventPayments]
+  );
   const hasLoaded = payments !== null;
   const isFetching = !rangeError && loadState?.key !== requestKey;
   const fetchError = loadState?.key === requestKey ? loadState.error : null;
@@ -459,7 +508,14 @@ export default function AdminPaymentsPage() {
   const selectedCourseName = courseOptions.find((o) => o.value === courseId)?.label ?? "";
   const selectedBatchName = (optionsLoad?.batches ?? []).find((b) => String(b.batchId) === batchId)?.batchName ?? "";
 
-  const scoped = useMemo(() => filterByMethod(allPayments, method), [allPayments, method]);
+  const periodPayments = useMemo(() => filterByMethod(allPayments, method), [allPayments, method]);
+  const scoped = useMemo(
+    () =>
+      sourceFilter === "ALL"
+        ? periodPayments
+        : periodPayments.filter((p) => (p.source ?? "COURSE") === sourceFilter),
+    [periodPayments, sourceFilter]
+  );
   const kpis = useMemo(() => computeKpis(scoped), [scoped]);
 
   const dayCount = rangeDayCount({ from: range.from, to: range.to });
@@ -556,7 +612,12 @@ export default function AdminPaymentsPage() {
   const safePage = Math.min(page, totalPages);
   const pageRows = tableRows.slice((safePage - 1) * limit, safePage * limit);
   const isFilteringTable =
-    statusFilter !== "ALL" || search.trim().length > 0 || Boolean(courseId) || Boolean(batchId) || Boolean(method);
+    statusFilter !== "ALL" ||
+    search.trim().length > 0 ||
+    Boolean(courseId) ||
+    Boolean(batchId) ||
+    Boolean(method) ||
+    sourceFilter !== "ALL";
 
   // ── Handlers ────────────────────────────────────────────────────────
   const handlePresetChange = (preset: RangePreset) => {
@@ -577,6 +638,8 @@ export default function AdminPaymentsPage() {
     setCourseId(value);
     setPage(1);
     setOverduePage(1);
+    // Events belong to no course, so a category that would show none is cleared
+    if (value) setSourceFilter("ALL");
     // A batch from another course no longer applies
     if (value && batchId) {
       const batch = (optionsLoad?.batches ?? []).find((b) => String(b.batchId) === batchId);
@@ -588,6 +651,7 @@ export default function AdminPaymentsPage() {
     setBatchId(value);
     setPage(1);
     setOverduePage(1);
+    if (value) setSourceFilter("ALL");
     // Choosing a batch also selects its course so the two filters never disagree
     if (value) {
       const batch = (optionsLoad?.batches ?? []).find((b) => String(b.batchId) === value);
@@ -595,12 +659,14 @@ export default function AdminPaymentsPage() {
     }
   };
 
-  const canReset = range.preset !== DEFAULT_PRESET || Boolean(courseId) || Boolean(batchId) || Boolean(method);
+  const canReset =
+    range.preset !== DEFAULT_PRESET || Boolean(courseId) || Boolean(batchId) || Boolean(method) || sourceFilter !== "ALL";
   const handleReset = () => {
     setRange({ preset: DEFAULT_PRESET, ...getPresetRange(DEFAULT_PRESET) });
     setCourseId("");
     setBatchId("");
     setMethod("");
+    setSourceFilter("ALL");
     setPage(1);
     setOverdueSearchInput("");
     setOverdueSort("dueDate-asc");
@@ -714,6 +780,21 @@ export default function AdminPaymentsPage() {
         outstanding={outstanding}
         outstandingState={outstandingState}
         symbol={symbol}
+      />
+
+      <PaymentSourceCards
+        payments={periodPayments}
+        sourceFilter={sourceFilter}
+        onSelect={setSourceFilter}
+        symbol={symbol}
+        isLoading={isInitialLoad || eventPaymentsLoading}
+        eventsHiddenNote={
+          !eventsApply
+            ? "Workshop and mock exam payments are not shown while a course or batch filter is applied."
+            : eventPaymentsError
+              ? `Workshop and mock exam payments could not be loaded: ${eventPaymentsError}`
+              : null
+        }
       />
 
       {/* Charts: collections over time + payment status */}
@@ -848,7 +929,7 @@ export default function AdminPaymentsPage() {
         {/* A single-bar chart says nothing, so course / batch charts drop out once that filter is set */}
         {!courseId && (
           <ChartCard
-            title="Collected by course"
+            title="Collected by course & event"
             isRefreshing={isRefreshing}
             subtitle={periodSubtitle("Successful payments")}
           >
@@ -862,7 +943,7 @@ export default function AdminPaymentsPage() {
 
         {!batchId && (
           <ChartCard
-            title="Collected by batch"
+            title="Collected by batch & event"
             isRefreshing={isRefreshing}
             subtitle={periodSubtitle("Successful payments")}
           >
@@ -876,7 +957,7 @@ export default function AdminPaymentsPage() {
       </div>
 
       {/* Workshops and mock exams are paid through their own bookings */}
-      {!rangeError && (
+      {!rangeError && eventsApply && sourceFilter !== "COURSE" && (
         <EventRevenueSection
           startDate={rangeToApiParams({ from: range.from, to: range.to }).startDate}
           endDate={rangeToApiParams({ from: range.from, to: range.to }).endDate}
