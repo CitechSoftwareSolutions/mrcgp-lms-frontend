@@ -3,8 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Produces a self-contained .next/standalone server with only the
   // dependencies actually used, so the Docker runtime image doesn't need
-  // the full node_modules tree copied in.
-  output: "standalone",
+  // the full node_modules tree copied in. Not on Vercel: its own build
+  // packages the app, and standalone output breaks that step (missing
+  // .next/next-server.js.nft.json).
+  output: process.env.VERCEL ? undefined : "standalone",
 };
 
 export default nextConfig;
