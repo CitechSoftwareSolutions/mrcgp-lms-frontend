@@ -167,7 +167,7 @@ export function MaterialTable({
                       </span>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         <LayersIcon className="w-3 h-3 text-slate-400 dark:text-slate-500" />
-                        {mat.batch?.batchName || `Batch #${mat.batchId}`}
+                        {mat.batch?.batchName || (mat.batchId ? `Batch #${mat.batchId}` : "All Batches")}
                       </span>
                       <span
                         className={`inline-flex self-start items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
