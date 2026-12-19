@@ -11,6 +11,12 @@ import { EditMaterialModal } from "@/components/materials/EditMaterialModal";
 import { CATEGORY_PILL_STYLES, ALL_PILL_STYLE } from "@/components/materials/materialDisplay";
 import { CourseCoverImage } from "@/components/courses/CourseCoverImage";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
+import {
+  ModuleSection,
+  ModuleViewToggle,
+  useCollapsedModules,
+  useModuleViewMode,
+} from "@/components/common/ModuleViewToggle";
 import { ToastContainer, ToastMessage } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -118,6 +124,9 @@ export default function AdminMaterialsPage() {
   const [category, setCategory] = useState<MaterialCategory | "">("");
   const [materialsLoading, setMaterialsLoading] = useState(false);
   const [materialsError, setMaterialsError] = useState<string | null>(null);
+  // Module cards, or every module open in one list; remembered in this browser.
+  const [viewMode, setViewMode] = useModuleViewMode("admin-materials-view");
+  const sections = useCollapsedModules();
 
   // Modals and panels
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -179,18 +188,22 @@ export default function AdminMaterialsPage() {
   const isModuleList = !isCourseList && openModuleId === "";
   const isMaterialList = !isCourseList && openModuleId !== "";
 
+  // The list view shows a whole course at once instead of one module.
+  const isCourseWideList = openModuleId === "" && viewMode === "list";
+
   const loadMaterials = useCallback(async () => {
-    if (courseId === "" || openModuleId === "") return;
+    if (courseId === "" || (openModuleId === "" && !isCourseWideList)) return;
     setMaterialsLoading(true);
     setMaterialsError(null);
     try {
       const result = await getMaterials({
         courseId,
-        moduleId: openModuleId,
-        search: search.trim() || undefined,
-        category: category || undefined,
-        page,
-        limit,
+        moduleId: openModuleId === "" ? undefined : openModuleId,
+        search: isCourseWideList ? undefined : search.trim() || undefined,
+        category: isCourseWideList ? undefined : category || undefined,
+        page: isCourseWideList ? 1 : page,
+        // The most the server returns at once
+        limit: isCourseWideList ? 100 : limit,
         // The order students read them in
         sortBy: "uploadedAt",
         sortOrder: "asc",
@@ -203,7 +216,7 @@ export default function AdminMaterialsPage() {
     } finally {
       setMaterialsLoading(false);
     }
-  }, [courseId, openModuleId, search, category, page, limit]);
+  }, [courseId, openModuleId, isCourseWideList, search, category, page, limit]);
 
   useEffect(() => {
     const timer = setTimeout(loadMaterials, search ? 300 : 0);
@@ -463,14 +476,17 @@ export default function AdminMaterialsPage() {
               <span className="text-slate-800 dark:text-slate-200">{selectedCourse?.courseName ?? "Course"}</span>
             )}
           </nav>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white m-0 flex items-center gap-2 flex-wrap">
-            {isMaterialList && hasModuleStep ? selectedModule?.moduleName : selectedCourse?.courseName}
-            {isMaterialList && selectedModule?.status === "INACTIVE" && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-                Inactive: students cannot see this module
-              </span>
-            )}
-          </h2>
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white m-0 flex items-center gap-2 flex-wrap">
+              {isMaterialList && hasModuleStep ? selectedModule?.moduleName : selectedCourse?.courseName}
+              {isMaterialList && selectedModule?.status === "INACTIVE" && (
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                  Inactive: students cannot see this module
+                </span>
+              )}
+            </h2>
+            {isModuleList && modules.length > 0 && <ModuleViewToggle mode={viewMode} onChange={setViewMode} />}
+          </div>
           {isMaterialList && selectedModule && renderModuleSummary(selectedModule)}
         </div>
       )}
@@ -532,6 +548,50 @@ export default function AdminMaterialsPage() {
         modules.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-10 text-center text-xs text-slate-500 dark:text-slate-400">
             This course has no modules yet. Add modules from the course page first.
+          </div>
+        ) : viewMode === "list" ? (
+          // Every module with its materials underneath, each one foldable
+          <div className="flex flex-col gap-3">
+            {materialsError && errorBox(materialsError, loadMaterials)}
+            {modules.map((module) => {
+              const items = materials.filter((m) => m.moduleId === module.moduleId);
+              return (
+                <ModuleSection
+                  key={module.moduleId}
+                  title={module.status === "INACTIVE" ? `${module.moduleName} (inactive)` : module.moduleName}
+                  countLabel={
+                    (module.summary.total === 0 ? "No materials yet" : plural(module.summary.total, "material")) +
+                    (module.summary.hidden > 0 ? ` · ${module.summary.hidden} hidden` : "")
+                  }
+                  open={sections.isOpen(module.moduleId)}
+                  onToggle={() => sections.toggle(module.moduleId)}
+                >
+                  {materialsLoading && materials.length === 0 ? (
+                    <p className="text-[11px] text-slate-400 m-0">Loading...</p>
+                  ) : items.length === 0 ? (
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500 m-0">
+                      {module.summary.total === 0 ? "No materials yet" : "Open this module from the card view to see its materials."}
+                    </p>
+                  ) : (
+                    <MaterialRowList
+                      materials={items}
+                      onViewDetails={(mat) => setDetailMaterial(mat)}
+                      onOpenFile={handleOpenFile}
+                      onEdit={(mat) => setEditMaterial(mat)}
+                      onToggleVisibility={handleToggleVisibility}
+                      onToggleDownload={handleToggleDownload}
+                      onToggleWatermark={handleToggleWatermark}
+                      onDelete={(mat) => setDeleteModalMaterial(mat)}
+                    />
+                  )}
+                </ModuleSection>
+              );
+            })}
+            {pagination.total > materials.length && (
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0">
+                Showing the first {materials.length} of {pagination.total} materials. Open a module card to see all of a module.
+              </p>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
