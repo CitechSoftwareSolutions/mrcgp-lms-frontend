@@ -16,6 +16,12 @@ import {
   useCourseModuleNav,
 } from '@/components/common/CourseModuleBrowser';
 import { MedicalDNALoader } from '@/components/common/MedicalDNALoader';
+import {
+  ModuleSection,
+  ModuleViewToggle,
+  useCollapsedModules,
+  useModuleViewMode,
+} from '@/components/common/ModuleViewToggle';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { ToastContainer, ToastMessage } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
@@ -59,6 +65,10 @@ export default function AdminRecordingsPage() {
     [overview.latest]
   );
   const nav = useCourseModuleNav(courses);
+  // Module cards, or every module open in one list; remembered in this browser.
+  const [viewMode, setViewMode] = useModuleViewMode('admin-recordings-view');
+  const sections = useCollapsedModules();
+  const isCourseWideList = nav.isModuleList && viewMode === 'list';
 
   const [courseSearch, setCourseSearch] = useState('');
   const [search, setSearch] = useState('');
@@ -74,16 +84,20 @@ export default function AdminRecordingsPage() {
   }
 
   // The open module's recordings
+  // In the list view, the whole course at once (the most the server returns)
   const filters = {
-    search,
+    search: isCourseWideList ? '' : search,
     courseId: nav.courseId === '' ? '' : String(nav.courseId),
     moduleId: nav.moduleId === '' ? '' : String(nav.moduleId),
     batchId: '',
     status: '',
-    page,
-    limit,
+    page: isCourseWideList ? 1 : page,
+    limit: isCourseWideList ? 100 : limit,
   };
-  const recordings = useKeyedLoad(nav.isItemList ? JSON.stringify(filters) : null, () => fetchRecordingsApi(filters));
+  const recordings = useKeyedLoad(
+    nav.isItemList || isCourseWideList ? JSON.stringify(filters) : null,
+    () => fetchRecordingsApi(filters)
+  );
 
   const [detailRecording, setDetailRecording] = useState<RecordingItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RecordingItem | null>(null);
@@ -171,7 +185,14 @@ export default function AdminRecordingsPage() {
 
       <RecordingManagementHeader onCreateClick={goToAdd} summary={recordings.latest?.summary} />
 
-      <CourseModuleTrail nav={nav} />
+      {!nav.isCourseList && (
+        <div className="flex items-end justify-between gap-3 flex-wrap">
+          <CourseModuleTrail nav={nav} />
+          {!overviewLoading && nav.isModuleList && nav.modules.length > 0 && (
+            <ModuleViewToggle mode={viewMode} onChange={setViewMode} />
+          )}
+        </div>
+      )}
 
       {overview.error && errorBox('Failed to load courses', overview.error, overview.reload)}
 
@@ -197,7 +218,63 @@ export default function AdminRecordingsPage() {
       )}
 
       {/* Step 2: the course's modules */}
-      {!overviewLoading && nav.isModuleList && (
+      {!overviewLoading && isCourseWideList && (
+        // Every module with its recordings underneath, each one foldable
+        <div className="flex flex-col gap-3">
+          {recordings.error && errorBox('Failed to load recordings', recordings.error, recordings.reload)}
+          {nav.modules.map((mod) => {
+            const moduleItems = items.filter((r) => r.module_id === mod.id);
+            return (
+              <ModuleSection
+                key={mod.id}
+                title={mod.inactive ? `${mod.name} (inactive)` : mod.name}
+                countLabel={
+                  (mod.count === 0 ? 'No recordings yet' : `${mod.count} ${mod.count === 1 ? 'recording' : 'recordings'}`) +
+                  (mod.note ? ` · ${mod.note}` : '')
+                }
+                open={sections.isOpen(mod.id)}
+                onToggle={() => sections.toggle(mod.id)}
+              >
+                {recordings.loading && !recordings.value ? (
+                  <p className="text-[11px] text-slate-400 m-0">Loading...</p>
+                ) : moduleItems.length === 0 ? (
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500 m-0">
+                    {mod.count === 0 ? 'No recordings yet' : 'Open this module from the card view to see its recordings.'}
+                  </p>
+                ) : (
+                  <>
+                    <RecordingTable
+                      recordings={moduleItems}
+                      isLoading={false}
+                      onViewDetails={setDetailRecording}
+                      onEditClick={goToEdit}
+                      onDeleteClick={setDeleteTarget}
+                      onToggleVisibility={handleToggleVisibility}
+                      onCreateClick={goToAdd}
+                      isFiltering={false}
+                    />
+                    <RecordingCardsMobile
+                      recordings={moduleItems}
+                      isLoading={false}
+                      onViewDetails={setDetailRecording}
+                      onEditClick={goToEdit}
+                      onDeleteClick={setDeleteTarget}
+                      onToggleVisibility={handleToggleVisibility}
+                    />
+                  </>
+                )}
+              </ModuleSection>
+            );
+          })}
+          {pagination && pagination.total > items.length && (
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0">
+              Showing the first {items.length} of {pagination.total} recordings. Open a module card to see all of a module.
+            </p>
+          )}
+        </div>
+      )}
+
+      {!overviewLoading && nav.isModuleList && !isCourseWideList && (
         <ModuleCards
           modules={nav.modules}
           itemWord="recording"
