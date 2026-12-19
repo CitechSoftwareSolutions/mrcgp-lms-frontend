@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -50,6 +50,35 @@ const TYPE_ICONS: Record<StudentMaterialType, React.ElementType> = {
 
 const PAGE_SIZE = 50;
 
+/**
+ * Where the student is: course, module and the material open in the viewer.
+ * It lives in the address bar (?course=&module=&view=) so the browser's Back
+ * button steps back one level at a time instead of leaving the page.
+ */
+interface MaterialsNav {
+  course: number | "";
+  module: number | "";
+  view: number | null;
+}
+
+function readNav(): MaterialsNav {
+  const params = new URLSearchParams(window.location.search);
+  const id = (key: string) => {
+    const value = Number(params.get(key));
+    return Number.isInteger(value) && value > 0 ? value : null;
+  };
+  return { course: id("course") ?? "", module: id("module") ?? "", view: id("view") };
+}
+
+function navUrl(nav: MaterialsNav): string {
+  const params = new URLSearchParams();
+  if (nav.course !== "") params.set("course", String(nav.course));
+  if (nav.module !== "") params.set("module", String(nav.module));
+  if (nav.view !== null) params.set("view", String(nav.view));
+  const query = params.toString();
+  return query ? `?${query}` : window.location.pathname;
+}
+
 function formatBytes(bytes: number | null): string {
   if (!bytes || bytes <= 0) return "";
   if (bytes < 1024) return `${bytes} B`;
@@ -89,8 +118,12 @@ export default function StudentMaterialsPage() {
   // Which material is being downloaded, and why the last attempt failed.
   const [openingId, setOpeningId] = useState<number | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
-  // The PDF or image open in the on-screen viewer.
-  const [viewing, setViewing] = useState<StudentMaterial | null>(null);
+  // The PDF or image open in the on-screen viewer, by ID, so Back and
+  // Forward can close and reopen it.
+  const [viewId, setViewId] = useState<number | null>(null);
+  // True when the viewer's history entry was added by this page, so closing
+  // it can step back rather than leave a stale entry behind.
+  const viewerPushedRef = useRef(false);
 
   // No course chosen yet: the page is a course picker and nothing else.
   const isCoursePicker = courseId === "";
@@ -160,36 +193,70 @@ export default function StudentMaterialsPage() {
 
   // The modules screen, in the admin's order; empty modules stay listed.
   const moduleCards = useMemo(() => selectedCourse?.modules ?? [], [selectedCourse]);
-  const selectedModule = moduleCards.find((m) => m.moduleId === moduleId);
-  // A one-module course has no module step: the module is its whole content.
+  // A one-module course has no module step: the module is its whole content,
+  // even when the address names only the course.
   const hasModuleStep = moduleCards.length > 1;
+  const openModuleId: number | "" =
+    moduleId === "" && moduleCards.length === 1 ? moduleCards[0].moduleId : moduleId;
+  const selectedModule = moduleCards.find((m) => m.moduleId === openModuleId);
 
   // Inside a course, either the modules screen or one module's materials
-  const isModuleList = !isCoursePicker && moduleId === "";
+  const isModuleList = !isCoursePicker && openModuleId === "";
+
+  // The last location applied, read by applyNav to tell whether the student
+  // moved to another course or module (which starts their search afresh).
+  const navRef = useRef<MaterialsNav>({ course: "", module: "", view: null });
+  useEffect(() => {
+    navRef.current = { course: courseId, module: moduleId, view: viewId };
+  }, [courseId, moduleId, viewId]);
+
+  const applyNav = useCallback((nav: MaterialsNav) => {
+    const current = navRef.current;
+    if (nav.course !== current.course || nav.module !== current.module) {
+      setCategory("");
+      setSearch("");
+      setPage(1);
+    }
+    navRef.current = nav;
+    setCourseId(nav.course);
+    setModuleId(nav.module);
+    setViewId(nav.view);
+  }, []);
+
+  // Each step adds a history entry, so Back returns to the step before.
+  const goTo = (nav: MaterialsNav) => {
+    window.history.pushState(null, "", navUrl(nav));
+    applyNav(nav);
+  };
+
+  // Start where the address says (a refresh or a shared link), and follow
+  // the browser's Back and Forward buttons.
+  useEffect(() => {
+    // The address is outside React, and is only readable once in the browser.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    applyNav(readNav());
+    const onPopState = () => {
+      const nav = readNav();
+      // Arriving on a viewer entry means the entry before it is this page.
+      viewerPushedRef.current = nav.view !== null;
+      applyNav(nav);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [applyNav]);
 
   const openCourse = (course: StudentMaterialCourse) => {
-    setCourseId(course.courseId);
     // Each course has its own modules and its own shelf of materials.
-    setModuleId(course.modules.length === 1 ? course.modules[0].moduleId : "");
-    setCategory("");
-    setSearch("");
-    setPage(1);
+    goTo({
+      course: course.courseId,
+      module: course.modules.length === 1 ? course.modules[0].moduleId : "",
+      view: null,
+    });
   };
 
-  const backToCourses = () => {
-    setCourseId("");
-    setModuleId("");
-    setCategory("");
-    setSearch("");
-    setPage(1);
-  };
+  const backToCourses = () => goTo({ course: "", module: "", view: null });
 
-  const selectModule = (next: number | "") => {
-    setModuleId(next);
-    setCategory("");
-    setSearch("");
-    setPage(1);
-  };
+  const selectModule = (next: number | "") => goTo({ course: courseId, module: next, view: null });
 
   const watermarkIdentity = useMemo(
     () => ({ name: user?.fullName || "Student", email: user?.email || "" }),
@@ -211,9 +278,27 @@ export default function StudentMaterialsPage() {
   const handleView = (material: StudentMaterial) => {
     if (!material.viewPath) return;
     setOpenError(null);
-    setViewing(material);
+    viewerPushedRef.current = true;
+    goTo({ course: courseId, module: moduleId, view: material.materialId });
     recordOpen(material);
   };
+
+  // Closing the viewer is the same as pressing Back, when the viewer was
+  // opened from this page; otherwise it simply drops the material from the
+  // address.
+  const closeViewer = () => {
+    if (viewerPushedRef.current) {
+      viewerPushedRef.current = false;
+      window.history.back();
+      return;
+    }
+    const nav = { course: courseId, module: moduleId, view: null };
+    window.history.replaceState(null, "", navUrl(nav));
+    applyNav(nav);
+  };
+
+  const viewing =
+    viewId === null ? null : (materials.find((m) => m.materialId === viewId && m.viewPath) ?? null);
 
   // The download endpoint needs the login token, which a plain link cannot
   // send, so the signed URL is fetched first and then navigated to.
@@ -723,7 +808,7 @@ export default function StudentMaterialsPage() {
         <MaterialViewer
           material={viewing}
           identity={watermarkIdentity}
-          onClose={() => setViewing(null)}
+          onClose={closeViewer}
           onDownload={viewing.downloadPath ? () => handleDownload(viewing) : undefined}
         />
       )}
