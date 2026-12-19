@@ -208,6 +208,9 @@ export async function updateMaterial(
   if (input.allowDownload !== undefined) {
     formData.append("allowDownload", String(input.allowDownload));
   }
+  if (input.showWatermark !== undefined) {
+    formData.append("showWatermark", String(input.showWatermark));
+  }
   if (input.pageCount !== undefined && input.pageCount !== null) {
     formData.append("pageCount", input.pageCount.toString());
   }

@@ -56,6 +56,8 @@ export interface StudentMaterial {
   deadlineAt: string | null;
   /** False when the admin disabled downloads or a payment is overdue. */
   allowDownload: boolean;
+  /** False when the admin turned the viewer's watermark off */
+  showWatermark?: boolean;
   /** Body text for TEXT materials, so they read without a download. */
   textContent: string | null;
   /** Populated for LINK only. */

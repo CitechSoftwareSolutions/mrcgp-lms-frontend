@@ -161,6 +161,8 @@ export interface Material {
   mimeType?: string | null;
   textContent?: string | null;
   allowDownload: boolean;
+  /** The LMS viewer draws the student's name and email over it */
+  showWatermark?: boolean;
   durationSecs?: number | null;
   pageCount?: number | null;
   version?: number | null;
@@ -286,6 +288,7 @@ export interface UpdateMaterialInput {
   fileUrl?: string;
   textContent?: string;
   allowDownload?: boolean;
+  showWatermark?: boolean;
   pageCount?: number;
   version?: number;
   visibility?: MaterialVisibility;
