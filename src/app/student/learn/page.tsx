@@ -173,7 +173,7 @@ export default function StudentLearnDashboardPage() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-lg">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
             {filteredRecordings.map((rec) => {
               if (rec.is_locked) {
                 const isPaymentLocked = rec.lock_reason === 'PAYMENT_OVERDUE';
@@ -193,7 +193,7 @@ export default function StudentLearnDashboardPage() {
                         />
                       ) : (
                         <div className="w-full h-full bg-gradient-to-br from-slate-800 to-slate-950 flex items-center justify-center opacity-40">
-                          <Video className="w-12 h-12 text-slate-500" />
+                          <Video className="w-8 h-8 text-slate-500" />
                         </div>
                       )}
                       <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/45 backdrop-blur-[2px]">
@@ -211,19 +211,12 @@ export default function StudentLearnDashboardPage() {
                         </span>
                       </div>
                     </div>
-                    <div className="p-md flex flex-col gap-sm flex-1">
-                      {rec.module_name && (
-                        <div className="flex items-center gap-xs">
-                          <span className="bg-surface-container-highest px-2 py-0.5 rounded text-xs font-medium text-on-surface-variant">
-                            {rec.module_name}
-                          </span>
-                        </div>
-                      )}
-                      <h3 className="font-headline-sm text-headline-sm text-on-surface-variant line-clamp-2">
+                    <div className="p-3 flex flex-col gap-1.5 flex-1">
+                      <h3 className="text-sm font-semibold leading-snug text-on-surface-variant line-clamp-2">
                         {rec.title}
                       </h3>
-                      <div className="mt-auto pt-sm">
-                        <p className={`font-body-sm text-body-sm ${isPaymentLocked ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-on-surface-variant'}`}>
+                      <div className="mt-auto pt-1">
+                        <p className={`text-xs leading-snug ${isPaymentLocked ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-on-surface-variant'}`}>
                           {isPaymentLocked
                             ? 'Installment payment overdue. Tap to view payment options.'
                             : 'Complete prerequisite module requirements to unlock.'}
@@ -250,14 +243,14 @@ export default function StudentLearnDashboardPage() {
                       />
                     ) : (
                       <div className="w-full h-full bg-gradient-to-br from-primary/20 via-slate-900 to-primary/10 flex items-center justify-center group-hover:scale-105 transition-transform duration-500">
-                        <Video className="w-12 h-12 text-primary/40" />
+                        <Video className="w-8 h-8 text-primary/40" />
                       </div>
                     )}
 
                     {/* Play Overlay */}
                     <div className="absolute inset-0 bg-black/25 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <div className="w-12 h-12 bg-white/30 backdrop-blur-md rounded-full flex items-center justify-center shadow-lg transform group-hover:scale-110 transition-transform">
-                        <Play className="w-6 h-6 text-white ml-0.5 fill-white" />
+                      <div className="w-9 h-9 bg-white/30 backdrop-blur-md rounded-full flex items-center justify-center shadow-lg transform group-hover:scale-110 transition-transform">
+                        <Play className="w-4 h-4 text-white ml-0.5 fill-white" />
                       </div>
                     </div>
 
@@ -268,36 +261,30 @@ export default function StudentLearnDashboardPage() {
                     )}
                   </div>
 
-                  <div className="p-md flex flex-col gap-sm flex-1">
-                    <div className="flex items-center gap-xs flex-wrap">
-                      {rec.module_name && (
-                        <span className="bg-surface-container-high px-2 py-0.5 rounded text-xs font-semibold text-on-surface-variant">
-                          {rec.module_name}
-                        </span>
-                      )}
-                      {rec.category && (
-                        <span className="bg-surface-container-high px-2 py-0.5 rounded text-xs text-on-surface-variant">
-                          {rec.category}
-                        </span>
-                      )}
-                    </div>
+                  <div className="p-3 flex flex-col gap-1.5 flex-1">
+                    {/* The module is the page heading; show the category only when it adds something */}
+                    {rec.category && rec.category !== rec.module_name && (
+                      <span className="self-start bg-surface-container-high px-1.5 py-0.5 rounded text-[10px] font-medium text-on-surface-variant">
+                        {rec.category}
+                      </span>
+                    )}
 
-                    <h3 className="font-headline-sm text-headline-sm text-on-surface font-semibold line-clamp-2 group-hover:text-primary transition-colors">
+                    <h3 className="text-sm font-semibold leading-snug text-on-surface line-clamp-2 group-hover:text-primary transition-colors">
                       {rec.title}
                     </h3>
 
-                    <div className="mt-auto pt-sm flex flex-col gap-xs">
+                    <div className="mt-auto pt-1 flex flex-col gap-1">
                       <div className="flex justify-between items-center">
-                        <span className="font-label-sm text-label-sm text-on-surface-variant">
+                        <span className="text-[11px] font-medium text-on-surface-variant">
                           {rec.watched_pct > 0 ? `Watched ${rec.watched_pct}%` : 'Not started'}
                         </span>
                         {rec.watched_pct > 0 && (
-                          <span className="font-label-sm text-label-sm text-primary font-bold flex items-center gap-1">
+                          <span className="text-[11px] text-primary font-bold flex items-center gap-1">
                             Resume
                           </span>
                         )}
                       </div>
-                      <div className="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
+                      <div className="w-full h-1 bg-surface-container-highest rounded-full overflow-hidden">
                         <div
                           className="h-full bg-primary rounded-full transition-all"
                           style={{ width: `${rec.watched_pct}%` }}
