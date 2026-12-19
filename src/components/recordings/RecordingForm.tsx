@@ -8,6 +8,7 @@ import { AlertCircleIcon, CheckCircleIcon, RefreshCwIcon } from '@/components/ui
 import { fetchCourseOptions, type RecordingItem, type RecordingPayload } from '@/lib/recordings-api';
 import { getBatches } from '@/services/batch.service';
 import { getModulesByCourseId } from '@/services/course.service';
+import { moduleHolds } from '@/types/course.types';
 import { fetchVimeoDetails, formatDuration, parseVimeoVideoId } from '@/lib/vimeo';
 import { useSystemDateFormat } from '@/lib/date-utils';
 import { useKeyedLoad } from './useKeyedLoad';
@@ -69,7 +70,8 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
   const detectedDuration = vimeoId && durationFor?.id === vimeoId ? durationFor.secs : undefined;
 
   const batchOptions = batches.value ?? [];
-  const moduleOptions = modules.value ?? [];
+  // Only the modules that hold recordings
+  const moduleOptions = (modules.value ?? []).filter((m) => moduleHolds(m, 'RECORDINGS'));
 
   const handleCourseChange = (value: string) => {
     setCourseId(value);

@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleContentType, moduleHolds } from "@/types/course.types";
 import React, { useEffect, useState } from "react";
 import { Modal } from "../ui/Modal";
 import { Input } from "../ui/Input";
@@ -78,11 +79,12 @@ export function EditMaterialModal({ material, onClose, onSave }: EditMaterialMod
   useEffect(() => {
     if (!courseId) return;
     let ignore = false;
-    apiRequest<{ data: Array<{ moduleId: number; moduleName: string }> }>(
+    apiRequest<{ data: Array<{ moduleId: number; moduleName: string; contentType?: ModuleContentType }> }>(
       `/api/courses/${courseId}/modules`
     )
       .then((res) => {
-        if (!ignore) setModules(res.data || []);
+        // Only the modules that hold materials
+        if (!ignore) setModules((res.data || []).filter((m) => moduleHolds(m, "MATERIALS")));
       })
       .catch(() => {
         if (!ignore) setModules([]);

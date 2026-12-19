@@ -39,7 +39,7 @@ import { getCourses } from "../../services/course.service";
 import { getBatches } from "../../services/batch.service";
 import { createMaterialsBulk } from "../../services/material.service";
 import { apiRequest } from "../../services/api";
-import { Course } from "../../types/course.types";
+import { Course, ModuleContentType, moduleHolds } from "../../types/course.types";
 import { Batch } from "../../types/batch.types";
 
 interface CreateMaterialModalProps {
@@ -218,17 +218,19 @@ export function CreateMaterialModal({
     let isMounted = true;
     async function loadModules() {
       try {
-        const res = await apiRequest<{ data: Array<{ moduleId: number; moduleName: string }> }>(
+        const res = await apiRequest<{ data: Array<{ moduleId: number; moduleName: string; contentType?: ModuleContentType }> }>(
           `/api/courses/${selectedCourseId}/modules`
         );
-        if (isMounted && res.data && res.data.length > 0) {
-          setModules(res.data);
+        // Only the modules that hold materials
+        const list = (res.data || []).filter((m) => moduleHolds(m, "MATERIALS"));
+        if (isMounted && list.length > 0) {
+          setModules(list);
           const pending = pendingModuleIdRef.current;
           pendingModuleIdRef.current = null;
-          if (res.data.length === 1) {
+          if (list.length === 1) {
             // SINGLE UNIFIED COURSE: Auto-select single module ID
-            setModuleId(res.data[0].moduleId);
-          } else if (pending && res.data.some((m) => m.moduleId === pending)) {
+            setModuleId(list[0].moduleId);
+          } else if (pending && list.some((m) => m.moduleId === pending)) {
             setModuleId(pending);
           } else {
             setModuleId("");
