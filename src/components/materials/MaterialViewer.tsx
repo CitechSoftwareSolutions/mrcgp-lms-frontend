@@ -70,7 +70,12 @@ export function MaterialViewer({ material, identity, onClose, onDownload }: Mate
   const [pageCount, setPageCount] = useState(0);
   const pagesRef = useRef<HTMLDivElement>(null);
 
-  const background = useMemo(() => watermarkBackground(identity), [identity]);
+  // The admin can switch the watermark off for a material
+  const showWatermark = material.showWatermark !== false;
+  const background = useMemo(
+    () => (showWatermark ? watermarkBackground(identity) : "none"),
+    [identity, showWatermark]
+  );
 
   // Close on Escape, and keep the page behind from scrolling.
   useEffect(() => {
@@ -145,7 +150,8 @@ export function MaterialViewer({ material, identity, onClose, onDownload }: Mate
           mark.style.backgroundImage = background;
           mark.style.backgroundRepeat = "repeat";
 
-          frame.append(canvas, mark);
+          if (showWatermark) frame.append(canvas, mark);
+          else frame.append(canvas);
           container.append(frame);
           await page.render({ canvas, viewport }).promise;
         }
@@ -161,7 +167,7 @@ export function MaterialViewer({ material, identity, onClose, onDownload }: Mate
       cancelled = true;
       destroyPdf?.();
     };
-  }, [material.viewPath, background]);
+  }, [material.viewPath, background, showWatermark]);
 
   return (
     <div
@@ -229,7 +235,7 @@ export function MaterialViewer({ material, identity, onClose, onDownload }: Mate
               }}
               className="block max-w-full h-auto bg-white shadow-md"
             />
-            <Watermark background={background} />
+            {showWatermark && <Watermark background={background} />}
           </div>
         )}
 
