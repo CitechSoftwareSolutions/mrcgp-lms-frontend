@@ -440,6 +440,28 @@ export async function checkSessionApi(roleOverride?: string | null): Promise<{ a
   }
 }
 
+// Waits between retries while the API reports its database unreachable (503).
+// A sleeping Neon database or a dropped connection recovers within seconds,
+// and the API refuses queries for ~15s after one, so the waits cover that.
+const OUTAGE_RETRY_DELAYS_MS = [2000, 5000, 10000];
+
+/**
+ * fetch, retried while the API answers 503 (database briefly unreachable).
+ * Only reads are retried: repeating a write could apply it twice.
+ */
+async function fetchRetryingOutage(url: string, init: RequestInit): Promise<Response> {
+  const method = (init.method || "GET").toUpperCase();
+  let response = await fetch(url, init);
+  if (method !== "GET" && method !== "HEAD") return response;
+
+  for (const delay of OUTAGE_RETRY_DELAYS_MS) {
+    if (response.status !== 503) break;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    response = await fetch(url, init);
+  }
+  return response;
+}
+
 export async function authFetch(url: string, options: RequestInit = {}, roleOverride?: string | null): Promise<Response> {
   // Update last active on request
   authStorage.setLastActive(roleOverride);
@@ -454,7 +476,7 @@ export async function authFetch(url: string, options: RequestInit = {}, roleOver
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  let response = await fetch(url, { ...options, headers });
+  let response = await fetchRetryingOutage(url, { ...options, headers });
 
   // If 401 Unauthorized, automatically attempt refresh token renewal
   if (response.status === 401) {
