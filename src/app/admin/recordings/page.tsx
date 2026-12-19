@@ -1,47 +1,89 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RecordingManagementHeader } from '@/components/recordings/RecordingManagementHeader';
-import { RecordingToolbar } from '@/components/recordings/RecordingToolbar';
 import { RecordingTable } from '@/components/recordings/RecordingTable';
 import { RecordingCardsMobile } from '@/components/recordings/RecordingCardsMobile';
 import { RecordingDetailDrawer } from '@/components/recordings/RecordingDetailDrawer';
 import { useKeyedLoad } from '@/components/recordings/useKeyedLoad';
 import { MaterialPaginationBar } from '@/components/materials/MaterialPaginationBar';
+import {
+  BrowserCourse,
+  CourseCards,
+  CourseModuleTrail,
+  ModuleCards,
+  useCourseModuleNav,
+} from '@/components/common/CourseModuleBrowser';
+import { MedicalDNALoader } from '@/components/common/MedicalDNALoader';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { ToastContainer, ToastMessage } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
-import { AlertCircleIcon, RefreshCwIcon } from '@/components/ui/Icons';
+import { Input } from '@/components/ui/Input';
+import { AlertCircleIcon, RefreshCwIcon, SearchIcon } from '@/components/ui/Icons';
 import {
   deleteRecordingApi,
-  fetchCourseOptions,
+  fetchRecordingOverviewApi,
   fetchRecordingsApi,
   updateRecordingApi,
-  type RecordingFilters,
   type RecordingItem,
 } from '@/lib/recordings-api';
-import { getBatches } from '@/services/batch.service';
 
-const DEFAULT_FILTERS: RecordingFilters = {
-  search: '',
-  courseId: '',
-  batchId: '',
-  status: '',
-  page: 1,
-  limit: 10,
-};
+const PAGE_SIZE = 10;
 
+/**
+ * Lecture recordings, the way students meet them: pick a course, then one of
+ * its modules, then manage that module's recordings. A course with a single
+ * module goes straight to its recordings.
+ */
 export default function AdminRecordingsPage() {
   const router = useRouter();
-  const [filters, setFilters] = useState<RecordingFilters>(DEFAULT_FILTERS);
 
-  // Everything on this page comes from the database
-  const recordings = useKeyedLoad(JSON.stringify(filters), () => fetchRecordingsApi(filters));
-  const courses = useKeyedLoad('courses', fetchCourseOptions);
-  const batches = useKeyedLoad(`batches:${filters.courseId || 'all'}`, () =>
-    getBatches(filters.courseId ? { courseId: filters.courseId } : {})
+  // Courses and modules, with each module's recording counts
+  const overview = useKeyedLoad('overview', fetchRecordingOverviewApi);
+  const courses: BrowserCourse[] = useMemo(
+    () =>
+      (overview.latest ?? []).map((c) => ({
+        id: c.course_id,
+        name: c.course_name,
+        coverImageKey: c.cover_image_key,
+        count: c.recording_count,
+        modules: c.modules.map((m) => ({
+          id: m.module_id,
+          name: m.module_name,
+          count: m.recording_count,
+          inactive: m.status === 'INACTIVE',
+          note: m.hidden_count > 0 ? `${m.hidden_count} hidden` : undefined,
+        })),
+      })),
+    [overview.latest]
   );
+  const nav = useCourseModuleNav(courses);
+
+  const [courseSearch, setCourseSearch] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(PAGE_SIZE);
+
+  // Search and page belong to one module; a different module starts afresh
+  const [listFor, setListFor] = useState<number | ''>('');
+  if (listFor !== nav.moduleId) {
+    setListFor(nav.moduleId);
+    setSearch('');
+    setPage(1);
+  }
+
+  // The open module's recordings
+  const filters = {
+    search,
+    courseId: nav.courseId === '' ? '' : String(nav.courseId),
+    moduleId: nav.moduleId === '' ? '' : String(nav.moduleId),
+    batchId: '',
+    status: '',
+    page,
+    limit,
+  };
+  const recordings = useKeyedLoad(nav.isItemList ? JSON.stringify(filters) : null, () => fetchRecordingsApi(filters));
 
   const [detailRecording, setDetailRecording] = useState<RecordingItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RecordingItem | null>(null);
@@ -57,10 +99,15 @@ export default function AdminRecordingsPage() {
 
   const items = recordings.value?.recordings ?? [];
   const pagination = recordings.value?.pagination;
-  const isFiltering = Boolean(filters.search.trim() || filters.courseId || filters.batchId || filters.status);
 
   const goToAdd = () => router.push('/admin/recordings/upload');
   const goToEdit = (rec: RecordingItem) => router.push(`/admin/recordings/${rec.material_id}/edit`);
+
+  // Counts and the list change together
+  const reloadAll = () => {
+    overview.reload();
+    recordings.reload();
+  };
 
   const handleToggleVisibility = async (rec: RecordingItem) => {
     const next = rec.visibility === 'VISIBLE' ? 'HIDDEN' : 'VISIBLE';
@@ -72,7 +119,7 @@ export default function AdminRecordingsPage() {
         'Visibility Updated'
       );
       setDetailRecording((current) => (current && current.material_id === rec.material_id ? updated : current));
-      recordings.reload();
+      reloadAll();
     } catch (err) {
       addToast('error', err instanceof Error ? err.message : 'Failed to update the recording.', 'Update Error');
     }
@@ -87,8 +134,8 @@ export default function AdminRecordingsPage() {
       if (detailRecording?.material_id === deleteTarget.material_id) setDetailRecording(null);
       setDeleteTarget(null);
       // Deleting the last recording on a later page would leave that page empty
-      if (items.length === 1 && filters.page > 1) setFilters((f) => ({ ...f, page: f.page - 1 }));
-      else recordings.reload();
+      if (items.length === 1 && page > 1) setPage(page - 1);
+      reloadAll();
     } catch (err) {
       addToast('error', err instanceof Error ? err.message : 'Failed to delete the recording.', 'Delete Error');
     } finally {
@@ -96,72 +143,123 @@ export default function AdminRecordingsPage() {
     }
   };
 
+  const errorBox = (title: string, message: string, onRetry: () => void) => (
+    <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800 dark:text-rose-300">
+      <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+      <div className="flex-1">
+        <span className="font-semibold block">{title}</span>
+        <span className="text-rose-700 dark:text-rose-400">{message}</span>
+      </div>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onRetry}
+        leftIcon={<RefreshCwIcon className="w-3.5 h-3.5" />}
+        className="text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-950/50 cursor-pointer"
+      >
+        Retry
+      </Button>
+    </div>
+  );
+
+  const visibleCourses = courses.filter((c) => c.name.toLowerCase().includes(courseSearch.trim().toLowerCase()));
+  const overviewLoading = overview.loading && !overview.latest;
+
   return (
     <div className="space-y-6 font-sans text-slate-800 dark:text-slate-200 pb-12">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       <RecordingManagementHeader onCreateClick={goToAdd} summary={recordings.latest?.summary} />
 
-      <RecordingToolbar
-        filters={filters}
-        courses={courses.value ?? []}
-        batches={batches.value ?? []}
-        onFilterChange={setFilters}
-        onResetFilters={() => setFilters(DEFAULT_FILTERS)}
-        onRefresh={recordings.reload}
-        isLoading={recordings.loading}
-      />
+      <CourseModuleTrail nav={nav} />
 
-      {recordings.error && (
-        <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 rounded-xl p-4 flex items-start gap-3 text-xs text-rose-800 dark:text-rose-300">
-          <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-          <div className="flex-1">
-            <span className="font-semibold block">Failed to load recordings</span>
-            <span className="text-rose-700 dark:text-rose-400">{recordings.error}</span>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={recordings.reload}
-            leftIcon={<RefreshCwIcon className="w-3.5 h-3.5" />}
-            className="text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-950/50 cursor-pointer"
-          >
-            Retry
-          </Button>
+      {overview.error && errorBox('Failed to load courses', overview.error, overview.reload)}
+
+      {overviewLoading && (
+        <div className="flex justify-center py-16">
+          <MedicalDNALoader size={52} speed={2.2} text="Loading Courses..." />
         </div>
       )}
 
-      {!recordings.error && (
+      {/* Step 1: courses */}
+      {!overviewLoading && nav.isCourseList && (
         <>
-          <RecordingTable
-            recordings={items}
-            isLoading={recordings.loading}
-            onViewDetails={setDetailRecording}
-            onEditClick={goToEdit}
-            onDeleteClick={setDeleteTarget}
-            onToggleVisibility={handleToggleVisibility}
-            onCreateClick={goToAdd}
-            isFiltering={isFiltering}
-          />
-          <RecordingCardsMobile
-            recordings={items}
-            isLoading={recordings.loading}
-            onViewDetails={setDetailRecording}
-            onEditClick={goToEdit}
-            onDeleteClick={setDeleteTarget}
-            onToggleVisibility={handleToggleVisibility}
-          />
+          <div className="max-w-sm">
+            <Input
+              placeholder="Search courses..."
+              value={courseSearch}
+              onChange={(e) => setCourseSearch(e.target.value)}
+              leftIcon={<SearchIcon className="w-4 h-4 text-slate-400" />}
+            />
+          </div>
+          <CourseCards courses={visibleCourses} itemWord="recording" onOpen={nav.openCourse} />
         </>
       )}
 
-      {pagination && items.length > 0 && (
-        <MaterialPaginationBar
-          pagination={{ page: pagination.page, limit: pagination.limit, total: pagination.total, totalPages: pagination.total_pages }}
-          onPageChange={(page) => setFilters((f) => ({ ...f, page }))}
-          onLimitChange={(limit) => setFilters((f) => ({ ...f, limit, page: 1 }))}
-          isLoading={recordings.loading}
-          itemLabel="recordings"
+      {/* Step 2: the course's modules */}
+      {!overviewLoading && nav.isModuleList && (
+        <ModuleCards
+          modules={nav.modules}
+          itemWord="recording"
+          emptyLabel="No recordings yet"
+          onOpen={nav.openModule}
+          openEmpty
         />
+      )}
+
+      {/* Step 3: one module's recordings, shown as before */}
+      {!overviewLoading && nav.isItemList && (
+        <>
+          <div className="max-w-sm">
+            <Input
+              placeholder="Search this module's recordings..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              leftIcon={<SearchIcon className="w-4 h-4 text-slate-400" />}
+            />
+          </div>
+
+          {recordings.error ? (
+            errorBox('Failed to load recordings', recordings.error, recordings.reload)
+          ) : (
+            <>
+              <RecordingTable
+                recordings={items}
+                isLoading={recordings.loading}
+                onViewDetails={setDetailRecording}
+                onEditClick={goToEdit}
+                onDeleteClick={setDeleteTarget}
+                onToggleVisibility={handleToggleVisibility}
+                onCreateClick={goToAdd}
+                isFiltering={Boolean(search.trim())}
+              />
+              <RecordingCardsMobile
+                recordings={items}
+                isLoading={recordings.loading}
+                onViewDetails={setDetailRecording}
+                onEditClick={goToEdit}
+                onDeleteClick={setDeleteTarget}
+                onToggleVisibility={handleToggleVisibility}
+              />
+            </>
+          )}
+
+          {pagination && items.length > 0 && (
+            <MaterialPaginationBar
+              pagination={{ page: pagination.page, limit: pagination.limit, total: pagination.total, totalPages: pagination.total_pages }}
+              onPageChange={setPage}
+              onLimitChange={(next) => {
+                setLimit(next);
+                setPage(1);
+              }}
+              isLoading={recordings.loading}
+              itemLabel="recordings"
+            />
+          )}
+        </>
       )}
 
       <RecordingDetailDrawer
