@@ -51,6 +51,7 @@ export type SinglePlayerResponse = {
     thumbnail_url?: string | null;
     duration_secs: number;
     module_id: number;
+    course_id?: number | null;
     module_name: string;
     course_name: string;
     watched_secs: number;

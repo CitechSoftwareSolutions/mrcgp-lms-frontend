@@ -548,6 +548,9 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     user?.student?.studentCode ||
     (user?.userId ? `STU-${user.userId}` : '');
   const phoneNumber = data.watermark?.phone_number || user?.phone || '';
+  const backHref = rec.course_id
+    ? `/student/learn?course=${rec.course_id}&module=${rec.module_id}`
+    : "/student/learn";
   const sidebar = data.module_sidebar;
   const recordingsList = sidebar?.recordings || [];
   const currentIndex = recordingsList.findIndex(
@@ -565,6 +568,15 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
       <main className="flex-1 p-md md:p-lg lg:p-xl flex flex-col lg:flex-row gap-lg max-w-[1280px] mx-auto w-full">
         {/* Video Column */}
         <div className="flex-1 min-w-0 flex flex-col gap-lg">
+          {/* Back to the module this recording belongs to */}
+          <Link
+            href={backHref}
+            className="inline-flex items-center gap-2 self-start text-sm font-medium text-on-surface-variant hover:text-primary transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            {rec.module_name ? `Back to ${rec.module_name}` : "Back to Recordings"}
+          </Link>
+
           {/* Lecture Info Card (doubles as the page heading) */}
           <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-lg flex flex-col gap-xs">
             {rec.module_name && (
