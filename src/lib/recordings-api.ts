@@ -53,6 +53,8 @@ export type RecordingsResponse = {
 export type RecordingFilters = {
   search: string;
   courseId: string;
+  /** One module's recordings */
+  moduleId?: string;
   batchId: string;
   status: string;
   page: number;
@@ -79,6 +81,7 @@ export async function fetchRecordingsApi(filters: RecordingFilters): Promise<Rec
   const query = new URLSearchParams();
   if (filters.search.trim()) query.set('search', filters.search.trim());
   if (filters.courseId) query.set('course_id', filters.courseId);
+  if (filters.moduleId) query.set('module_id', filters.moduleId);
   if (filters.batchId) query.set('batch_id', filters.batchId);
   if (filters.status) query.set('status', filters.status);
   query.set('page', String(filters.page));
@@ -113,6 +116,31 @@ export async function updateRecordingApi(id: number | string, payload: Recording
 
 export async function deleteRecordingApi(id: number | string): Promise<void> {
   await apiRequest<ApiEnvelope<null>>(`/api/recordings/${id}`, { method: 'DELETE' });
+}
+
+export type RecordingOverviewModule = {
+  module_id: number;
+  module_name: string;
+  module_order: number;
+  status: 'ACTIVE' | 'INACTIVE';
+  recording_count: number;
+  hidden_count: number;
+};
+
+export type RecordingOverviewCourse = {
+  course_id: number;
+  course_name: string;
+  cover_image_key: string | null;
+  recording_count: number;
+  modules: RecordingOverviewModule[];
+};
+
+/** Every course with its modules and how many recordings each holds */
+export async function fetchRecordingOverviewApi(): Promise<RecordingOverviewCourse[]> {
+  const res = await apiRequest<ApiEnvelope<RecordingOverviewCourse[]>>('/api/recordings/overview', {
+    cache: 'no-store',
+  });
+  return res.data || [];
 }
 
 /** Every course in the database, for the course pickers */
