@@ -46,6 +46,9 @@ interface CreateMaterialModalProps {
   onClose: () => void;
   onSubmit: (data: CreateMaterialInput) => Promise<void>;
   onBulkSubmit?: (data: CreateMaterialBulkInput) => Promise<void>;
+  /** Start on this course and module (the one the admin is looking at). */
+  initialCourseId?: number;
+  initialModuleId?: number;
 }
 
 const MAX_FILE_SIZE_MB = 50;
@@ -55,6 +58,8 @@ export function CreateMaterialModal({
   onClose,
   onSubmit,
   onBulkSubmit,
+  initialCourseId,
+  initialModuleId,
 }: CreateMaterialModalProps) {
   // Step 1: Material Category & Delivery Type
   const [category, setCategory] = useState<MaterialCategory | null>(null);
@@ -89,6 +94,21 @@ export function CreateMaterialModal({
   const [modules, setModules] = useState<{ moduleId: number; moduleName: string }[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Opened from inside a course or module: start there. The module is applied
+  // once that course's modules have loaded.
+  const pendingModuleIdRef = React.useRef<number | null>(null);
+  const [openedFor, setOpenedFor] = useState(false);
+  if (isOpen && !openedFor) {
+    setOpenedFor(true);
+    if (initialCourseId) {
+      setSelectedCourseId(initialCourseId);
+    }
+  }
+  if (!isOpen && openedFor) setOpenedFor(false);
+  useEffect(() => {
+    pendingModuleIdRef.current = isOpen && initialModuleId ? initialModuleId : null;
+  }, [isOpen, initialModuleId]);
 
   // Load available Courses and Batches when modal opens
   useEffect(() => {
@@ -201,9 +221,13 @@ export function CreateMaterialModal({
         );
         if (isMounted && res.data && res.data.length > 0) {
           setModules(res.data);
+          const pending = pendingModuleIdRef.current;
+          pendingModuleIdRef.current = null;
           if (res.data.length === 1) {
             // SINGLE UNIFIED COURSE: Auto-select single module ID
             setModuleId(res.data[0].moduleId);
+          } else if (pending && res.data.some((m) => m.moduleId === pending)) {
+            setModuleId(pending);
           } else {
             setModuleId("");
           }
