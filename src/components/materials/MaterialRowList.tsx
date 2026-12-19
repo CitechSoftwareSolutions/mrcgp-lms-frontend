@@ -18,6 +18,7 @@ import {
   LockIcon,
   UnlockIcon,
   MoreVerticalIcon,
+  ShieldCheckIcon,
   Trash2Icon,
 } from "../ui/Icons";
 
@@ -28,6 +29,7 @@ interface MaterialRowListProps {
   onEdit: (material: Material) => void;
   onToggleVisibility: (material: Material) => void;
   onToggleDownload: (material: Material) => void;
+  onToggleWatermark: (material: Material) => void;
   onDelete: (material: Material) => void;
 }
 
@@ -62,6 +64,7 @@ export function MaterialRowList({
   onEdit,
   onToggleVisibility,
   onToggleDownload,
+  onToggleWatermark,
   onDelete,
 }: MaterialRowListProps) {
   const [menuFor, setMenuFor] = useState<number | null>(null);
@@ -72,6 +75,9 @@ export function MaterialRowList({
         const TypeIcon = getMaterialTypeIcon(mat.materialType);
         const { isExpired, isVisible } = getEffectiveVisibility(mat);
         const isHidden = mat.visibility === "HIDDEN" || mat.status === "INACTIVE";
+        // Only the on-screen viewer (PDFs and images) draws a watermark
+        const canWatermark = mat.materialType === "PDF" || mat.materialType === "IMAGE";
+        const noWatermark = canWatermark && mat.showWatermark === false;
         const isLink = mat.materialType === "LINK";
         const size = formatFileSize(mat.fileSizeBytes);
         const menuOpen = menuFor === mat.materialId;
@@ -95,7 +101,7 @@ export function MaterialRowList({
                     {MATERIAL_CATEGORY_LABELS[mat.category]} · {MATERIAL_TYPE_LABELS[mat.materialType]}
                     {size ? ` · ${size}` : ""} · {formatMaterialBatches(mat)} · {formatAudience(mat.audienceTeams)}
                   </span>
-                  {(isHidden || isExpired || !mat.allowDownload || mat.deadlineAt) && (
+                  {(isHidden || isExpired || !mat.allowDownload || mat.deadlineAt || noWatermark) && (
                     <span className="flex items-center gap-1 flex-wrap mt-1">
                       {isHidden && <Flag tone="slate">Hidden</Flag>}
                       {isExpired && <Flag tone="amber">Expired</Flag>}
@@ -103,6 +109,7 @@ export function MaterialRowList({
                         <Flag tone="blue">Until {new Date(mat.deadlineAt).toLocaleDateString()}</Flag>
                       )}
                       {!mat.allowDownload && <Flag tone="rose">No download</Flag>}
+                      {noWatermark && <Flag tone="slate">No watermark</Flag>}
                     </span>
                   )}
                 </span>
@@ -190,6 +197,20 @@ export function MaterialRowList({
                     {mat.allowDownload ? <LockIcon className="w-3.5 h-3.5" /> : <UnlockIcon className="w-3.5 h-3.5" />}
                     {mat.allowDownload ? "Block download" : "Allow download"}
                   </button>
+                  {canWatermark && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={MENU_ITEM}
+                      onClick={() => {
+                        setMenuFor(null);
+                        onToggleWatermark(mat);
+                      }}
+                    >
+                      <ShieldCheckIcon className="w-3.5 h-3.5" />
+                      {noWatermark ? "Add watermark" : "Remove watermark"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     role="menuitem"

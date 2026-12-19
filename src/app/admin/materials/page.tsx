@@ -351,6 +351,21 @@ export default function AdminMaterialsPage() {
     }
   };
 
+  const handleToggleWatermark = async (material: Material) => {
+    const nextShowWatermark = material.showWatermark === false;
+    try {
+      await updateMaterial(material.materialId, { showWatermark: nextShowWatermark });
+      addToast(
+        "success",
+        `"${material.title}" ${nextShowWatermark ? "now shows" : "no longer shows"} the student's name and email in the viewer.`,
+        "Watermark Updated"
+      );
+      loadMaterials();
+    } catch (err: unknown) {
+      addToast("error", err instanceof Error ? err.message : "Failed to update the watermark.", "Update Error");
+    }
+  };
+
   // ---------------------------------------------------------------------------
   // Screens
   // ---------------------------------------------------------------------------
@@ -628,6 +643,7 @@ export default function AdminMaterialsPage() {
               onEdit={(mat) => setEditMaterial(mat)}
               onToggleVisibility={handleToggleVisibility}
               onToggleDownload={handleToggleDownload}
+              onToggleWatermark={handleToggleWatermark}
               onDelete={(mat) => setDeleteModalMaterial(mat)}
             />
           )}
