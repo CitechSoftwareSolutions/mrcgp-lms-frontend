@@ -6,6 +6,7 @@ import {
   CreateMaterialBulkInput,
   UpdateMaterialInput,
   ApiResponse,
+  MaterialOverviewCourse,
 } from "../types/material.types";
 import { apiRequest, API_ORIGIN } from "./api";
 
@@ -227,6 +228,15 @@ export async function updateMaterial(
   );
 
   return response.data;
+}
+
+/**
+ * Every course with its modules and each module's material summary.
+ * Calls GET /api/materials/overview
+ */
+export async function getMaterialOverview(): Promise<MaterialOverviewCourse[]> {
+  const response = await apiRequest<ApiResponse<MaterialOverviewCourse[]>>("/api/materials/overview");
+  return response.data || [];
 }
 
 /**

@@ -181,6 +181,34 @@ export interface MaterialPagination {
   totalPages: number;
 }
 
+/** One module's materials at a glance (recordings excluded). */
+export interface MaterialModuleSummary {
+  total: number;
+  /** Hidden from students by the admin */
+  hidden: number;
+  /** Students may not save a copy */
+  noDownload: number;
+  byCategory: Record<MaterialCategory, number>;
+}
+
+export interface MaterialOverviewModule {
+  moduleId: number;
+  moduleName: string;
+  moduleOrder: number;
+  status: "ACTIVE" | "INACTIVE";
+  summary: MaterialModuleSummary;
+}
+
+/** A course as the admin's materials screens show it. */
+export interface MaterialOverviewCourse {
+  courseId: number;
+  courseName: string;
+  coverImageKey: string | null;
+  status: string;
+  materialCount: number;
+  modules: MaterialOverviewModule[];
+}
+
 export interface MaterialFilters {
   page?: number;
   limit?: number;
