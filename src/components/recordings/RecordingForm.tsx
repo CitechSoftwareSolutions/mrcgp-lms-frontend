@@ -2,9 +2,11 @@
 
 import React, { useState } from 'react';
 import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
-import { AlertCircleIcon, CheckCircleIcon, RefreshCwIcon } from '@/components/ui/Icons';
+import { AlertCircleIcon, CheckCircleIcon, EyeIcon, EyeOffIcon, RefreshCwIcon } from '@/components/ui/Icons';
+import { UISelect } from '@/components/common/UISelect';
+import { UIDatePicker } from '@/components/common/UIDatePicker';
+import { FIELD_CLASS, FormSection, ToggleRow } from '@/components/common/FormSection';
 import { fetchCourseOptions, type RecordingItem, type RecordingPayload } from '@/lib/recordings-api';
 import { getBatches } from '@/services/batch.service';
 import { getModulesByCourseId } from '@/services/course.service';
@@ -13,19 +15,6 @@ import { fetchVimeoDetails, formatDuration, parseVimeoVideoId } from '@/lib/vime
 import { useSystemDateFormat } from '@/lib/date-utils';
 import { useKeyedLoad } from './useKeyedLoad';
 import { VimeoPreview } from './VimeoPreview';
-
-const TEXTAREA_CLASSES =
-  'w-full text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 rounded-lg px-3 py-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-y placeholder:text-slate-400 dark:placeholder:text-slate-500';
-
-function Card({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
-  return (
-    <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-5">
-      <h2 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h2>
-      {description && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{description}</p>}
-      <div className="mt-4 space-y-4">{children}</div>
-    </section>
-  );
-}
 
 export interface RecordingFormProps {
   mode: 'create' | 'edit';
@@ -110,7 +99,7 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
   const currentVideoId = recording?.vimeo_video_id ?? null;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       {bannerMessage && (
         <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-rose-800 dark:text-rose-300" role="alert">
           <AlertCircleIcon className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -119,107 +108,22 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
       )}
 
       {courses.error && (
-        <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/60 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-300">
+        <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/60 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-start gap-2.5 text-xs text-amber-900 dark:text-amber-300">
           <AlertCircleIcon className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           <div className="flex-1">
             <span className="font-semibold block">Could not load the courses</span>
             <span>{courses.error}</span>
           </div>
-          <Button variant="outline" size="sm" onClick={courses.reload} leftIcon={<RefreshCwIcon className="w-3.5 h-3.5" />} className="cursor-pointer">
+          <Button variant="outline" size="sm" onClick={courses.reload} leftIcon={<RefreshCwIcon className="w-3.5 h-3.5" />} className="cursor-pointer self-start">
             Retry
           </Button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: what the recording is and where it belongs */}
-        <div className="lg:col-span-7 space-y-6">
-          <Card title="Recording details" description="Students find the recording under this course, batch and module.">
-            <div>
-              <Input
-                label="Title"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Hypertension Management Lecture"
-              />
-              {details?.title && !title.trim() && (
-                <button
-                  type="button"
-                  onClick={() => setTitle(details.title as string)}
-                  className="mt-1.5 text-xs font-medium text-primary dark:text-emerald-400 hover:underline cursor-pointer text-left"
-                >
-                  Use the title from Vimeo: &ldquo;{details.title}&rdquo;
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Select
-                label="Course"
-                required
-                value={courseId}
-                onChange={(e) => handleCourseChange(e.target.value)}
-                disabled={courses.loading}
-                placeholder={courses.loading ? 'Loading courses...' : 'Select a course'}
-                options={(courses.value ?? []).map((c) => ({ value: String(c.courseId), label: c.courseName }))}
-                helperText={!courses.loading && !courses.error && (courses.value ?? []).length === 0 ? 'No courses yet. Create a course first.' : undefined}
-              />
-              <Select
-                label="Batch"
-                value={batchId}
-                onChange={(e) => setBatchId(e.target.value)}
-                disabled={!courseId || batches.loading}
-                placeholder={!courseId ? 'Select a course first' : batches.loading ? 'Loading batches...' : undefined}
-                // "No batch" stays choosable, so a recording can be taken off its batch again
-                options={
-                  courseId && !batches.loading
-                    ? [
-                        { value: '', label: 'No batch yet (assign later)' },
-                        ...batchOptions.map((b) => ({ value: String(b.batchId), label: b.batchName })),
-                      ]
-                    : []
-                }
-                error={batches.error ?? undefined}
-                helperText={
-                  courseId && !batches.loading && !batches.error && batchOptions.length === 0
-                    ? 'This course has no batches yet. You can assign one later.'
-                    : 'Optional. Students see the recording once it has a batch.'
-                }
-              />
-            </div>
-
-            <Select
-              label="Module"
-              required
-              value={moduleId}
-              onChange={(e) => setModuleId(e.target.value)}
-              disabled={!courseId || modules.loading}
-              placeholder={!courseId ? 'Select a course first' : modules.loading ? 'Loading modules...' : 'Select a module'}
-              options={moduleOptions.map((m) => ({ value: String(m.moduleId), label: m.moduleName }))}
-              error={modules.error ?? undefined}
-              helperText={courseId && !modules.loading && !modules.error && moduleOptions.length === 0 ? 'This course has no modules yet.' : undefined}
-            />
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="recording-description" className="text-xs font-semibold text-slate-700 dark:text-slate-300 tracking-tight">
-                Description
-              </label>
-              <textarea
-                id="recording-description"
-                rows={4}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="A brief overview of the topics covered in this recording..."
-                className={TEXTAREA_CLASSES}
-              />
-            </div>
-          </Card>
-        </div>
-
-        {/* Right: the video, and who can see it */}
-        <div className="lg:col-span-5 space-y-6">
-          <Card title="Video" description="Recordings play from Vimeo. Only the video's ID is saved.">
+      {/* 1. The video */}
+      <FormSection step={1} title="Video" hint="Recordings play from Vimeo. Only the video's ID is saved.">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="space-y-4 min-w-0">
             <div>
               <Input
                 label="Vimeo Link"
@@ -241,7 +145,7 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
               />
               {vimeoId && (
                 <p className="mt-1.5 text-xs text-primary dark:text-emerald-400 flex items-center gap-1">
-                  <CheckCircleIcon className="w-3.5 h-3.5" />
+                  <CheckCircleIcon className="w-3.5 h-3.5 shrink-0" />
                   <span>
                     Video ID <span className="font-mono font-semibold">{vimeoId}</span> found. Only this ID is saved.
                   </span>
@@ -250,14 +154,8 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
             </div>
 
             {vimeoId ? (
-              <>
-                <div className="w-full aspect-video rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-black">
-                  <VimeoPreview
-                    videoId={vimeoId}
-                    onDuration={(secs) => setDurationFor({ id: vimeoId, secs })}
-                  />
-                </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+              <div className="space-y-2">
+                <p className="text-xs text-slate-600 dark:text-slate-400 m-0">
                   {detectedDuration === undefined ? (
                     'Reading the length from Vimeo...'
                   ) : detectedDuration === null ? (
@@ -268,35 +166,26 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
                     </>
                   )}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0">
                   If Vimeo says the video is private or cannot be embedded, students will not be able to play it either.
                   Allow embedding for this site in the video&apos;s privacy settings on Vimeo.
                 </p>
-              </>
+              </div>
             ) : isEdit ? (
-              <>
-                <div className="w-full aspect-video rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-black">
-                  {currentVideoId ? (
-                    <VimeoPreview videoId={currentVideoId} title={recording?.title} />
-                  ) : recording?.file_url ? (
-                    <video src={recording.file_url} controls className="w-full h-full object-contain" />
-                  ) : null}
-                </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Current video:</span>{' '}
-                  {currentVideoId ? (
-                    <>
-                      Vimeo ID <span className="font-mono">{currentVideoId}</span>
-                    </>
-                  ) : recording?.file_url ? (
-                    'Uploaded file (older recording). Paste a Vimeo link to replace it.'
-                  ) : (
-                    'No video linked. Paste a Vimeo link above.'
-                  )}
-                  {' · '}
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Length:</span> {formatDuration(recording?.duration_secs)}
-                </p>
-              </>
+              <p className="text-xs text-slate-600 dark:text-slate-400 m-0">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">Current video:</span>{' '}
+                {currentVideoId ? (
+                  <>
+                    Vimeo ID <span className="font-mono">{currentVideoId}</span>
+                  </>
+                ) : recording?.file_url ? (
+                  'Uploaded file (older recording). Paste a Vimeo link to replace it.'
+                ) : (
+                  'No video linked. Paste a Vimeo link above.'
+                )}
+                {' · '}
+                <span className="font-semibold text-slate-700 dark:text-slate-300">Length:</span> {formatDuration(recording?.duration_secs)}
+              </p>
             ) : null}
 
             <div>
@@ -320,54 +209,157 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
                 </div>
               )}
             </div>
-          </Card>
+          </div>
 
-          <Card title="Access">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Visible to students</div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">Students of this batch can watch it while this is on.</p>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} className="sr-only peer" aria-label="Visible to students" />
-                <div className="w-9 h-5 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
-              </label>
+          {/* The preview */}
+          <div className="min-w-0">
+            <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Preview</span>
+            <div className="w-full aspect-video rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-black flex items-center justify-center">
+              {vimeoId ? (
+                <VimeoPreview videoId={vimeoId} onDuration={(secs) => setDurationFor({ id: vimeoId, secs })} />
+              ) : isEdit && currentVideoId ? (
+                <VimeoPreview videoId={currentVideoId} title={recording?.title} />
+              ) : isEdit && recording?.file_url ? (
+                <video src={recording.file_url} controls className="w-full h-full object-contain" />
+              ) : (
+                <span className="text-[11px] text-slate-400 px-4 text-center">Paste a Vimeo link to see the video here.</span>
+              )}
             </div>
-            <Input
-              label="Access Deadline"
-              type="date"
-              value={deadline}
-              onChange={(e) => setDeadline(e.target.value)}
-              helperText="Students can watch until the end of this day. Leave empty for no deadline."
-            />
-          </Card>
+          </div>
+        </div>
+      </FormSection>
 
-          {isEdit && recording && (
-            <Card title="Version info">
-              <dl className="text-xs space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <dt className="text-slate-500 dark:text-slate-400">Version</dt>
-                  <dd className="font-semibold text-slate-900 dark:text-white">v{recording.version}</dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-slate-500 dark:text-slate-400">Uploaded by</dt>
-                  <dd className="font-semibold text-slate-900 dark:text-white">{recording.uploaded_by_name}</dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-slate-500 dark:text-slate-400">Uploaded at</dt>
-                  <dd className="font-semibold text-slate-900 dark:text-white">{formatDate(recording.uploaded_at)}</dd>
-                </div>
-              </dl>
-            </Card>
+      {/* 2. What it is */}
+      <FormSection step={2} title="Recording details" hint="The title and description students see.">
+        <div>
+          <Input
+            label="Title"
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Hypertension Management Lecture"
+          />
+          {details?.title && !title.trim() && (
+            <button
+              type="button"
+              onClick={() => setTitle(details.title as string)}
+              className="mt-1.5 text-xs font-medium text-primary dark:text-emerald-400 hover:underline cursor-pointer text-left"
+            >
+              Use the title from Vimeo: &ldquo;{details.title}&rdquo;
+            </button>
           )}
         </div>
-      </div>
+        <div>
+          <label htmlFor="recording-description" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Description
+          </label>
+          <textarea
+            id="recording-description"
+            rows={4}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="A brief overview of the topics covered in this recording..."
+            className={`${FIELD_CLASS} resize-y`}
+          />
+        </div>
+      </FormSection>
 
-      <div className="flex justify-end gap-3 pt-2">
-        <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting} className="cursor-pointer">
+      {/* 3. Where it goes */}
+      <FormSection step={3} title="Where it goes" hint="Students find the recording under this course, module and batch.">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <UISelect
+            label="Course"
+            required
+            searchable
+            searchPlaceholder="Search courses..."
+            value={courseId}
+            onChange={(e) => handleCourseChange(e.target.value)}
+            disabled={courses.loading}
+            placeholder={courses.loading ? 'Loading courses...' : 'Select a course'}
+            options={(courses.value ?? []).map((c) => ({ value: String(c.courseId), label: c.courseName }))}
+            helperText={!courses.loading && !courses.error && (courses.value ?? []).length === 0 ? 'No courses yet. Create a course first.' : undefined}
+          />
+          <UISelect
+            label="Module"
+            required
+            value={moduleId}
+            onChange={(e) => setModuleId(e.target.value)}
+            disabled={!courseId || modules.loading}
+            placeholder={!courseId ? 'Select a course first' : modules.loading ? 'Loading modules...' : 'Select a module'}
+            options={moduleOptions.map((m) => ({ value: String(m.moduleId), label: m.moduleName }))}
+            error={modules.error ?? undefined}
+            helperText={courseId && !modules.loading && !modules.error && moduleOptions.length === 0 ? 'This course has no modules yet.' : undefined}
+          />
+          <UISelect
+            label="Batch"
+            searchable
+            searchPlaceholder="Search batches..."
+            value={batchId}
+            onChange={(e) => setBatchId(e.target.value)}
+            disabled={!courseId || batches.loading}
+            placeholder={!courseId ? 'Select a course first' : batches.loading ? 'Loading batches...' : 'No batch yet (assign later)'}
+            // "No batch" stays choosable, so a recording can be taken off its batch again
+            options={
+              courseId && !batches.loading
+                ? [
+                    { value: '', label: 'No batch yet (assign later)' },
+                    ...batchOptions.map((b) => ({ value: String(b.batchId), label: b.batchName })),
+                  ]
+                : []
+            }
+            error={batches.error ?? undefined}
+            helperText={
+              courseId && !batches.loading && !batches.error && batchOptions.length === 0
+                ? 'This course has no batches yet. You can assign one later.'
+                : 'Optional. Students see the recording once it has a batch.'
+            }
+          />
+        </div>
+      </FormSection>
+
+      {/* 4. Access */}
+      <FormSection step={4} title="Access" hint="Whether students can watch it, and until when.">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <ToggleRow
+            checked={visible}
+            onToggle={() => setVisible((v) => !v)}
+            icon={visible ? <EyeIcon className="w-4 h-4" /> : <EyeOffIcon className="w-4 h-4" />}
+            title="Visible to students"
+            hint="Students of this batch can watch it while this is on."
+          />
+          <UIDatePicker
+            label="Access Deadline"
+            value={deadline}
+            placeholder="No deadline"
+            onChange={(e) => setDeadline(e.target.value)}
+            onClear={() => setDeadline('')}
+            helperText="Students can watch until the end of this day. Leave empty for no deadline."
+          />
+        </div>
+      </FormSection>
+
+      {isEdit && recording && (
+        <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 p-4 m-0">
+          <div>
+            <dt className="text-slate-500 dark:text-slate-400">Version</dt>
+            <dd className="font-semibold text-slate-900 dark:text-white m-0">v{recording.version}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-500 dark:text-slate-400">Uploaded by</dt>
+            <dd className="font-semibold text-slate-900 dark:text-white m-0">{recording.uploaded_by_name}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-500 dark:text-slate-400">Uploaded at</dt>
+            <dd className="font-semibold text-slate-900 dark:text-white m-0">{formatDate(recording.uploaded_at)}</dd>
+          </div>
+        </dl>
+      )}
+
+      <div className="sticky bottom-0 z-10 -mx-1 px-1 py-3 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-xs border-t border-slate-200/80 dark:border-slate-800 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting} className="cursor-pointer w-full sm:w-auto">
           Cancel
         </Button>
-        <Button type="submit" variant="primary" isLoading={isSubmitting} className="cursor-pointer">
+        <Button type="submit" variant="primary" isLoading={isSubmitting} className="cursor-pointer w-full sm:w-auto">
           {isEdit ? 'Save Changes' : 'Add Recording'}
         </Button>
       </div>
