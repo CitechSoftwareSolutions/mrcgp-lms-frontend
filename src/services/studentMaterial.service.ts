@@ -11,6 +11,7 @@ interface StudentMaterialsApiResponse {
   message: string;
   data: StudentMaterial[];
   courses: StudentMaterialsResult["courses"];
+  categories?: StudentMaterialsResult["categories"];
   pagination: StudentMaterialsResult["pagination"];
 }
 
@@ -40,6 +41,7 @@ export async function getMyMaterials(
   return {
     materials: response.data || [],
     courses: response.courses || [],
+    categories: response.categories || [],
     pagination: response.pagination || {
       page: filters.page || 1,
       limit: filters.limit || 20,

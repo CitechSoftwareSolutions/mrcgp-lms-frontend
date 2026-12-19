@@ -122,5 +122,7 @@ export interface StudentMaterialPagination {
 export interface StudentMaterialsResult {
   materials: StudentMaterial[];
   courses: StudentMaterialCourse[];
+  /** The categories the open course or module holds, in the fixed order. */
+  categories: StudentMaterialCategory[];
   pagination: StudentMaterialPagination;
 }

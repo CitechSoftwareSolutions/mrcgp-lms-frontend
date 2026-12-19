@@ -34,7 +34,6 @@ import {
   StudentMaterialType,
   StudentMaterialPagination,
   StudentMaterialsResult,
-  STUDENT_MATERIAL_CATEGORIES,
   STUDENT_MATERIAL_CATEGORY_LABELS,
   STUDENT_MATERIAL_TYPE_LABELS,
 } from "@/types/studentMaterial.types";
@@ -97,6 +96,8 @@ export default function StudentMaterialsPage() {
   const { user } = useAuth();
   const [materials, setMaterials] = useState<StudentMaterial[]>([]);
   const [courses, setCourses] = useState<StudentMaterialCourse[]>([]);
+  // The categories the open module holds; the filter only offers these.
+  const [categories, setCategories] = useState<StudentMaterialCategory[]>([]);
   const [pagination, setPagination] = useState<StudentMaterialPagination>({
     page: 1,
     limit: PAGE_SIZE,
@@ -142,6 +143,7 @@ export default function StudentMaterialsPage() {
   const applyResult = useCallback((result: StudentMaterialsResult) => {
     setMaterials(result.materials);
     setCourses(result.courses);
+    setCategories(result.categories);
     setPagination(result.pagination);
   }, []);
 
@@ -335,6 +337,8 @@ export default function StudentMaterialsPage() {
   };
 
   const hasSearchOrCategory = search.trim().length > 0 || category !== "";
+  // With a single category there is nothing to choose between or to label.
+  const showCategories = categories.length > 1;
 
   const renderMaterialCard = (material: StudentMaterial) => {
     const Icon = TYPE_ICONS[material.materialType] || FileText;
@@ -399,9 +403,11 @@ export default function StudentMaterialsPage() {
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 uppercase">
                   {STUDENT_MATERIAL_TYPE_LABELS[material.materialType]}
                 </span>
-                <span className="text-[10px] text-slate-400">
-                  {STUDENT_MATERIAL_CATEGORY_LABELS[material.category]}
-                </span>
+                {showCategories && (
+                  <span className="text-[10px] text-slate-400">
+                    {STUDENT_MATERIAL_CATEGORY_LABELS[material.category]}
+                  </span>
+                )}
                 {size && <span className="text-[10px] text-slate-400">{size}</span>}
                 {material.isCompleted && (
                   <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
@@ -698,8 +704,9 @@ export default function StudentMaterialsPage() {
       {/* ----------------------------------------------------------------- */}
       {!isLoading && fetchError === null && !isCoursePicker && !isModuleList && (
         <>
-          {/* Search and category. The category pills are the administrator's:
-              same values, same order, same colours. */}
+          {/* Search and category. The pills are the administrator's colours,
+              limited to the categories this module holds, and left out when
+              it holds only one. */}
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 flex flex-col gap-3">
             <Input
               placeholder="Search this module's materials..."
@@ -711,42 +718,44 @@ export default function StudentMaterialsPage() {
               leftIcon={<SearchIcon className="w-4 h-4 text-slate-400" />}
             />
 
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <button
-                type="button"
-                onClick={() => {
-                  setCategory("");
-                  setPage(1);
-                }}
-                aria-pressed={category === ""}
-                className={`px-2.5 py-1 rounded-lg text-[11px] transition-colors cursor-pointer ${
-                  category === "" ? ALL_PILL_STYLE.active : ALL_PILL_STYLE.inactive
-                }`}
-              >
-                All Categories
-              </button>
+            {showCategories && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategory("");
+                    setPage(1);
+                  }}
+                  aria-pressed={category === ""}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] transition-colors cursor-pointer ${
+                    category === "" ? ALL_PILL_STYLE.active : ALL_PILL_STYLE.inactive
+                  }`}
+                >
+                  All Categories
+                </button>
 
-              {STUDENT_MATERIAL_CATEGORIES.map((value) => {
-                const isSelected = category === value;
-                const style = CATEGORY_PILL_STYLES[value];
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => {
-                      setCategory(isSelected ? "" : value);
-                      setPage(1);
-                    }}
-                    aria-pressed={isSelected}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] transition-colors cursor-pointer ${
-                      isSelected ? style.active : style.inactive
-                    }`}
-                  >
-                    {STUDENT_MATERIAL_CATEGORY_LABELS[value]}
-                  </button>
-                );
-              })}
-            </div>
+                {categories.map((value) => {
+                  const isSelected = category === value;
+                  const style = CATEGORY_PILL_STYLES[value];
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => {
+                        setCategory(isSelected ? "" : value);
+                        setPage(1);
+                      }}
+                      aria-pressed={isSelected}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] transition-colors cursor-pointer ${
+                        isSelected ? style.active : style.inactive
+                      }`}
+                    >
+                      {STUDENT_MATERIAL_CATEGORY_LABELS[value]}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Empty */}
