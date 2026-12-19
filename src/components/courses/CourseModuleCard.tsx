@@ -1,7 +1,14 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { CourseModule, CreateModuleInput, UpdateModuleInput } from "@/types/course.types";
+import { CourseModule, CreateModuleInput, UpdateModuleInput, ModuleContentType, MODULE_CONTENT_TYPE_LABELS } from "@/types/course.types";
+
+/** The module types, each with what it means */
+const MODULE_TYPE_OPTIONS: [ModuleContentType, string][] = [
+  ["MATERIALS", "Shown under Materials"],
+  ["RECORDINGS", "Shown under Recordings"],
+  ["BOTH", "Shown under both"],
+];
 import { createCourseModule, updateCourseModule } from "@/services/course.service";
 import { ConfirmationModal } from "../ui/ConfirmationModal";
 
@@ -27,6 +34,7 @@ export function CourseModuleCard({
   const [moduleName, setModuleName] = useState(module?.moduleName ?? "");
   const [description, setDescription] = useState(module?.description ?? "");
   const [status, setStatus] = useState<"ACTIVE" | "INACTIVE">(module?.status ?? "ACTIVE");
+  const [contentType, setContentType] = useState<ModuleContentType>(module?.contentType ?? "BOTH");
   const [curriculumTab, setCurriculumTab] = useState<CurriculumTab>(
     module?.curriculumPdfUrl && !module?.curriculumText ? "pdf" : "text"
   );
@@ -77,10 +85,10 @@ export function CourseModuleCard({
       let saved: CourseModule;
       const curriculumTextValue = curriculumTab === "text" ? curriculumText : "";
       if (isEditing && module) {
-        const input: UpdateModuleInput = { moduleName: moduleName.trim(), description: description.trim() || null, status, curriculumText: curriculumTextValue || null };
+        const input: UpdateModuleInput = { moduleName: moduleName.trim(), description: description.trim() || null, status, contentType, curriculumText: curriculumTextValue || null };
         saved = await updateCourseModule(courseId, module.moduleId, input, bannerFile, curriculumTab === "pdf" ? curriculumFile : null);
       } else {
-        const input: CreateModuleInput = { moduleName: moduleName.trim(), description: description.trim() || null, status, curriculumText: curriculumTextValue || null };
+        const input: CreateModuleInput = { moduleName: moduleName.trim(), description: description.trim() || null, status, contentType, curriculumText: curriculumTextValue || null };
         saved = await createCourseModule(courseId, input, bannerFile, curriculumTab === "pdf" ? curriculumFile : null);
       }
       onSaved(saved);
@@ -106,6 +114,26 @@ export function CourseModuleCard({
       <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
         <div><label style={labelStyle}>Module Name <span style={{ color: "#f87171" }}>*</span></label><input type="text" value={moduleName} onChange={(e) => setModuleName(e.target.value)} placeholder="e.g. Applied Basic Sciences" style={inputStyle} /></div>
         <div><label style={labelStyle}>Description</label><textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description of this module..." rows={3} style={{ ...inputStyle, resize: "vertical", fontFamily: "inherit" }} /></div>
+        <div>
+          <label style={labelStyle}>Module Type</label>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            {MODULE_TYPE_OPTIONS.map(([value, hint]) => {
+              const selected = contentType === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setContentType(value)}
+                  aria-pressed={selected}
+                  style={{ flex: "1 1 140px", textAlign: "left", padding: "10px 12px", borderRadius: "10px", border: "1px solid", cursor: "pointer", borderColor: selected ? "rgba(99,102,241,0.7)" : "rgba(148,163,184,0.25)", background: selected ? "rgba(99,102,241,0.15)" : "rgba(15,23,42,0.4)" }}
+                >
+                  <div style={{ fontSize: "13px", fontWeight: 600, color: selected ? "#c7d2fe" : "#e2e8f0" }}>{MODULE_CONTENT_TYPE_LABELS[value]}</div>
+                  <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>{hint}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div>
           <label style={labelStyle}>Banner Image</label>
           {bannerPreview && <div style={{ marginBottom: "10px", borderRadius: "8px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.1)", maxHeight: "160px" }}><img src={bannerPreview} alt="Banner preview" style={{ width: "100%", height: "160px", objectFit: "cover", display: "block" }} /></div>}

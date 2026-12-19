@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { CourseModule } from "@/types/course.types";
+import { CourseModule, MODULE_CONTENT_TYPE_LABELS } from "@/types/course.types";
 import { getModulesByCourseId, deleteCourseModule } from "@/services/course.service";
 import { CourseModuleCard } from "./CourseModuleCard";
 import { ConfirmationModal } from "../ui/ConfirmationModal";
@@ -141,6 +141,7 @@ export function CourseModuleManager({ courseId }: CourseModuleManagerProps) {
                 <div style={{ fontSize: "14px", fontWeight: 600, color: "#e2e8f0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.moduleName}</div>
                 {m.description && <div style={{ fontSize: "12px", color: "#64748b", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: "2px" }}>{m.description}</div>}
                 <div style={{ display: "flex", gap: "6px", marginTop: "4px" }}>
+                  <span style={{ fontSize: "10px", padding: "1px 6px", background: "rgba(99,102,241,0.2)", color: "#c7d2fe", borderRadius: "4px" }}>{MODULE_CONTENT_TYPE_LABELS[m.contentType ?? "BOTH"]}</span>
                   {m.curriculumText && <span style={{ fontSize: "10px", padding: "1px 6px", background: "rgba(99,102,241,0.2)", color: "#a5b4fc", borderRadius: "4px" }}>Text</span>}
                   {m.curriculumPdfUrl && <span style={{ fontSize: "10px", padding: "1px 6px", background: "rgba(239,68,68,0.15)", color: "#f87171", borderRadius: "4px" }}>PDF</span>}
                   <span style={{ fontSize: "10px", padding: "1px 6px", background: m.status === "ACTIVE" ? "rgba(34,197,94,0.15)" : "rgba(239,68,68,0.15)", color: m.status === "ACTIVE" ? "#86efac" : "#f87171", borderRadius: "4px" }}>{m.status}</span>
