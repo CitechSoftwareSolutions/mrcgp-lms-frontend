@@ -15,6 +15,12 @@ import {
   ModuleCards,
   useCourseModuleNav,
 } from '@/components/common/CourseModuleBrowser';
+import {
+  ModuleSection,
+  ModuleViewToggle,
+  useCollapsedModules,
+  useModuleViewMode,
+} from '@/components/common/ModuleViewToggle';
 import { useAuth } from '@/context/AuthContext';
 import SearchBar from '@/components/common/SearchBar';
 import { Video, Play, Lock, AlertCircle, CreditCard, X, ArrowRight } from 'lucide-react';
@@ -33,6 +39,9 @@ export default function StudentLearnDashboardPage() {
 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [lockedModalItem, setLockedModalItem] = useState<StudentRecordingItem | null>(null);
+  // Module cards, or every module open in one list; the student's choice is remembered.
+  const [viewMode, setViewMode] = useModuleViewMode('student-recordings-view');
+  const sections = useCollapsedModules();
 
   const loadData = async () => {
     setLoading(true);
@@ -108,6 +117,12 @@ export default function StudentLearnDashboardPage() {
 
         </div>
 
+        {nav.isModuleList && nav.modules.length > 0 && (
+          <div className="self-start sm:self-auto shrink-0">
+            <ModuleViewToggle mode={viewMode} onChange={setViewMode} />
+          </div>
+        )}
+
         {nav.isItemList && (
         <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0 w-full sm:w-auto">
           <div className="w-full sm:w-64">
@@ -151,6 +166,77 @@ export default function StudentLearnDashboardPage() {
             onOpen={nav.openCourse}
             emptyText="You are not enrolled in any course with recordings yet."
           />
+        ) : nav.isModuleList && viewMode === 'list' ? (
+          // Every module with its recordings underneath, each one foldable
+          <div className="flex flex-col gap-3">
+            {nav.modules.map((mod) => {
+              const items = recordings.filter((r) => r.module_id === mod.id);
+              return (
+                <ModuleSection
+                  key={mod.id}
+                  title={mod.name}
+                  countLabel={
+                    items.length === 0
+                      ? 'No recordings yet'
+                      : `${items.length} ${items.length === 1 ? 'recording' : 'recordings'}`
+                  }
+                  open={sections.isOpen(mod.id)}
+                  onToggle={() => sections.toggle(mod.id)}
+                >
+                  {items.length === 0 ? (
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500 m-0">No recordings yet</p>
+                  ) : (
+                    <ul className="flex flex-col m-0 p-0 list-none divide-y divide-slate-100 dark:divide-slate-800">
+                      {items.map((rec) => (
+                        <li key={rec.material_id}>
+                          <button
+                            type="button"
+                            onClick={() => handleCardClick(rec)}
+                            className="w-full flex items-center gap-3 py-2.5 text-left group cursor-pointer"
+                          >
+                            <span
+                              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                rec.is_locked
+                                  ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
+                                  : 'bg-primary/10 text-primary'
+                              }`}
+                            >
+                              {rec.is_locked ? <Lock className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                            </span>
+                            <span className="flex-1 min-w-0">
+                              <span
+                                className={`block text-xs font-semibold truncate transition-colors ${
+                                  rec.is_locked
+                                    ? 'text-slate-500 dark:text-slate-400'
+                                    : 'text-slate-900 dark:text-white group-hover:text-primary'
+                                }`}
+                              >
+                                {rec.title}
+                              </span>
+                              <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                                {rec.is_locked
+                                  ? rec.lock_reason === 'PAYMENT_OVERDUE'
+                                    ? 'Payment overdue'
+                                    : 'Access restricted'
+                                  : rec.watched_pct > 0
+                                    ? `Watched ${rec.watched_pct}%`
+                                    : 'Not started'}
+                              </span>
+                            </span>
+                            {rec.duration_label && (
+                              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
+                                {rec.duration_label}
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </ModuleSection>
+              );
+            })}
+          </div>
         ) : nav.isModuleList ? (
           <ModuleCards
             modules={nav.modules}
