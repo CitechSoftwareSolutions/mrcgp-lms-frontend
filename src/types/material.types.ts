@@ -149,6 +149,10 @@ export interface Material {
   materialType: MaterialType;
   /** Week of the course this material belongs to; null when not filed to one. */
   weekNumber?: number | null;
+  /** Shared by the copies one upload made for several batches. */
+  copyGroupId?: string | null;
+  /** Every batch the copies reach, when this is one of several copies. */
+  copyBatches?: { batchId: number; batchName: string }[];
   title: string;
   description?: string | null;
   fileUrl: string;
@@ -286,6 +290,16 @@ export interface CreateMaterialBulkInput {
   deadlineAt?: string;
   status?: MaterialStatus;
   items: BulkMaterialQueueItem[];
+}
+
+/**
+ * Where a material reaches, for the admin list: one batch, every batch of the
+ * course, or all the batches one upload was copied to.
+ */
+export function formatMaterialBatches(material: Material): string {
+  const copies = material.copyBatches || [];
+  if (copies.length > 1) return `${copies.length} batches`;
+  return material.batch?.batchName || (material.batchId ? `Batch #${material.batchId}` : "All Batches");
 }
 
 /** How a week reads in the UI. null is a material filed under no week. */

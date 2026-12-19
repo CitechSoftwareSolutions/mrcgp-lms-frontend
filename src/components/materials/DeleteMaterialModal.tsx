@@ -75,7 +75,15 @@ export function DeleteMaterialModal({
         </div>
 
         <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-          Are you sure you want to delete this material? If this material has an associated file stored in Cloudflare R2, it will be permanently deleted and will no longer be accessible to students.
+          Are you sure you want to delete this material? Its file is removed and students can no longer open it. Students&apos; &quot;opened&quot; records for it are removed too.
+          {(material.copyBatches?.length ?? 0) > 1 && (
+            <>
+              {" "}
+              <strong>
+                It was uploaded for {material.copyBatches!.length} batches ({material.copyBatches!.map((b) => b.batchName).join(", ")}) and is deleted from all of them.
+              </strong>
+            </>
+          )}
         </p>
 
         <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
