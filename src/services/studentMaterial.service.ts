@@ -64,7 +64,7 @@ export async function markMaterialOpened(materialId: number): Promise<void> {
  * Absolute URL for a material's authorised download endpoint.
  *
  * Not usable as a plain link: the endpoint requires a Bearer token, which a
- * browser navigation cannot send. Use openMaterial instead.
+ * browser navigation cannot send. Use downloadMaterial instead.
  */
 export function getMaterialDownloadUrl(downloadPath: string): string {
   return `${API_ORIGIN}${downloadPath}`;
@@ -99,30 +99,50 @@ export async function getMaterialSignedUrl(downloadPath: string): Promise<string
 }
 
 /**
- * Open a material in a new tab.
+ * Save a material to the student's device.
  *
- * The tab is opened synchronously on the click and only then pointed at the
- * signed URL: opening it after the await would be treated as an unrequested
- * popup and blocked. The file is navigated to rather than fetched because R2
- * serves it without a CORS header, so reading it from script is not possible.
+ * The download URL is signed as an attachment, so pointing the current tab at
+ * it starts a download and the LMS page stays where it is. No new tab is
+ * opened: one opened with "noopener" cannot be controlled afterwards, which
+ * used to leave a blank tab behind on every click.
  *
  * @param downloadPath the authorised path the API supplied for this material
  * @returns null on success, or a message to show the student
  */
-export async function openMaterial(downloadPath: string): Promise<string | null> {
-  const tab = window.open("", "_blank", "noopener,noreferrer");
-
+export async function downloadMaterial(downloadPath: string): Promise<string | null> {
   try {
     const url = await getMaterialSignedUrl(downloadPath);
-    if (tab) {
-      tab.location.href = url;
-    } else {
-      // Popups blocked: fall back to navigating the current tab.
-      window.location.href = url;
-    }
+    window.location.assign(url);
     return null;
   } catch (error) {
-    if (tab) tab.close();
-    return error instanceof Error ? error.message : "Could not open this material.";
+    return error instanceof Error ? error.message : "Could not download this material.";
   }
+}
+
+export interface MaterialViewInfo {
+  url: string;
+  materialType: "PDF" | "IMAGE";
+  mimeType: string | null;
+  fileName: string | null;
+}
+
+/**
+ * A short-lived URL for reading a PDF or image in the LMS viewer.
+ * Calls GET /api/students/materials/:materialId/view, which re-checks
+ * enrollment, deadline and payment but not the download setting.
+ */
+export async function getMaterialViewInfo(viewPath: string): Promise<MaterialViewInfo> {
+  const response = await authFetch(`${API_ORIGIN}${viewPath}`);
+
+  let body: { message?: string; data?: MaterialViewInfo } | null = null;
+  try {
+    body = await response.json();
+  } catch {
+    /* not JSON */
+  }
+
+  if (!response.ok || !body?.data?.url) {
+    throw new Error(body?.message || "Could not open this material.");
+  }
+  return body.data;
 }
