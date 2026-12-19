@@ -17,7 +17,6 @@ import {
   Link as LinkIcon,
   StickyNote,
   Download,
-  Eye,
   Lock,
   BookOpen,
   ChevronLeft,
@@ -300,6 +299,24 @@ export default function StudentMaterialsPage() {
   const viewing =
     viewId === null ? null : (materials.find((m) => m.materialId === viewId && m.viewPath) ?? null);
 
+  // One click opens a material in the way its format allows: PDFs and images
+  // in the viewer, notes inline, links in a new tab, and anything else (a Word
+  // document) by downloading it when the administrator allows that.
+  const openMaterial = (material: StudentMaterial) => {
+    if (material.isPaymentLocked) return;
+    if (material.viewPath) {
+      handleView(material);
+    } else if (material.materialType === "TEXT" && material.textContent) {
+      setOpenTextId(openTextId === material.materialId ? null : material.materialId);
+      recordOpen(material);
+    } else if (material.materialType === "LINK" && material.externalUrl) {
+      window.open(material.externalUrl, "_blank", "noopener,noreferrer");
+      recordOpen(material);
+    } else if (material.downloadPath) {
+      void handleDownload(material);
+    }
+  };
+
   // The download endpoint needs the login token, which a plain link cannot
   // send, so the signed URL is fetched first and then navigated to.
   const handleDownload = async (material: StudentMaterial) => {
@@ -322,130 +339,120 @@ export default function StudentMaterialsPage() {
   const renderMaterialCard = (material: StudentMaterial) => {
     const Icon = TYPE_ICONS[material.materialType] || FileText;
     const isText = material.materialType === "TEXT";
-    const isLink = material.materialType === "LINK";
     const size = formatBytes(material.fileSizeBytes);
     // The server sends no content at all for a locked material, whatever its
-    // format, so the card shows one unmistakable locked state instead of a
-    // button that would do nothing.
+    // format, so the card shows one unmistakable locked state instead of an
+    // action that would do nothing.
     const isLocked = material.isPaymentLocked;
+    const canOpen =
+      !isLocked &&
+      Boolean(
+        material.viewPath ||
+          (isText && material.textContent) ||
+          (material.materialType === "LINK" && material.externalUrl) ||
+          material.downloadPath
+      );
+    const isDownloading = openingId === material.materialId;
+    // A Word document with downloads off cannot be shown on screen either.
+    const isUnavailable = !isLocked && !canOpen && !isText && material.materialType !== "LINK";
 
     return (
       <article
         key={material.materialId}
-        className={`rounded-xl border shadow-2xs p-4 flex flex-col gap-2.5 transition-colors ${
+        className={`rounded-xl border shadow-2xs transition-colors ${
           isLocked
             ? "bg-slate-50 dark:bg-slate-900/60 border-amber-200/70 dark:border-amber-900/50"
-            : "bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800"
+            : canOpen
+              ? "bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 hover:border-primary/60 hover:shadow-sm"
+              : "bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800"
         }`}
       >
-        <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
-            <Icon className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-          </div>
+        <div className="flex items-start gap-2 p-4">
+          <div
+            role={canOpen ? "button" : undefined}
+            tabIndex={canOpen ? 0 : undefined}
+            onClick={() => canOpen && openMaterial(material)}
+            onKeyDown={(e) => {
+              if (canOpen && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                openMaterial(material);
+              }
+            }}
+            className={`flex items-start gap-3 min-w-0 flex-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+              canOpen ? "cursor-pointer" : ""
+            }`}
+          >
+            <div className="w-9 h-9 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
+              <Icon className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+            </div>
 
-          <div className="min-w-0 flex-1">
-            <h4 className="text-xs font-bold text-slate-900 dark:text-white m-0 truncate">
-              {material.title}
-            </h4>
-            {material.description && (
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 m-0 line-clamp-2">
-                {material.description}
-              </p>
-            )}
-            <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 uppercase">
-                {STUDENT_MATERIAL_TYPE_LABELS[material.materialType]}
-              </span>
-              <span className="text-[10px] text-slate-400">
-                {STUDENT_MATERIAL_CATEGORY_LABELS[material.category]}
-              </span>
-              {size && <span className="text-[10px] text-slate-400">{size}</span>}
-              {material.isCompleted && (
-                <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                  Opened
+            <div className="min-w-0 flex-1">
+              <h4 className="text-xs font-bold text-slate-900 dark:text-white m-0 truncate">
+                {material.title}
+              </h4>
+              {material.description && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 m-0 line-clamp-2">
+                  {material.description}
+                </p>
+              )}
+              <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 uppercase">
+                  {STUDENT_MATERIAL_TYPE_LABELS[material.materialType]}
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  {STUDENT_MATERIAL_CATEGORY_LABELS[material.category]}
+                </span>
+                {size && <span className="text-[10px] text-slate-400">{size}</span>}
+                {material.isCompleted && (
+                  <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                    Opened
+                  </span>
+                )}
+                {isDownloading && (
+                  <span className="text-[10px] font-semibold text-primary">Preparing download...</span>
+                )}
+              </div>
+
+              {isLocked && (
+                <span className="inline-flex items-center gap-1.5 mt-2 text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-lg px-2.5 py-1.5">
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                  Locked — settle your installment to unlock
+                </span>
+              )}
+              {isUnavailable && (
+                <span className="inline-flex items-center gap-1.5 mt-2 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                  <Lock className="w-3.5 h-3.5" />
+                  Download disabled
                 </span>
               )}
             </div>
           </div>
-        </div>
 
-        {/* Inline body for typed notes */}
-        {!isLocked && isText && openTextId === material.materialId && material.textContent && (
-          <p className="text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap bg-slate-50 dark:bg-slate-800/60 rounded-lg p-3 m-0">
-            {material.textContent}
-          </p>
-        )}
-
-        <div className="flex items-center gap-2">
-          {isLocked && (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-lg px-2.5 py-1.5">
-              <Lock className="w-3.5 h-3.5 shrink-0" />
-              Locked — settle your installment to unlock
-            </span>
-          )}
-
-          {!isLocked && isText && material.textContent && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setOpenTextId(openTextId === material.materialId ? null : material.materialId);
-                recordOpen(material);
-              }}
-            >
-              {openTextId === material.materialId ? "Hide note" : "Read note"}
-            </Button>
-          )}
-
-          {!isLocked && isLink && material.externalUrl && (
-            <a
-              href={material.externalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => recordOpen(material)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-            >
-              <LinkIcon className="w-3.5 h-3.5" />
-              Open link
-            </a>
-          )}
-
-          {!isLocked && material.viewPath && (
-            <button
-              type="button"
-              onClick={() => handleView(material)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[11px] font-bold hover:opacity-90 transition-opacity cursor-pointer"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              View
-            </button>
-          )}
-
+          {/* Download, when the administrator allows it */}
           {!isLocked && material.downloadPath && (
             <button
               type="button"
               onClick={() => handleDownload(material)}
-              disabled={openingId === material.materialId}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-opacity disabled:opacity-60 cursor-pointer ${
-                material.viewPath
-                  ? "border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-                  : "bg-primary text-on-primary hover:opacity-90"
-              }`}
+              disabled={isDownloading}
+              title="Download"
+              aria-label={`Download ${material.title}`}
+              className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-primary hover:border-primary/60 hover:bg-primary/5 flex items-center justify-center shrink-0 transition-colors disabled:opacity-50 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5" />
-              {openingId === material.materialId ? "Preparing..." : "Download"}
+              {isDownloading ? (
+                <RefreshCwIcon className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
             </button>
           )}
-
-          {/* Downloads off: viewable formats say so quietly; a Word document,
-              which cannot be shown on screen, has nothing else to offer. */}
-          {!isLocked && !material.allowDownload && !isText && !isLink && (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-              <Lock className="w-3.5 h-3.5" />
-              {material.viewPath ? "View only" : "Download disabled"}
-            </span>
-          )}
         </div>
+
+        {/* Inline body for typed notes */}
+        {!isLocked && isText && openTextId === material.materialId && material.textContent && (
+          <p className="text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap bg-slate-50 dark:bg-slate-800/60 rounded-lg p-3 mx-4 mb-4 mt-0">
+            {material.textContent}
+          </p>
+        )}
       </article>
     );
   };
