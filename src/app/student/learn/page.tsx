@@ -6,7 +6,15 @@ import { useRouter } from 'next/navigation';
 import {
   fetchStudentRecordingsApi,
   StudentRecordingItem,
+  StudentRecordingCourse,
 } from '@/lib/student-recordings-api';
+import {
+  BrowserCourse,
+  CourseCards,
+  CourseModuleTrail,
+  ModuleCards,
+  useCourseModuleNav,
+} from '@/components/common/CourseModuleBrowser';
 import { useAuth } from '@/context/AuthContext';
 import SearchBar from '@/components/common/SearchBar';
 import { Video, Play, Lock, AlertCircle, CreditCard, X, ArrowRight } from 'lucide-react';
@@ -18,12 +26,11 @@ export default function StudentLearnDashboardPage() {
 
   // State
   const [recordings, setRecordings] = useState<StudentRecordingItem[]>([]);
+  const [courseList, setCourseList] = useState<StudentRecordingCourse[]>([]);
   const [studentName, setStudentName] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filters
-  const [activeTab, setActiveTab] = useState<string>('All Modules');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [lockedModalItem, setLockedModalItem] = useState<StudentRecordingItem | null>(null);
 
@@ -31,10 +38,9 @@ export default function StudentLearnDashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchStudentRecordingsApi({
-        search: searchQuery,
-      });
+      const res = await fetchStudentRecordingsApi();
       setRecordings(res.recordings || []);
+      setCourseList(res.courses || []);
       if (res.student_name) {
         setStudentName(res.student_name);
       }
@@ -48,24 +54,29 @@ export default function StudentLearnDashboardPage() {
 
   useEffect(() => {
     loadData();
-  }, [searchQuery]);
+  }, []);
 
-  // Extract unique module tabs dynamically from fetched recordings
-  const moduleTabs = useMemo(() => {
-    const modules = new Set<string>();
-    recordings.forEach((r) => {
-      if (r.module_name && r.module_name.trim()) {
-        modules.add(r.module_name.trim());
-      }
-    });
-    return ['All Modules', ...Array.from(modules)];
-  }, [recordings]);
+  // Course → module → recordings
+  const courses: BrowserCourse[] = useMemo(
+    () =>
+      courseList.map((c) => ({
+        id: c.course_id,
+        name: c.course_name,
+        coverImageKey: c.cover_image_key,
+        count: c.recording_count,
+        modules: c.modules.map((m) => ({ id: m.module_id, name: m.module_name, count: m.recording_count })),
+      })),
+    [courseList]
+  );
+  const nav = useCourseModuleNav(courses);
 
-  // Filter recordings by selected module tab
+  // The open module's recordings, narrowed by the search
   const filteredRecordings = useMemo(() => {
-    if (activeTab === 'All Modules') return recordings;
-    return recordings.filter((r) => r.module_name === activeTab);
-  }, [recordings, activeTab]);
+    const query = searchQuery.trim().toLowerCase();
+    return recordings.filter(
+      (r) => r.module_id === nav.moduleId && (!query || r.title.toLowerCase().includes(query))
+    );
+  }, [recordings, nav.moduleId, searchQuery]);
 
   const handleCardClick = (rec: StudentRecordingItem) => {
     if (rec.is_locked) {
@@ -95,15 +106,9 @@ export default function StudentLearnDashboardPage() {
             Access your course lectures, clinical presentations, and video learning sessions.
           </p>
 
-          {recordings.length > 0 && (
-            <div className="flex items-center gap-2 mt-3 flex-wrap">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                Total: {recordings.length}
-              </span>
-            </div>
-          )}
         </div>
 
+        {nav.isItemList && (
         <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0 w-full sm:w-auto">
           <div className="w-full sm:w-64">
             <SearchBar
@@ -115,34 +120,13 @@ export default function StudentLearnDashboardPage() {
             />
           </div>
         </div>
+        )}
       </div>
 
       {/* Main Content Area */}
       <div className="w-full space-y-6">
 
-        {/* Dynamic Filter Tabs */}
-        {moduleTabs.length > 1 && (
-          <div className="flex items-center gap-md overflow-x-auto pb-sm border-b border-outline-variant scrollbar-hide">
-            {moduleTabs.map((tab) => {
-              const isActive = activeTab === tab;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setActiveTab(tab)}
-                  className={`font-label-md text-label-md px-sm py-xs whitespace-nowrap transition-colors cursor-pointer ${
-                    isActive
-                      ? 'text-primary font-bold border-b-2 border-primary'
-                      : 'text-on-surface-variant hover:text-primary'
-                  }`}
-                >
-                  {tab}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
+        <CourseModuleTrail nav={nav} />
         {/* Bento Grid / Cards */}
         {loading ? (
           <div className="py-20 text-center flex items-center justify-center">
@@ -160,6 +144,20 @@ export default function StudentLearnDashboardPage() {
               <p className="text-xs text-on-surface-variant mt-0.5">{error}</p>
             </div>
           </div>
+        ) : nav.isCourseList ? (
+          <CourseCards
+            courses={courses}
+            itemWord="recording"
+            onOpen={nav.openCourse}
+            emptyText="You are not enrolled in any course with recordings yet."
+          />
+        ) : nav.isModuleList ? (
+          <ModuleCards
+            modules={nav.modules}
+            itemWord="recording"
+            emptyLabel="No recordings yet"
+            onOpen={nav.openModule}
+          />
         ) : filteredRecordings.length === 0 ? (
           <div className="py-20 text-center flex flex-col items-center justify-center gap-4 bg-surface-container-lowest rounded-2xl border border-outline-variant p-8">
             <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-primary">
@@ -170,9 +168,7 @@ export default function StudentLearnDashboardPage() {
               <p className="text-sm text-on-surface-variant mt-1 max-w-sm">
                 {searchQuery
                   ? `No video recordings matching "${searchQuery}". Try another search term.`
-                  : activeTab !== 'All Modules'
-                  ? `No recordings found under ${activeTab}.`
-                  : 'There are no lecture materials available for this course yet.'}
+                  : 'There are no recordings in this module yet.'}
               </p>
             </div>
           </div>
