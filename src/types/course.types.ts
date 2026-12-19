@@ -79,6 +79,24 @@ export interface BatchItem {
   exams?: ExamItem[];
 }
 
+/** Where a module's content shows: Materials, Recordings, or both */
+export type ModuleContentType = "MATERIALS" | "RECORDINGS" | "BOTH";
+
+export const MODULE_CONTENT_TYPE_LABELS: Record<ModuleContentType, string> = {
+  MATERIALS: "Materials",
+  RECORDINGS: "Recordings",
+  BOTH: "Both",
+};
+
+/** Whether a module shows in the Materials or the Recordings section. */
+export function moduleHolds(
+  module: { contentType?: ModuleContentType | null },
+  section: "MATERIALS" | "RECORDINGS"
+): boolean {
+  const type = module.contentType ?? "BOTH";
+  return type === "BOTH" || type === section;
+}
+
 export interface CourseModule {
   moduleId: number;
   courseId: number;
@@ -86,6 +104,7 @@ export interface CourseModule {
   moduleOrder: number;
   description?: string | null;
   status: "ACTIVE" | "INACTIVE";
+  contentType?: ModuleContentType;
   bannerImageUrl?: string | null;
   curriculumText?: string | null;
   curriculumPdfUrl?: string | null;
@@ -95,6 +114,7 @@ export interface CreateModuleInput {
   moduleName: string;
   description?: string | null;
   status?: "ACTIVE" | "INACTIVE";
+  contentType?: ModuleContentType;
   curriculumText?: string | null;
 }
 
@@ -102,6 +122,7 @@ export interface UpdateModuleInput {
   moduleName?: string;
   description?: string | null;
   status?: "ACTIVE" | "INACTIVE";
+  contentType?: ModuleContentType;
   curriculumText?: string | null;
 }
 

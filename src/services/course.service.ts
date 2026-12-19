@@ -252,6 +252,7 @@ export async function createCourseModule(
   formData.append("moduleName", input.moduleName);
   if (input.description != null) formData.append("description", input.description);
   if (input.status) formData.append("status", input.status);
+  if (input.contentType) formData.append("contentType", input.contentType);
   if (input.curriculumText != null) formData.append("curriculumText", input.curriculumText);
   if (bannerFile) formData.append("banner", bannerFile);
   if (curriculumFile) formData.append("curriculum", curriculumFile);
@@ -278,6 +279,7 @@ export async function updateCourseModule(
   if (input.moduleName != null) formData.append("moduleName", input.moduleName);
   if (input.description !== undefined) formData.append("description", input.description ?? "");
   if (input.status) formData.append("status", input.status);
+  if (input.contentType) formData.append("contentType", input.contentType);
   if (input.curriculumText !== undefined) formData.append("curriculumText", input.curriculumText ?? "");
   if (bannerFile) formData.append("banner", bannerFile);
   if (curriculumFile) formData.append("curriculum", curriculumFile);
