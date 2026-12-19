@@ -62,6 +62,12 @@ export interface StudentMaterial {
   externalUrl: string | null;
   /** Authorised backend path for managed files; null when not downloadable. */
   downloadPath: string | null;
+  /**
+   * Authorised path for reading a PDF or image on screen in the LMS viewer.
+   * Offered even when downloading is switched off; null for other formats and
+   * while a payment is outstanding.
+   */
+  viewPath: string | null;
   isPaymentLocked: boolean;
   module: { moduleId: number; moduleName: string; moduleOrder: number } | null;
   course: { courseId: number; courseName: string } | null;
@@ -70,26 +76,29 @@ export interface StudentMaterial {
   lastPage: number | null;
 }
 
+/** One module of a course, as the student's module cards show it. */
+export interface StudentMaterialModule {
+  moduleId: number;
+  moduleName: string;
+  moduleOrder: number;
+  description: string | null;
+  /** Visible materials in this module; 0 shows as "No materials yet". */
+  materialCount: number;
+}
+
 /** A course the student is enrolled in, used for the course picker. */
 export interface StudentMaterialCourse {
   courseId: number;
   courseName: string;
-  /** The course's advertised length, used to label the week rail. */
+  /** The course's advertised length in weeks. */
   durationWeeks: number | null;
   /** R2 key of the course cover; build its URL with getCourseCoverUrl */
   coverImageKey?: string | null;
   /** Visible materials across every batch of this course the student is in. */
   materialCount: number;
   batches: { batchId: number; batchName: string }[];
-}
-
-/**
- * One entry of the week rail: a week that actually holds something, and how
- * much. Counted server-side, so it stays complete while materials paginate.
- */
-export interface StudentMaterialWeek {
-  weekNumber: number | null;
-  count: number;
+  /** The course's active modules, in the admin's order (empty ones included). */
+  modules: StudentMaterialModule[];
 }
 
 export interface StudentMaterialFilters {
@@ -99,8 +108,6 @@ export interface StudentMaterialFilters {
   courseId?: number;
   batchId?: number;
   moduleId?: number;
-  /** A week number, or "none" for the materials filed under no week. */
-  weekNumber?: number | "none";
   category?: StudentMaterialCategory;
   materialType?: StudentMaterialType;
 }
@@ -115,6 +122,5 @@ export interface StudentMaterialPagination {
 export interface StudentMaterialsResult {
   materials: StudentMaterial[];
   courses: StudentMaterialCourse[];
-  weeks: StudentMaterialWeek[];
   pagination: StudentMaterialPagination;
 }
