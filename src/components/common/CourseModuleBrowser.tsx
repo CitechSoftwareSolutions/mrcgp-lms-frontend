@@ -61,7 +61,13 @@ export function plural(count: number, word: string): string {
  * Where the reader is. A course with a single module opens straight on that
  * module: it has no module screen of its own.
  */
-export function useCourseModuleNav(courses: BrowserCourse[]) {
+export function useCourseModuleNav(
+  courses: BrowserCourse[],
+  options: {
+    /** With only one course, start inside it instead of showing a single course card */
+    skipSingleCourse?: boolean;
+  } = {}
+) {
   const [nav, setNav] = useState<CourseModuleNav>({ course: "", module: "" });
 
   useEffect(() => {
@@ -78,7 +84,9 @@ export function useCourseModuleNav(courses: BrowserCourse[]) {
     setNav(next);
   }, []);
 
-  const course = courses.find((c) => c.id === nav.course);
+  const onlyCourse = options.skipSingleCourse && courses.length === 1 ? courses[0] : undefined;
+  const courseKey: number | "" = nav.course === "" && onlyCourse ? onlyCourse.id : nav.course;
+  const course = courses.find((c) => c.id === courseKey);
   const modules = course?.modules ?? [];
   const hasModuleStep = modules.length > 1;
   const moduleId: number | "" = nav.module === "" && modules.length === 1 ? modules[0].id : nav.module;
@@ -86,20 +94,24 @@ export function useCourseModuleNav(courses: BrowserCourse[]) {
 
   const openCourse = (c: BrowserCourse) =>
     goTo({ course: c.id, module: c.modules.length === 1 ? c.modules[0].id : "" });
-  const openModule = (m: BrowserModule) => goTo({ course: nav.course, module: m.id });
+  const openModule = (m: BrowserModule) => goTo({ course: courseKey, module: m.id });
   const toCourses = () => goTo({ course: "", module: "" });
-  const toModules = () => (hasModuleStep ? goTo({ course: nav.course, module: "" }) : toCourses());
+  // With a single course its module list is the starting page, so go back there.
+  const toModules = () =>
+    hasModuleStep ? goTo({ course: onlyCourse ? "" : courseKey, module: "" }) : toCourses();
 
   return {
-    courseId: nav.course,
+    courseId: courseKey,
     moduleId,
     course,
     module: activeModule,
     modules,
     hasModuleStep,
-    isCourseList: nav.course === "",
-    isModuleList: nav.course !== "" && moduleId === "",
-    isItemList: nav.course !== "" && moduleId !== "",
+    /** True when the course list is skipped because there is only one course */
+    singleCourse: Boolean(onlyCourse),
+    isCourseList: courseKey === "",
+    isModuleList: courseKey !== "" && moduleId === "",
+    isItemList: courseKey !== "" && moduleId !== "",
     openCourse,
     openModule,
     toCourses,
@@ -122,10 +134,14 @@ export function CourseModuleTrail({
   return (
     <div className="flex flex-col gap-1.5">
       <nav className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex-wrap">
-        <button type="button" onClick={nav.toCourses} className={linkClass}>
-          All courses
-        </button>
-        <ChevronRightIcon className="w-3 h-3" />
+        {!nav.singleCourse && (
+          <>
+            <button type="button" onClick={nav.toCourses} className={linkClass}>
+              All courses
+            </button>
+            <ChevronRightIcon className="w-3 h-3" />
+          </>
+        )}
         {showModule ? (
           <>
             <button type="button" onClick={nav.toModules} className={linkClass}>

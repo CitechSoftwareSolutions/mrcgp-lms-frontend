@@ -68,7 +68,7 @@ export default function StudentLearnDashboardPage() {
       })),
     [courseList]
   );
-  const nav = useCourseModuleNav(courses);
+  const nav = useCourseModuleNav(courses, { skipSingleCourse: true });
 
   // The open module's recordings, narrowed by the search
   const filteredRecordings = useMemo(() => {
