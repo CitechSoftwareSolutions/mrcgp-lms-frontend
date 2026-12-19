@@ -30,9 +30,17 @@ import {
   ChevronRight,
   FileText,
   Sparkles,
+  Settings,
+  Check,
 } from 'lucide-react';
 import type Player from '@vimeo/player';
 import { vimeoEmbedUrl } from '@/lib/vimeo';
+
+/** The speeds offered in the player's settings */
+const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+/** A quality Vimeo offers for the video ("auto", "1080p", ...) */
+type VideoQuality = { id: string; label: string };
 
 const WATERMARK_ZONES = [
   { top: [8, 18], left: [6, 20] },    // Top-Left
@@ -106,6 +114,15 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const [volume, setVolume] = useState<number>(1);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+  // Settings menu: speed and, for Vimeo recordings, quality
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const [settingsView, setSettingsView] = useState<'main' | 'speed' | 'quality'>('main');
+  const [playbackRate, setPlaybackRate] = useState<number>(1);
+  const [qualities, setQualities] = useState<VideoQuality[]>([]);
+  const [quality, setQuality] = useState<string>('auto');
+  // Vimeo allows changing speed only on some plans; the option hides when it refuses
+  const [speedSupported, setSpeedSupported] = useState<boolean>(true);
 
   // Load recording data
   useEffect(() => {
@@ -259,6 +276,49 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     setIsMuted(next);
   };
 
+  // The browser leaves fullscreen on Esc by itself; keep the button's icon in step
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
+  const changePlaybackRate = (rate: number) => {
+    if (vimeoRef.current) {
+      vimeoRef.current
+        .setPlaybackRate(rate)
+        .then(() => setPlaybackRate(rate))
+        .catch(() => setSpeedSupported(false));
+    } else if (videoRef.current) {
+      videoRef.current.playbackRate = rate;
+      setPlaybackRate(rate);
+    }
+    setSettingsView('main');
+  };
+
+  const changeQuality = (id: string) => {
+    vimeoRef.current
+      ?.setQuality(id as Parameters<Player['setQuality']>[0])
+      .then(() => setQuality(id))
+      .catch(() => {});
+    setSettingsView('main');
+  };
+
+  const closeSettings = () => {
+    setSettingsOpen(false);
+    setSettingsView('main');
+  };
+
+  // Skip back or forward by a few seconds
+  const seekBy = (delta: number) => {
+    const total = duration || data?.recording?.duration_secs || 0;
+    const target = Math.max(0, Math.min(total || Infinity, currentTime + delta));
+    if (vimeoRef.current) vimeoRef.current.setCurrentTime(target).catch(() => {});
+    else if (videoRef.current) videoRef.current.currentTime = target;
+    else return;
+    setCurrentTime(target);
+  };
+
   // Toggle Fullscreen
   const toggleFullscreen = () => {
     const playerContainer = document.getElementById('secure-player-container');
@@ -312,6 +372,21 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
             if (cancelled) return;
             setDuration(total);
             if (resumeAt > 0 && resumeAt < total) p.setCurrentTime(resumeAt).catch(() => {});
+            p.getQualities()
+              .then((list) => {
+                if (cancelled) return;
+                setQualities(list.map((q) => ({ id: q.id, label: q.label })));
+                const active = list.find((q) => q.active);
+                if (active) setQuality(active.id);
+              })
+              .catch(() => setQualities([]));
+            p.getPlaybackRate()
+              .then((rate) => {
+                if (!cancelled) setPlaybackRate(rate);
+              })
+              .catch(() => {
+                if (!cancelled) setSpeedSupported(false);
+              });
           })
           .catch((err) => console.warn('Vimeo player was not ready:', err));
 
@@ -345,6 +420,56 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
       iframe.remove();
     };
   }, [loading, vimeoVideoId, resumeAt]);
+
+  const keyHandlersRef = useRef({ togglePlay, toggleFullscreen, toggleMute, seekBy, closeSettings, settingsOpen });
+  useEffect(() => {
+    keyHandlersRef.current = { togglePlay, toggleFullscreen, toggleMute, seekBy, closeSettings, settingsOpen };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Typing in a field (the sidebar search) is left alone
+      const target = e.target as HTMLElement | null;
+      const typing =
+        target &&
+        ((target.tagName === 'INPUT' && (target as HTMLInputElement).type !== 'range') ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable);
+      if (typing) return;
+      const h = keyHandlersRef.current;
+      switch (e.key) {
+        case ' ':
+        case 'k':
+        case 'K':
+          e.preventDefault(); // Space would otherwise scroll the page or press the focused button
+          h.togglePlay();
+          break;
+        case 'f':
+        case 'F':
+          e.preventDefault();
+          h.toggleFullscreen();
+          break;
+        case 'm':
+        case 'M':
+          h.toggleMute();
+          break;
+        case 'ArrowLeft':
+          e.preventDefault();
+          h.seekBy(-5);
+          break;
+        case 'ArrowRight':
+          e.preventDefault();
+          h.seekBy(5);
+          break;
+        case 'Escape':
+          // The browser leaves fullscreen itself; Esc also closes the settings menu
+          if (h.settingsOpen) h.closeSettings();
+          break;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Format Time Helper
   const formatTime = (secs: number) => {
@@ -502,7 +627,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                 {/* Covers the embed so it cannot be clicked or right-clicked directly; a click plays / pauses */}
                 <div
                   className="absolute inset-0 z-10 cursor-pointer"
-                  onClick={togglePlay}
+                  onClick={() => (settingsOpen ? closeSettings() : togglePlay())}
                   onContextMenu={(e) => e.preventDefault()}
                   aria-hidden="true"
                 />
@@ -546,7 +671,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
             {/* Custom Controls Bar */}
             {hasVideo && (
-              <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/95 via-black/70 to-transparent p-3 px-4 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-30 no-select">
+              <div className={`absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/95 via-black/70 to-transparent p-3 px-4 flex flex-col gap-2 ${settingsOpen ? 'opacity-100' : 'opacity-0'} group-hover:opacity-100 transition-opacity duration-300 z-30 no-select`}>
                 {/* Seek Bar: green for the watched portion, a green dot at the current position, muted gray for the rest */}
                 <div className="w-full relative flex items-center">
                   <input
@@ -607,6 +732,93 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                   </div>
 
                   <div className="flex items-center gap-3">
+                    {(speedSupported || qualities.length > 1) && (
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() => (settingsOpen ? closeSettings() : setSettingsOpen(true))}
+                          aria-label="Settings"
+                          aria-expanded={settingsOpen}
+                          title="Settings"
+                          className={`hover:text-primary transition-all cursor-pointer ${settingsOpen ? 'text-primary rotate-45' : ''}`}
+                        >
+                          <Settings className="w-5 h-5" />
+                        </button>
+
+                        {settingsOpen && (
+                          <div className="absolute bottom-full right-0 mb-3 w-52 rounded-xl bg-black/90 border border-white/10 shadow-2xl backdrop-blur-md py-1.5 text-xs text-slate-100">
+                            {settingsView === 'main' && (
+                              <>
+                                {speedSupported && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setSettingsView('speed')}
+                                    className="w-full flex items-center justify-between px-3.5 py-2 hover:bg-white/10 cursor-pointer"
+                                  >
+                                    <span>Playback speed</span>
+                                    <span className="flex items-center gap-1 text-slate-400">
+                                      {playbackRate === 1 ? 'Normal' : `${playbackRate}×`}
+                                      <ChevronRight className="w-3.5 h-3.5" />
+                                    </span>
+                                  </button>
+                                )}
+                                {qualities.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setSettingsView('quality')}
+                                    className="w-full flex items-center justify-between px-3.5 py-2 hover:bg-white/10 cursor-pointer"
+                                  >
+                                    <span>Quality</span>
+                                    <span className="flex items-center gap-1 text-slate-400">
+                                      {qualities.find((q) => q.id === quality)?.label ?? 'Auto'}
+                                      <ChevronRight className="w-3.5 h-3.5" />
+                                    </span>
+                                  </button>
+                                )}
+                              </>
+                            )}
+
+                            {settingsView !== 'main' && (
+                              <button
+                                type="button"
+                                onClick={() => setSettingsView('main')}
+                                className="w-full flex items-center gap-1.5 px-3.5 py-2 mb-1 border-b border-white/10 font-semibold hover:bg-white/10 cursor-pointer"
+                              >
+                                <ChevronLeft className="w-3.5 h-3.5" />
+                                {settingsView === 'speed' ? 'Playback speed' : 'Quality'}
+                              </button>
+                            )}
+
+                            {settingsView === 'speed' &&
+                              PLAYBACK_RATES.map((rate) => (
+                                <button
+                                  key={rate}
+                                  type="button"
+                                  onClick={() => changePlaybackRate(rate)}
+                                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-white/10 cursor-pointer"
+                                >
+                                  <span>{rate === 1 ? 'Normal' : `${rate}×`}</span>
+                                  {playbackRate === rate && <Check className="w-3.5 h-3.5 text-primary" />}
+                                </button>
+                              ))}
+
+                            {settingsView === 'quality' &&
+                              qualities.map((q) => (
+                                <button
+                                  key={q.id}
+                                  type="button"
+                                  onClick={() => changeQuality(q.id)}
+                                  className="w-full flex items-center justify-between px-3.5 py-1.5 hover:bg-white/10 cursor-pointer"
+                                >
+                                  <span>{q.id === 'auto' ? 'Auto' : q.label}</span>
+                                  {quality === q.id && <Check className="w-3.5 h-3.5 text-primary" />}
+                                </button>
+                              ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     <button
                       type="button"
                       onClick={toggleFullscreen}
