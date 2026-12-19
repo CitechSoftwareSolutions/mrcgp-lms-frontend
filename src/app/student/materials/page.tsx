@@ -125,19 +125,24 @@ export default function StudentMaterialsPage() {
   // it can step back rather than leave a stale entry behind.
   const viewerPushedRef = useRef(false);
 
+  // A student with only one course starts inside it: a lone course card is
+  // a step with nothing to choose.
+  const onlyCourseId: number | "" = courses.length === 1 ? Number(courses[0].courseId) : "";
+  const activeCourseId: number | "" = courseId === "" ? onlyCourseId : courseId;
+
   // No course chosen yet: the page is a course picker and nothing else.
-  const isCoursePicker = courseId === "";
+  const isCoursePicker = activeCourseId === "";
 
   const buildFilters = useCallback(
     () => ({
       page,
       limit: PAGE_SIZE,
       search: search.trim() || undefined,
-      courseId: courseId === "" ? undefined : Number(courseId),
+      courseId: activeCourseId === "" ? undefined : Number(activeCourseId),
       moduleId: moduleId === "" ? undefined : Number(moduleId),
       category: category === "" ? undefined : category,
     }),
-    [page, search, courseId, moduleId, category]
+    [page, search, activeCourseId, moduleId, category]
   );
 
   const applyResult = useCallback((result: StudentMaterialsResult) => {
@@ -190,7 +195,7 @@ export default function StudentMaterialsPage() {
     };
   }, [buildFilters, applyResult, search]);
 
-  const selectedCourse = courses.find((c) => Number(c.courseId) === Number(courseId));
+  const selectedCourse = courses.find((c) => Number(c.courseId) === Number(activeCourseId));
 
   // The modules screen, in the admin's order; empty modules stay listed.
   const moduleCards = useMemo(() => selectedCourse?.modules ?? [], [selectedCourse]);
@@ -257,7 +262,9 @@ export default function StudentMaterialsPage() {
 
   const backToCourses = () => goTo({ course: "", module: "", view: null });
 
-  const selectModule = (next: number | "") => goTo({ course: courseId, module: next, view: null });
+  // With a single course, its module list is the starting page.
+  const selectModule = (next: number | "") =>
+    goTo({ course: next === "" && onlyCourseId !== "" ? "" : activeCourseId, module: next, view: null });
 
   const watermarkIdentity = useMemo(
     () => ({ name: user?.fullName || "Student", email: user?.email || "" }),
@@ -280,7 +287,7 @@ export default function StudentMaterialsPage() {
     if (!material.viewPath) return;
     setOpenError(null);
     viewerPushedRef.current = true;
-    goTo({ course: courseId, module: moduleId, view: material.materialId });
+    goTo({ course: activeCourseId, module: moduleId, view: material.materialId });
     recordOpen(material);
   };
 
@@ -293,7 +300,7 @@ export default function StudentMaterialsPage() {
       window.history.back();
       return;
     }
-    const nav = { course: courseId, module: moduleId, view: null };
+    const nav = { course: activeCourseId, module: moduleId, view: null };
     window.history.replaceState(null, "", navUrl(nav));
     applyNav(nav);
   };
@@ -468,7 +475,8 @@ export default function StudentMaterialsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
         <div>
-          {!isCoursePicker && (
+          {/* Nothing to go back to at the top of a single-course student's page */}
+          {!isCoursePicker && !(onlyCourseId !== "" && (isModuleList || !hasModuleStep)) && (
             <button
               type="button"
               onClick={() => {
