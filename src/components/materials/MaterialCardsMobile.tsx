@@ -1,7 +1,6 @@
 import React from "react";
-import { Material, formatWeekLabel, formatAudience } from "../../types/material.types";
+import { Material, formatAudience, formatMaterialBatches } from "../../types/material.types";
 import { Badge } from "../ui/Badge";
-import { getMaterialDownloadUrl } from "../../services/material.service";
 import {
   CategoryBadge,
   TypeBadge,
@@ -11,6 +10,7 @@ import {
 } from "./materialDisplay";
 import {
   DownloadIcon,
+  EditIcon,
   ExternalLinkIcon,
   EyeIcon,
   Trash2Icon,
@@ -26,6 +26,8 @@ interface MaterialCardsMobileProps {
   onDeleteClick: (material: Material) => void;
   onToggleVisibility?: (material: Material) => void;
   onToggleDownload?: (material: Material) => void;
+  onOpenFile?: (material: Material, mode: "open" | "download") => void;
+  onEditClick?: (material: Material) => void;
 }
 
 export function MaterialCardsMobile({
@@ -35,6 +37,8 @@ export function MaterialCardsMobile({
   onDeleteClick,
   onToggleVisibility,
   onToggleDownload,
+  onOpenFile,
+  onEditClick,
 }: MaterialCardsMobileProps) {
   if (isLoading) {
     return (
@@ -64,9 +68,6 @@ export function MaterialCardsMobile({
     <div className="lg:hidden space-y-3">
       {materials.map((mat) => {
         const isLink = mat.materialType === "LINK";
-        const downloadUrl = isLink
-          ? mat.fileUrl
-          : getMaterialDownloadUrl(mat.materialId);
         const TypeIcon = getMaterialTypeIcon(mat.materialType);
         const { isExpired, isVisible } = getEffectiveVisibility(mat);
         const fileSize = formatFileSize(mat.fileSizeBytes);
@@ -108,12 +109,11 @@ export function MaterialCardsMobile({
               </div>
               <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                 <LayersIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                <span>{mat.batch?.batchName || (mat.batchId ? `Batch #${mat.batchId}` : "All Batches")}</span>
+                <span>{formatMaterialBatches(mat)}</span>
               </div>
               <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                 <CalendarIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                <span>{formatWeekLabel(mat.weekNumber)}</span>
-                <span>· {formatAudience(mat.audienceTeams)}</span>
+                <span>{formatAudience(mat.audienceTeams)}</span>
               </div>
             </div>
 
@@ -153,19 +153,36 @@ export function MaterialCardsMobile({
               </div>
 
               <div className="flex items-center gap-1 shrink-0">
-                <a
-                  href={downloadUrl}
-                  target={isLink ? "_blank" : undefined}
-                  rel="noreferrer"
-                  className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-slate-800 transition-colors"
-                  title={isLink ? "Open Link" : "Download"}
-                >
-                  {isLink ? (
+                {isLink ? (
+                  <a
+                    href={mat.fileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-slate-800 transition-colors"
+                    title="Open Link"
+                  >
                     <ExternalLinkIcon className="w-4 h-4" />
-                  ) : (
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onOpenFile?.(mat, "download")}
+                    className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    title="Download"
+                  >
                     <DownloadIcon className="w-4 h-4" />
-                  )}
-                </a>
+                  </button>
+                )}
+                {onEditClick && (
+                  <button
+                    type="button"
+                    onClick={() => onEditClick(mat)}
+                    className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    title="Edit"
+                  >
+                    <EditIcon className="w-4 h-4" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onViewDetails(mat)}

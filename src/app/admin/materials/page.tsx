@@ -9,6 +9,7 @@ import { MaterialPaginationBar } from "@/components/materials/MaterialPagination
 import { CreateMaterialModal } from "@/components/materials/CreateMaterialModal";
 import { MaterialDetailDrawer } from "@/components/materials/MaterialDetailDrawer";
 import { DeleteMaterialModal } from "@/components/materials/DeleteMaterialModal";
+import { EditMaterialModal } from "@/components/materials/EditMaterialModal";
 import { ToastContainer, ToastMessage } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
 import { AlertCircleIcon, RefreshCwIcon } from "@/components/ui/Icons";
@@ -18,6 +19,7 @@ import {
   createMaterialsBulk,
   updateMaterial,
   deleteMaterial,
+  openMaterialFile,
 } from "@/services/material.service";
 import { getCourses } from "@/services/course.service";
 import { getBatches } from "@/services/batch.service";
@@ -28,6 +30,7 @@ import {
   MaterialPagination,
   CreateMaterialInput,
   CreateMaterialBulkInput,
+  UpdateMaterialInput,
   StudentTeam,
   formatAudience,
 } from "@/types/material.types";
@@ -66,6 +69,7 @@ export default function AdminMaterialsPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [detailMaterial, setDetailMaterial] = useState<Material | null>(null);
   const [deleteModalMaterial, setDeleteModalMaterial] = useState<Material | null>(null);
+  const [editMaterial, setEditMaterial] = useState<Material | null>(null);
 
   // Toast Alerts
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -214,6 +218,33 @@ export default function AdminMaterialsPage() {
     loadCounts();
   };
 
+  // Throws on failure so the edit form stays open and shows why
+  const handleSaveEdit = async (material: Material, changes: UpdateMaterialInput) => {
+    const updated = await updateMaterial(material.materialId, changes);
+    const copies = material.copyBatches?.length ?? 0;
+    addToast(
+      "success",
+      copies > 1
+        ? `"${updated?.title || material.title}" was updated in all ${copies} batches.`
+        : `"${updated?.title || material.title}" was updated.`,
+      "Material Updated"
+    );
+    loadMaterials();
+    loadCounts();
+  };
+
+  const handleOpenFile = async (material: Material, mode: "open" | "download") => {
+    try {
+      await openMaterialFile(material.materialId, mode);
+    } catch (err: unknown) {
+      addToast(
+        "error",
+        err instanceof Error ? err.message : "The file could not be opened.",
+        "File Error"
+      );
+    }
+  };
+
   const handleToggleVisibility = async (material: Material) => {
     const isCurrentlyVisible = material.visibility === "VISIBLE" && material.status === "ACTIVE";
     const newVis = isCurrentlyVisible ? "HIDDEN" : "VISIBLE";
@@ -331,6 +362,8 @@ export default function AdminMaterialsPage() {
         onDeleteClick={(mat) => setDeleteModalMaterial(mat)}
         onToggleVisibility={handleToggleVisibility}
         onToggleDownload={handleToggleDownload}
+        onOpenFile={handleOpenFile}
+        onEditClick={(mat) => setEditMaterial(mat)}
         onCreateClick={() => setIsCreateModalOpen(true)}
         isFiltering={isFiltering}
       />
@@ -342,6 +375,8 @@ export default function AdminMaterialsPage() {
         onDeleteClick={(mat) => setDeleteModalMaterial(mat)}
         onToggleVisibility={handleToggleVisibility}
         onToggleDownload={handleToggleDownload}
+        onOpenFile={handleOpenFile}
+        onEditClick={(mat) => setEditMaterial(mat)}
       />
 
       {/* Pagination Bar */}
@@ -370,6 +405,14 @@ export default function AdminMaterialsPage() {
         onToggleVisibility={handleToggleVisibility}
         onToggleDownload={handleToggleDownload}
         onUpdateAudience={handleUpdateAudience}
+        onOpenFile={handleOpenFile}
+        onEditClick={(mat) => setEditMaterial(mat)}
+      />
+
+      <EditMaterialModal
+        material={editMaterial}
+        onClose={() => setEditMaterial(null)}
+        onSave={handleSaveEdit}
       />
 
       <DeleteMaterialModal

@@ -1,12 +1,11 @@
 import React from "react";
-import { Material, MATERIAL_TYPE_LABELS, formatWeekLabel, formatAudience, StudentTeam } from "../../types/material.types";
+import { Material, MATERIAL_TYPE_LABELS, formatAudience, StudentTeam } from "../../types/material.types";
 import { MaterialAudiencePicker } from "./MaterialAudiencePicker";
 import { getCourseById } from "../../services/course.service";
 import { getCourseTeams } from "../../utils/course";
 import { Drawer } from "../ui/Drawer";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
-import { getMaterialDownloadUrl } from "../../services/material.service";
 import {
   CategoryBadge,
   TypeBadge,
@@ -16,6 +15,8 @@ import {
 } from "./materialDisplay";
 import {
   DownloadIcon,
+  EditIcon,
+  EyeIcon,
   ExternalLinkIcon,
   Trash2Icon,
   BookOpenIcon,
@@ -34,6 +35,9 @@ interface MaterialDetailDrawerProps {
   onToggleDownload?: (material: Material) => void;
   /** Save a new audience ([] = everyone) */
   onUpdateAudience?: (material: Material, teams: StudentTeam[]) => Promise<void>;
+  /** Open (in a new tab) or save the material's file */
+  onOpenFile?: (material: Material, mode: "open" | "download") => void;
+  onEditClick?: (material: Material) => void;
 }
 
 export function MaterialDetailDrawer({
@@ -44,6 +48,8 @@ export function MaterialDetailDrawer({
   onToggleVisibility,
   onToggleDownload,
   onUpdateAudience,
+  onOpenFile,
+  onEditClick,
 }: MaterialDetailDrawerProps) {
   // Editing who can see the material
   const [audienceDraft, setAudienceDraft] = React.useState<StudentTeam[] | null>(null);
@@ -90,9 +96,6 @@ export function MaterialDetailDrawer({
   if (!material) return null;
 
   const isLink = material.materialType === "LINK";
-  const downloadUrl = isLink
-    ? material.fileUrl
-    : getMaterialDownloadUrl(material.materialId);
   const TypeIcon = getMaterialTypeIcon(material.materialType);
   const { isExpired, isVisible } = getEffectiveVisibility(material);
   const fileSize = formatFileSize(material.fileSizeBytes);
@@ -119,24 +122,53 @@ export function MaterialDetailDrawer({
             Delete Material
           </Button>
 
-          <a
-            href={downloadUrl}
-            target={isLink ? "_blank" : undefined}
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-primary hover:opacity-90 text-on-primary shadow-xs transition-colors cursor-pointer"
-          >
+          <div className="flex items-center gap-2">
+            {onEditClick && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  onClose();
+                  onEditClick(material);
+                }}
+                leftIcon={<EditIcon className="w-4 h-4" />}
+                className="cursor-pointer"
+              >
+                Edit
+              </Button>
+            )}
             {isLink ? (
-              <>
+              <a
+                href={material.fileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-primary hover:opacity-90 text-on-primary shadow-xs transition-colors cursor-pointer"
+              >
                 <ExternalLinkIcon className="w-4 h-4" />
                 <span>Open External Link</span>
-              </>
+              </a>
             ) : (
               <>
-                <DownloadIcon className="w-4 h-4" />
-                <span>Download File</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onOpenFile?.(material, "open")}
+                  leftIcon={<EyeIcon className="w-4 h-4" />}
+                  className="cursor-pointer"
+                >
+                  Open
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => onOpenFile?.(material, "download")}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-primary hover:opacity-90 text-on-primary shadow-xs transition-colors cursor-pointer"
+                >
+                  <DownloadIcon className="w-4 h-4" />
+                  <span>Download</span>
+                </button>
               </>
             )}
-          </a>
+          </div>
         </div>
       }
     >
@@ -213,7 +245,9 @@ export function MaterialDetailDrawer({
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                   {material.allowDownload
                     ? "Students can save their own copy"
-                    : "Students can see this material listed but cannot download it"}
+                    : material.materialType === "PDF" || material.materialType === "IMAGE"
+                      ? "Students can view this on screen but cannot save a copy"
+                      : "Students can see this material listed but cannot download it"}
                 </span>
               </div>
             </div>
@@ -259,8 +293,15 @@ export function MaterialDetailDrawer({
                 <span>Cohort / Batch</span>
               </div>
               <p className="text-xs text-slate-900 dark:text-white font-medium">
-                {material.batch?.batchName || (material.batchId ? `Batch ID: ${material.batchId}` : "All Batches (Course-wide)")}
+                {(material.copyBatches?.length ?? 0) > 1
+                  ? material.copyBatches!.map((b) => b.batchName).join(", ")
+                  : material.batch?.batchName || (material.batchId ? `Batch ID: ${material.batchId}` : "All Batches (Course-wide)")}
               </p>
+              {(material.copyBatches?.length ?? 0) > 1 && (
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                  Uploaded once for {material.copyBatches!.length} batches. Edits, toggles and delete apply to all of them.
+                </span>
+              )}
               {material.batch?.courseId && (
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                   Course ID: {material.batch.courseId}
@@ -268,20 +309,6 @@ export function MaterialDetailDrawer({
               )}
             </div>
 
-            <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                <CalendarIcon className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>Course Week</span>
-              </div>
-              <p className="text-xs text-slate-900 dark:text-white font-medium">
-                {formatWeekLabel(material.weekNumber)}
-              </p>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                {material.weekNumber
-                  ? "Students find this under that week."
-                  : "Shown under General, outside the week-by-week list."}
-              </span>
-            </div>
           </div>
 
           {/* Who can see it */}

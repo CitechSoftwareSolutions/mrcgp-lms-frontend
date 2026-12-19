@@ -230,6 +230,33 @@ export async function updateMaterial(
 }
 
 /**
+ * Open or save a material's file as an administrator.
+ *
+ * The download endpoint needs the login token, which a plain link cannot send,
+ * so the short-lived file link is fetched first. "open" shows PDFs and images
+ * in a new tab; "download" saves the file without leaving the page.
+ */
+export async function openMaterialFile(materialId: number, mode: "open" | "download"): Promise<void> {
+  // Opened before the request: a tab opened after an await is often blocked
+  // as a pop-up.
+  const tab = mode === "open" ? window.open("", "_blank") : null;
+  try {
+    const response = await apiRequest<ApiResponse<{ url: string }>>(
+      `/api/materials/${materialId}/download?format=json${mode === "open" ? "&inline=1" : ""}`
+    );
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = response.data.url;
+    } else {
+      window.location.assign(response.data.url);
+    }
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
+}
+
+/**
  * Delete a material
  * Calls DELETE /api/materials/:materialId
  */

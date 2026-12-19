@@ -1,8 +1,7 @@
 import React from "react";
-import { Material, formatWeekLabel, formatAudience } from "../../types/material.types";
+import { Material, formatAudience, formatMaterialBatches } from "../../types/material.types";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
-import { getMaterialDownloadUrl } from "../../services/material.service";
 import {
   CategoryBadge,
   TypeBadge,
@@ -13,6 +12,7 @@ import {
 import {
   FileTextIcon,
   DownloadIcon,
+  EditIcon,
   ExternalLinkIcon,
   EyeIcon,
   Trash2Icon,
@@ -29,6 +29,9 @@ interface MaterialTableProps {
   onDeleteClick: (material: Material) => void;
   onToggleVisibility?: (material: Material) => void;
   onToggleDownload?: (material: Material) => void;
+  /** Open (in a new tab) or save a material's file */
+  onOpenFile?: (material: Material, mode: "open" | "download") => void;
+  onEditClick?: (material: Material) => void;
   onCreateClick: () => void;
   isFiltering: boolean;
 }
@@ -40,6 +43,8 @@ export function MaterialTable({
   onDeleteClick,
   onToggleVisibility,
   onToggleDownload,
+  onOpenFile,
+  onEditClick,
   onCreateClick,
   isFiltering,
 }: MaterialTableProps) {
@@ -101,7 +106,6 @@ export function MaterialTable({
             <tr className="border-b border-slate-200/90 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/60 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               <th className="py-3 px-4">Material Details</th>
               <th className="py-3 px-4">Module &amp; Batch</th>
-              <th className="py-3 px-4">Week</th>
               <th className="py-3 px-4">Category / Type</th>
               <th className="py-3 px-4">Access</th>
               <th className="py-3 px-4">Uploaded</th>
@@ -111,9 +115,6 @@ export function MaterialTable({
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs text-slate-700 dark:text-slate-300">
             {materials.map((mat) => {
               const isLink = mat.materialType === "LINK";
-              const downloadUrl = isLink
-                ? mat.fileUrl
-                : getMaterialDownloadUrl(mat.materialId);
               const TypeIcon = getMaterialTypeIcon(mat.materialType);
               const { isExpired, isVisible } = getEffectiveVisibility(mat);
               const fileSize = formatFileSize(mat.fileSizeBytes);
@@ -167,7 +168,7 @@ export function MaterialTable({
                       </span>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         <LayersIcon className="w-3 h-3 text-slate-400 dark:text-slate-500" />
-                        {mat.batch?.batchName || (mat.batchId ? `Batch #${mat.batchId}` : "All Batches")}
+                        {formatMaterialBatches(mat)}
                       </span>
                       <span
                         className={`inline-flex self-start items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
@@ -180,19 +181,6 @@ export function MaterialTable({
                         {formatAudience(mat.audienceTeams)}
                       </span>
                     </div>
-                  </td>
-
-                  {/* Course week */}
-                  <td className="py-3.5 px-4 whitespace-nowrap">
-                    {mat.weekNumber ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                        {formatWeekLabel(mat.weekNumber)}
-                      </span>
-                    ) : (
-                      <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                        {formatWeekLabel(null)}
-                      </span>
-                    )}
                   </td>
 
                   {/* Category / Type */}
@@ -261,20 +249,38 @@ export function MaterialTable({
                   {/* Actions */}
                   <td className="py-3.5 px-4 text-right whitespace-nowrap">
                     <div className="flex items-center justify-end gap-1.5">
-                      {/* Download / Open Link */}
-                      <a
-                        href={downloadUrl}
-                        target={isLink ? "_blank" : undefined}
-                        rel="noreferrer"
-                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                        title={isLink ? "Open Link" : "Download File"}
-                      >
-                        {isLink ? (
+                      {/* Open Link / Download */}
+                      {isLink ? (
+                        <a
+                          href={mat.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                          title="Open Link"
+                        >
                           <ExternalLinkIcon className="w-4 h-4" />
-                        ) : (
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onOpenFile?.(mat, "download")}
+                          className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary hover:bg-primary/10 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                          title="Download File"
+                        >
                           <DownloadIcon className="w-4 h-4" />
-                        )}
-                      </a>
+                        </button>
+                      )}
+
+                      {onEditClick && (
+                        <button
+                          type="button"
+                          onClick={() => onEditClick(mat)}
+                          className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                          title="Edit"
+                        >
+                          <EditIcon className="w-4 h-4" />
+                        </button>
+                      )}
 
                       {!mat.allowDownload && (
                         <span
