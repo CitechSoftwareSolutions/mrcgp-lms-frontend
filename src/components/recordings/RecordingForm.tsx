@@ -45,7 +45,8 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
   const [title, setTitle] = useState(recording?.title ?? '');
   const [description, setDescription] = useState(recording?.description ?? '');
   const [courseId, setCourseId] = useState(recording ? String(recording.course_id) : '');
-  const [batchId, setBatchId] = useState(recording ? String(recording.batch_id) : '');
+  // Optional: a recording can be added first and given its batch later
+  const [batchId, setBatchId] = useState(recording?.batch_id ? String(recording.batch_id) : '');
   const [moduleId, setModuleId] = useState(recording ? String(recording.module_id) : '');
   const [vimeoLink, setVimeoLink] = useState('');
   const [thumbnailUrl, setThumbnailUrl] = useState(recording?.thumbnail_url ?? '');
@@ -85,7 +86,7 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
 
     if (!title.trim()) return setError('Please enter a recording title.');
     if (!courseId) return setError('Please select a course.');
-    if (!batchId || !batchOptions.some((b) => String(b.batchId) === batchId)) return setError('Please select a batch.');
+    if (batchId && !batchOptions.some((b) => String(b.batchId) === batchId)) return setError('Please select a batch of this course.');
     if (!moduleId || !moduleOptions.some((m) => String(m.moduleId) === moduleId)) return setError('Please select a module.');
     if (!isEdit && !vimeoLink.trim()) return setError("Please paste the recording's Vimeo link.");
     if (vimeoLink.trim() && !vimeoId) {
@@ -95,7 +96,7 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
     onSubmit({
       title: title.trim(),
       description: description.trim(),
-      batch_id: Number(batchId),
+      batch_id: batchId ? Number(batchId) : null,
       module_id: Number(moduleId),
       // A new video brings its own length; an unchanged video leaves both fields alone
       ...(vimeoId ? { vimeo_video_id: vimeoId, duration_secs: detectedDuration ?? null } : {}),
@@ -166,14 +167,25 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
               />
               <Select
                 label="Batch"
-                required
                 value={batchId}
                 onChange={(e) => setBatchId(e.target.value)}
                 disabled={!courseId || batches.loading}
-                placeholder={!courseId ? 'Select a course first' : batches.loading ? 'Loading batches...' : 'Select a batch'}
-                options={batchOptions.map((b) => ({ value: String(b.batchId), label: b.batchName }))}
+                placeholder={!courseId ? 'Select a course first' : batches.loading ? 'Loading batches...' : undefined}
+                // "No batch" stays choosable, so a recording can be taken off its batch again
+                options={
+                  courseId && !batches.loading
+                    ? [
+                        { value: '', label: 'No batch yet (assign later)' },
+                        ...batchOptions.map((b) => ({ value: String(b.batchId), label: b.batchName })),
+                      ]
+                    : []
+                }
                 error={batches.error ?? undefined}
-                helperText={courseId && !batches.loading && !batches.error && batchOptions.length === 0 ? 'This course has no batches yet.' : undefined}
+                helperText={
+                  courseId && !batches.loading && !batches.error && batchOptions.length === 0
+                    ? 'This course has no batches yet. You can assign one later.'
+                    : 'Optional. Students see the recording once it has a batch.'
+                }
               />
             </div>
 

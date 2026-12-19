@@ -1,5 +1,6 @@
 import React from 'react';
 import type { RecordingItem } from '@/lib/recordings-api';
+import { recordingBatchLabel } from '@/lib/recordings-api';
 import { formatDuration } from '@/lib/vimeo';
 import { useSystemDateFormat } from '@/lib/date-utils';
 import { Button } from '@/components/ui/Button';
@@ -130,7 +131,7 @@ export function RecordingTable({
                       </span>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         <LayersIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
-                        {rec.batch_name}
+                        {recordingBatchLabel(rec)}
                       </span>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         <BookOpenIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />

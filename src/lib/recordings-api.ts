@@ -27,8 +27,9 @@ export type RecordingItem = {
   module_name: string;
   course_id: number;
   course_name: string;
-  batch_id: number;
-  batch_name: string;
+  /** null until a batch is assigned; students cannot see it meanwhile */
+  batch_id: number | null;
+  batch_name: string | null;
   uploaded_by_name: string;
 };
 
@@ -64,7 +65,8 @@ export type RecordingFilters = {
 export type RecordingPayload = {
   title?: string;
   description?: string;
-  batch_id?: number;
+  /** null takes it off its batch (hidden from students until one is assigned) */
+  batch_id?: number | null;
   module_id?: number;
   /** A Vimeo link or ID; the server keeps only the ID */
   vimeo_video_id?: string;
@@ -141,6 +143,11 @@ export async function fetchRecordingOverviewApi(): Promise<RecordingOverviewCour
     cache: 'no-store',
   });
   return res.data || [];
+}
+
+/** The batch a recording is shown to, or a note that it has none yet */
+export function recordingBatchLabel(rec: Pick<RecordingItem, 'batch_name'>): string {
+  return rec.batch_name || 'No batch yet';
 }
 
 /** Every course in the database, for the course pickers */
