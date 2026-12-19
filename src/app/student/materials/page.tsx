@@ -11,6 +11,12 @@ import { useAuth } from "@/context/AuthContext";
 import { getCourseCoverUrl } from "@/utils/course";
 import { CourseCoverImage } from "@/components/courses/CourseCoverImage";
 import {
+  ModuleSection,
+  ModuleViewToggle,
+  useCollapsedModules,
+  useModuleViewMode,
+} from "@/components/common/ModuleViewToggle";
+import {
   FileText,
   FileType,
   Image as ImageIcon,
@@ -47,6 +53,8 @@ const TYPE_ICONS: Record<StudentMaterialType, React.ElementType> = {
 };
 
 const PAGE_SIZE = 50;
+/** The most materials the server returns at once; the list view shows a whole course. */
+const LIST_VIEW_LIMIT = 100;
 
 /**
  * Where the student is: course, module and the material open in the viewer.
@@ -112,6 +120,9 @@ export default function StudentMaterialsPage() {
   const [moduleId, setModuleId] = useState<number | "">("");
   const [category, setCategory] = useState<StudentMaterialCategory | "">("");
   const [page, setPage] = useState(1);
+  // Module cards, or every module open in one list; the student's choice is remembered.
+  const [viewMode, setViewMode] = useModuleViewMode("student-materials-view");
+  const sections = useCollapsedModules();
 
   // Reading a TEXT material inline rather than downloading it.
   const [openTextId, setOpenTextId] = useState<number | null>(null);
@@ -136,13 +147,14 @@ export default function StudentMaterialsPage() {
   const buildFilters = useCallback(
     () => ({
       page,
-      limit: PAGE_SIZE,
+      // The list view shows the whole course at once, so it asks for the most the server allows.
+      limit: viewMode === "list" && moduleId === "" ? LIST_VIEW_LIMIT : PAGE_SIZE,
       search: search.trim() || undefined,
       courseId: activeCourseId === "" ? undefined : Number(activeCourseId),
       moduleId: moduleId === "" ? undefined : Number(moduleId),
       category: category === "" ? undefined : category,
     }),
-    [page, search, activeCourseId, moduleId, category]
+    [page, search, activeCourseId, moduleId, category, viewMode]
   );
 
   const applyResult = useCallback((result: StudentMaterialsResult) => {
@@ -509,7 +521,9 @@ export default function StudentMaterialsPage() {
             {isCoursePicker
               ? "Choose a course to see the notes, summaries and guidelines shared for it."
               : isModuleList
-                ? "Choose a module to see its materials."
+                ? viewMode === "list"
+                  ? "Every module and its materials, in the order they were shared."
+                  : "Choose a module to see its materials."
                 : hasModuleStep
                   ? `${selectedCourse?.courseName ?? "Course"} · materials in the order they were shared.`
                   : "Materials in the order they were shared."}
@@ -530,6 +544,9 @@ export default function StudentMaterialsPage() {
         </div>
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
+          {isModuleList && moduleCards.length > 0 && (
+            <ModuleViewToggle mode={viewMode} onChange={setViewMode} />
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -666,6 +683,39 @@ export default function StudentMaterialsPage() {
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1 leading-relaxed">
                 Materials your course administrators share will appear here, module by module.
               </p>
+            </div>
+          ) : viewMode === "list" ? (
+            // Every module with its materials underneath, each one foldable
+            <div className="flex flex-col gap-3">
+              {moduleCards.map((card) => {
+                const items = materials.filter((m) => m.module?.moduleId === card.moduleId);
+                return (
+                  <ModuleSection
+                    key={card.moduleId}
+                    title={card.moduleName}
+                    countLabel={
+                      card.materialCount === 0
+                        ? "No materials yet"
+                        : `${card.materialCount} ${card.materialCount === 1 ? "material" : "materials"}`
+                    }
+                    open={sections.isOpen(card.moduleId)}
+                    onToggle={() => sections.toggle(card.moduleId)}
+                  >
+                    {items.length === 0 ? (
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500 m-0">
+                        {card.materialCount === 0 ? "No materials yet" : "Switch to module cards to open this module."}
+                      </p>
+                    ) : (
+                      <div className="flex flex-col gap-2">{items.map((m) => renderMaterialCard(m))}</div>
+                    )}
+                  </ModuleSection>
+                );
+              })}
+              {pagination.total > materials.length && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0">
+                  Showing the first {materials.length} of {pagination.total} materials. Open a module card to see all of a module.
+                </p>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
