@@ -259,7 +259,7 @@ export function MaterialDetailDrawer({
                 <span>Cohort / Batch</span>
               </div>
               <p className="text-xs text-slate-900 dark:text-white font-medium">
-                {material.batch?.batchName || `Batch ID: ${material.batchId}`}
+                {material.batch?.batchName || (material.batchId ? `Batch ID: ${material.batchId}` : "All Batches (Course-wide)")}
               </p>
               {material.batch?.courseId && (
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">

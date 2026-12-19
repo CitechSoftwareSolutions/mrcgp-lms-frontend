@@ -193,9 +193,8 @@ export function CreateMaterialModal({
     setSelectedBatchIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  // The batch(es) the upload goes to
+  // The batch(es) the upload goes to (empty means course-wide for all current & future batches)
   const targetBatchIds = targetMode === "COURSE" ? selectedBatchIds : batchId ? [Number(batchId)] : [];
-  const hasTarget = targetBatchIds.length > 0;
 
   // Fetch modules when course changes
   // REQUIREMENT 1: If course has only 1 module (single unified course), auto-assign moduleId!
@@ -347,14 +346,6 @@ export function CreateMaterialModal({
       setErrorMessage("A valid Module is required.");
       return;
     }
-    if (targetMode === "BATCH" && (!batchId || Number(batchId) <= 0)) {
-      setErrorMessage("A valid Batch is required.");
-      return;
-    }
-    if (targetMode === "COURSE" && selectedBatchIds.length === 0) {
-      setErrorMessage("Select at least one batch of this course.");
-      return;
-    }
 
     // Determine payload items
     let finalItems: BulkMaterialQueueItem[] = [];
@@ -407,8 +398,8 @@ export function CreateMaterialModal({
         // Single non-file submit (or backwards compatible single upload)
         await onSubmit({
           moduleId: Number(moduleId),
-          batchId: targetBatchIds[0],
-          batchIds: targetMode === "COURSE" ? targetBatchIds : undefined,
+          ...(targetBatchIds.length > 0 ? { batchId: targetBatchIds[0] } : {}),
+          ...(targetMode === "COURSE" && targetBatchIds.length > 0 ? { batchIds: targetBatchIds } : {}),
           audienceTeams,
           category,
           materialType,
@@ -427,8 +418,8 @@ export function CreateMaterialModal({
         // Bulk or multi-file creation
         const bulkPayload: CreateMaterialBulkInput = {
           moduleId: Number(moduleId),
-          batchId: targetBatchIds[0],
-          batchIds: targetMode === "COURSE" ? targetBatchIds : undefined,
+          ...(targetBatchIds.length > 0 ? { batchId: targetBatchIds[0] } : {}),
+          ...(targetMode === "COURSE" && targetBatchIds.length > 0 ? { batchIds: targetBatchIds } : {}),
           audienceTeams,
           category,
           materialType,
@@ -680,7 +671,6 @@ export function CreateMaterialModal({
                 value={batchId}
                 onChange={(e) => handleBatchChange(e.target.value ? Number(e.target.value) : "")}
                 className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-primary"
-                required
               >
                 <option value="">-- Select a batch --</option>
                 {availableBatches.map((b, idx) => (
@@ -695,7 +685,6 @@ export function CreateMaterialModal({
                 type="number"
                 value={batchId}
                 onChange={(e) => handleBatchChange(e.target.value ? Number(e.target.value) : "")}
-                required
               />
             )}
           </div>
@@ -1118,8 +1107,7 @@ export function CreateMaterialModal({
               !category ||
               !materialType ||
               !selectedCourseId ||
-              (!isSingleModule && !moduleId) ||
-              !hasTarget
+              (!isSingleModule && !moduleId)
             }
             className="cursor-pointer"
           >

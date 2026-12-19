@@ -108,7 +108,7 @@ export function MaterialCardsMobile({
               </div>
               <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                 <LayersIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                <span>{mat.batch?.batchName || `Batch #${mat.batchId}`}</span>
+                <span>{mat.batch?.batchName || (mat.batchId ? `Batch #${mat.batchId}` : "All Batches")}</span>
               </div>
               <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                 <CalendarIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />

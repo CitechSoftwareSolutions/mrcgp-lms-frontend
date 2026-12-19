@@ -142,8 +142,8 @@ export function formatAudience(teams: StudentTeam[] | null | undefined): string 
 export interface Material {
   materialId: number;
   moduleId: number;
-  batchId: number;
-  /** Teams in the batch who may see it; empty means everyone */
+  batchId: number | null;
+  /** Teams in the batch (or course, when batchId is null) who may see it; empty means everyone */
   audienceTeams?: StudentTeam[];
   category: MaterialCategory;
   materialType: MaterialType;
@@ -166,7 +166,7 @@ export interface Material {
   deadlineAt?: string | null;
   status: MaterialStatus;
   module?: MaterialModule;
-  batch?: MaterialBatch;
+  batch?: MaterialBatch | null;
   uploader?: MaterialUploader;
 }
 
@@ -215,8 +215,8 @@ export interface ApiResponse<T> {
 
 export interface CreateMaterialInput {
   moduleId: number;
-  batchId: number;
-  /** Course-wide upload: one copy per listed batch (batchId is ignored when set) */
+  batchId?: number | null;
+  /** Course-wide upload: one copy per listed batch (batchId is ignored when set); omit both for all current & future batches of the course */
   batchIds?: number[];
   /** Teams who may see it; omit or [] for everyone */
   audienceTeams?: StudentTeam[];
@@ -245,7 +245,7 @@ export interface UpdateMaterialInput {
   title?: string;
   description?: string;
   moduleId?: number;
-  batchId?: number;
+  batchId?: number | null;
   category?: MaterialCategory;
   materialType?: MaterialType;
   /** null clears the week; omit to leave it unchanged. */
@@ -271,8 +271,8 @@ export interface BulkMaterialQueueItem {
 
 export interface CreateMaterialBulkInput {
   moduleId: number;
-  batchId: number;
-  /** Course-wide upload: one copy per listed batch (batchId is ignored when set) */
+  batchId?: number | null;
+  /** Course-wide upload: one copy per listed batch (batchId is ignored when set); omit both for all current & future batches of the course */
   batchIds?: number[];
   /** Teams who may see them; omit or [] for everyone */
   audienceTeams?: StudentTeam[];

@@ -24,7 +24,7 @@ export async function createMaterialsBulk(
     }
     return {
       moduleId: input.moduleId,
-      batchId: input.batchId,
+      ...(input.batchId !== undefined && input.batchId !== null && { batchId: input.batchId }),
       ...(input.batchIds && input.batchIds.length > 0 && { batchIds: input.batchIds }),
       audienceTeams: input.audienceTeams ?? [],
       category: input.category,
@@ -124,7 +124,9 @@ export async function createMaterial(
   const formData = new FormData();
 
   formData.append("moduleId", input.moduleId.toString());
-  formData.append("batchId", input.batchId.toString());
+  if (input.batchId !== undefined && input.batchId !== null) {
+    formData.append("batchId", input.batchId.toString());
+  }
   if (input.batchIds && input.batchIds.length > 0) {
     formData.append("batchIds", JSON.stringify(input.batchIds));
   }
@@ -190,7 +192,9 @@ export async function updateMaterial(
   if (input.title) formData.append("title", input.title);
   if (input.description !== undefined) formData.append("description", input.description);
   if (input.moduleId) formData.append("moduleId", input.moduleId.toString());
-  if (input.batchId) formData.append("batchId", input.batchId.toString());
+  if (input.batchId !== undefined) {
+    formData.append("batchId", input.batchId === null ? "" : input.batchId.toString());
+  }
   if (input.category) formData.append("category", input.category);
   if (input.materialType) formData.append("materialType", input.materialType);
   // An explicit null unfiles the material from its week; undefined leaves it be.
