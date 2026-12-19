@@ -261,7 +261,8 @@ export interface UpdateMaterialInput {
   pageCount?: number;
   version?: number;
   visibility?: MaterialVisibility;
-  deadlineAt?: string;
+  /** null clears the deadline; omit to leave it unchanged. */
+  deadlineAt?: string | null;
   status?: MaterialStatus;
 }
 

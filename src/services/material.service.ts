@@ -214,7 +214,8 @@ export async function updateMaterial(
     formData.append("version", input.version.toString());
   }
   if (input.visibility) formData.append("visibility", input.visibility);
-  if (input.deadlineAt) formData.append("deadlineAt", input.deadlineAt);
+  // An empty value clears the deadline; undefined leaves it be.
+  if (input.deadlineAt !== undefined) formData.append("deadlineAt", input.deadlineAt ?? "");
   if (input.status) formData.append("status", input.status);
 
   const response = await apiRequest<ApiResponse<Material>>(
