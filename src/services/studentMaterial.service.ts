@@ -11,7 +11,6 @@ interface StudentMaterialsApiResponse {
   message: string;
   data: StudentMaterial[];
   courses: StudentMaterialsResult["courses"];
-  weeks: StudentMaterialsResult["weeks"];
   pagination: StudentMaterialsResult["pagination"];
 }
 
@@ -30,9 +29,6 @@ export async function getMyMaterials(
   if (filters.courseId) params.append("courseId", filters.courseId.toString());
   if (filters.batchId) params.append("batchId", filters.batchId.toString());
   if (filters.moduleId) params.append("moduleId", filters.moduleId.toString());
-  if (filters.weekNumber !== undefined) {
-    params.append("weekNumber", String(filters.weekNumber));
-  }
   if (filters.category) params.append("category", filters.category);
   if (filters.materialType) params.append("materialType", filters.materialType);
 
@@ -44,7 +40,6 @@ export async function getMyMaterials(
   return {
     materials: response.data || [],
     courses: response.courses || [],
-    weeks: response.weeks || [],
     pagination: response.pagination || {
       page: filters.page || 1,
       limit: filters.limit || 20,
