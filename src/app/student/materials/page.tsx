@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { AlertCircleIcon, RefreshCwIcon, SearchIcon } from "@/components/ui/Icons";
 import { CATEGORY_PILL_STYLES, ALL_PILL_STYLE } from "@/components/materials/materialDisplay";
-import { formatWeekLabel } from "@/types/material.types";
+import { MaterialViewer } from "@/components/materials/MaterialViewer";
+import { useAuth } from "@/context/AuthContext";
 import { getCourseCoverUrl } from "@/utils/course";
 import { CourseCoverImage } from "@/components/courses/CourseCoverImage";
 import {
@@ -16,6 +17,7 @@ import {
   Link as LinkIcon,
   StickyNote,
   Download,
+  Eye,
   Lock,
   BookOpen,
   ChevronLeft,
@@ -24,12 +26,11 @@ import {
 import {
   getMyMaterials,
   markMaterialOpened,
-  openMaterial,
+  downloadMaterial,
 } from "@/services/studentMaterial.service";
 import {
   StudentMaterial,
   StudentMaterialCourse,
-  StudentMaterialWeek,
   StudentMaterialCategory,
   StudentMaterialType,
   StudentMaterialPagination,
@@ -49,9 +50,6 @@ const TYPE_ICONS: Record<StudentMaterialType, React.ElementType> = {
 
 const PAGE_SIZE = 50;
 
-/** A selected week: a number, "none" for unfiled materials, or "" for all. */
-type WeekSelection = number | "none" | "";
-
 function formatBytes(bytes: number | null): string {
   if (!bytes || bytes <= 0) return "";
   if (bytes < 1024) return `${bytes} B`;
@@ -62,14 +60,15 @@ function formatBytes(bytes: number | null): string {
 /**
  * Course materials a student can open.
  *
- * Two steps, because a student thinks in courses before anything else: pick a
- * course, then work through it week by week. Within a week the materials run
- * oldest first, the order they were taught in, which the server settles.
+ * Course → module → materials, the structure the admin builds. A course with a
+ * single module skips the module step and opens straight onto its materials.
+ * Within a module the materials run oldest first, the order they were shared
+ * in, which the server settles.
  */
 export default function StudentMaterialsPage() {
+  const { user } = useAuth();
   const [materials, setMaterials] = useState<StudentMaterial[]>([]);
   const [courses, setCourses] = useState<StudentMaterialCourse[]>([]);
-  const [weeks, setWeeks] = useState<StudentMaterialWeek[]>([]);
   const [pagination, setPagination] = useState<StudentMaterialPagination>({
     page: 1,
     limit: PAGE_SIZE,
@@ -81,15 +80,17 @@ export default function StudentMaterialsPage() {
 
   const [search, setSearch] = useState("");
   const [courseId, setCourseId] = useState<number | "">("");
-  const [week, setWeek] = useState<WeekSelection>("");
+  const [moduleId, setModuleId] = useState<number | "">("");
   const [category, setCategory] = useState<StudentMaterialCategory | "">("");
   const [page, setPage] = useState(1);
 
   // Reading a TEXT material inline rather than downloading it.
   const [openTextId, setOpenTextId] = useState<number | null>(null);
-  // Which material is being opened, and why the last attempt failed.
+  // Which material is being downloaded, and why the last attempt failed.
   const [openingId, setOpeningId] = useState<number | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
+  // The PDF or image open in the on-screen viewer.
+  const [viewing, setViewing] = useState<StudentMaterial | null>(null);
 
   // No course chosen yet: the page is a course picker and nothing else.
   const isCoursePicker = courseId === "";
@@ -100,16 +101,15 @@ export default function StudentMaterialsPage() {
       limit: PAGE_SIZE,
       search: search.trim() || undefined,
       courseId: courseId === "" ? undefined : Number(courseId),
-      weekNumber: week === "" ? undefined : week,
+      moduleId: moduleId === "" ? undefined : Number(moduleId),
       category: category === "" ? undefined : category,
     }),
-    [page, search, courseId, week, category]
+    [page, search, courseId, moduleId, category]
   );
 
   const applyResult = useCallback((result: StudentMaterialsResult) => {
     setMaterials(result.materials);
     setCourses(result.courses);
-    setWeeks(result.weeks);
     setPagination(result.pagination);
   }, []);
 
@@ -158,30 +158,19 @@ export default function StudentMaterialsPage() {
 
   const selectedCourse = courses.find((c) => Number(c.courseId) === Number(courseId));
 
-  // The weeks screen: every week of the course in order (empty ones included,
-  // so the course's shape is clear), then General for unfiled materials.
-  const weekCards = useMemo(() => {
-    const counts = new Map(weeks.map((w) => [w.weekNumber, w.count]));
-    const courseLength = Number(selectedCourse?.durationWeeks) || 0;
-    const lastFiledWeek = Math.max(0, ...weeks.map((w) => w.weekNumber ?? 0));
-    const total = Math.max(courseLength, lastFiledWeek);
+  // The modules screen, in the admin's order; empty modules stay listed.
+  const moduleCards = useMemo(() => selectedCourse?.modules ?? [], [selectedCourse]);
+  const selectedModule = moduleCards.find((m) => m.moduleId === moduleId);
+  // A one-module course has no module step: the module is its whole content.
+  const hasModuleStep = moduleCards.length > 1;
 
-    const cards: { key: WeekSelection; weekNumber: number | null; count: number }[] = [];
-    for (let n = 1; n <= total; n++) {
-      cards.push({ key: n, weekNumber: n, count: counts.get(n) ?? 0 });
-    }
-    const general = counts.get(null) ?? 0;
-    if (general > 0) cards.push({ key: "none", weekNumber: null, count: general });
-    return cards;
-  }, [weeks, selectedCourse]);
+  // Inside a course, either the modules screen or one module's materials
+  const isModuleList = !isCoursePicker && moduleId === "";
 
-  // Inside a course, either the weeks screen or one week's materials
-  const isWeekList = !isCoursePicker && week === "";
-
-  const openCourse = (nextCourseId: number) => {
-    setCourseId(nextCourseId);
-    // Each course has its own weeks and its own shelf of materials.
-    setWeek("");
+  const openCourse = (course: StudentMaterialCourse) => {
+    setCourseId(course.courseId);
+    // Each course has its own modules and its own shelf of materials.
+    setModuleId(course.modules.length === 1 ? course.modules[0].moduleId : "");
     setCategory("");
     setSearch("");
     setPage(1);
@@ -189,16 +178,23 @@ export default function StudentMaterialsPage() {
 
   const backToCourses = () => {
     setCourseId("");
-    setWeek("");
+    setModuleId("");
     setCategory("");
     setSearch("");
     setPage(1);
   };
 
-  const selectWeek = (next: WeekSelection) => {
-    setWeek(next);
+  const selectModule = (next: number | "") => {
+    setModuleId(next);
+    setCategory("");
+    setSearch("");
     setPage(1);
   };
+
+  const watermarkIdentity = useMemo(
+    () => ({ name: user?.fullName || "Student", email: user?.email || "" }),
+    [user?.fullName, user?.email]
+  );
 
   // Opening a material records it, so the student can see what they have read.
   const recordOpen = (material: StudentMaterial) => {
@@ -211,14 +207,22 @@ export default function StudentMaterialsPage() {
     });
   };
 
+  // PDFs and images open in the on-screen viewer, download setting or not.
+  const handleView = (material: StudentMaterial) => {
+    if (!material.viewPath) return;
+    setOpenError(null);
+    setViewing(material);
+    recordOpen(material);
+  };
+
   // The download endpoint needs the login token, which a plain link cannot
   // send, so the signed URL is fetched first and then navigated to.
-  const handleOpen = async (material: StudentMaterial) => {
+  const handleDownload = async (material: StudentMaterial) => {
     if (!material.downloadPath) return;
     setOpeningId(material.materialId);
     setOpenError(null);
 
-    const failure = await openMaterial(material.downloadPath);
+    const failure = await downloadMaterial(material.downloadPath);
     setOpeningId(null);
 
     if (failure) {
@@ -321,26 +325,39 @@ export default function StudentMaterialsPage() {
             </a>
           )}
 
-          {!isLocked && material.downloadPath && (
+          {!isLocked && material.viewPath && (
             <button
               type="button"
-              onClick={() => handleOpen(material)}
-              disabled={openingId === material.materialId}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[11px] font-bold hover:opacity-90 transition-opacity disabled:opacity-60 cursor-pointer"
+              onClick={() => handleView(material)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[11px] font-bold hover:opacity-90 transition-opacity cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5" />
-              {openingId === material.materialId
-                ? "Opening..."
-                : material.materialType === "IMAGE"
-                  ? "View"
-                  : "Download"}
+              <Eye className="w-3.5 h-3.5" />
+              View
             </button>
           )}
 
+          {!isLocked && material.downloadPath && (
+            <button
+              type="button"
+              onClick={() => handleDownload(material)}
+              disabled={openingId === material.materialId}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-opacity disabled:opacity-60 cursor-pointer ${
+                material.viewPath
+                  ? "border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  : "bg-primary text-on-primary hover:opacity-90"
+              }`}
+            >
+              <Download className="w-3.5 h-3.5" />
+              {openingId === material.materialId ? "Preparing..." : "Download"}
+            </button>
+          )}
+
+          {/* Downloads off: viewable formats say so quietly; a Word document,
+              which cannot be shown on screen, has nothing else to offer. */}
           {!isLocked && !material.allowDownload && !isText && !isLink && (
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
               <Lock className="w-3.5 h-3.5" />
-              Download disabled
+              {material.viewPath ? "View only" : "Download disabled"}
             </span>
           )}
         </div>
@@ -357,18 +374,17 @@ export default function StudentMaterialsPage() {
             <button
               type="button"
               onClick={() => {
-                if (isWeekList) {
+                // A one-module course never showed a module step to go back to.
+                if (isModuleList || !hasModuleStep) {
                   backToCourses();
                 } else {
-                  selectWeek("");
-                  setSearch("");
-                  setCategory("");
+                  selectModule("");
                 }
               }}
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors mb-2 cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
-              {isWeekList ? "All courses" : "All weeks"}
+              {isModuleList || !hasModuleStep ? "All courses" : "All modules"}
             </button>
           )}
           <div className="flex items-center gap-2.5">
@@ -378,20 +394,27 @@ export default function StudentMaterialsPage() {
             <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
               {isCoursePicker
                 ? "Course Materials"
-                : isWeekList
+                : isModuleList || !hasModuleStep
                   ? selectedCourse?.courseName || "Course Materials"
-                  : formatWeekLabel(week === "none" ? null : Number(week))}
+                  : selectedModule?.moduleName || "Module"}
             </h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
             {isCoursePicker
               ? "Choose a course to see the notes, summaries and guidelines shared for it."
-              : isWeekList
-                ? "Choose a week to see its materials."
-                : `${selectedCourse?.courseName ?? "Course"} · materials in the order they were shared.`}
+              : isModuleList
+                ? "Choose a module to see its materials."
+                : hasModuleStep
+                  ? `${selectedCourse?.courseName ?? "Course"} · materials in the order they were shared.`
+                  : "Materials in the order they were shared."}
           </p>
+          {!isCoursePicker && !isModuleList && hasModuleStep && selectedModule?.description && (
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 max-w-2xl leading-relaxed">
+              {selectedModule.description}
+            </p>
+          )}
 
-          {!isCoursePicker && !isWeekList && pagination.total > 0 && (
+          {!isCoursePicker && !isModuleList && pagination.total > 0 && (
             <div className="flex items-center gap-2 mt-3 flex-wrap">
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                 Total: {pagination.total}
@@ -484,7 +507,7 @@ export default function StudentMaterialsPage() {
                 <button
                   key={course.courseId}
                   type="button"
-                  onClick={() => openCourse(course.courseId)}
+                  onClick={() => openCourse(course)}
                   className="text-left bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 flex items-start gap-3 hover:border-primary/60 hover:shadow-sm transition-all cursor-pointer"
                 >
                   {course.coverImageKey ? (
@@ -504,9 +527,11 @@ export default function StudentMaterialsPage() {
                       {course.courseName}
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 m-0">
+                      {course.modules.length > 1
+                        ? `${course.modules.length} modules · `
+                        : ""}
                       {course.materialCount}{" "}
                       {course.materialCount === 1 ? "material" : "materials"}
-                      {course.durationWeeks ? ` · ${course.durationWeeks} weeks` : ""}
                     </p>
                     <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 m-0 truncate">
                       {course.batches.map((b) => b.batchName).join(", ")}
@@ -522,29 +547,30 @@ export default function StudentMaterialsPage() {
       )}
 
       {/* ----------------------------------------------------------------- */}
-      {/* Step 2: inside a course — pick a week                             */}
+      {/* Step 2: inside a course — pick a module                           */}
       {/* ----------------------------------------------------------------- */}
-      {!isLoading && fetchError === null && isWeekList && (
+      {!isLoading && fetchError === null && isModuleList && (
         <>
-          {weekCards.length === 0 ? (
+          {moduleCards.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-14 text-center flex flex-col items-center justify-center">
               <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mb-3">
                 <BookOpen className="w-6 h-6" />
               </div>
               <h3 className="text-sm font-bold text-slate-800 dark:text-white">No materials shared yet</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1 leading-relaxed">
-                Materials your course administrators share will appear here, week by week.
+                Materials your course administrators share will appear here, module by module.
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {weekCards.map((card) => {
-                const isEmpty = card.count === 0;
+              {moduleCards.map((card) => {
+                // Listed so the course's shape is clear, but nothing to open yet
+                const isEmpty = card.materialCount === 0;
                 return (
                   <button
-                    key={String(card.key)}
+                    key={card.moduleId}
                     type="button"
-                    onClick={() => !isEmpty && selectWeek(card.key)}
+                    onClick={() => !isEmpty && selectModule(card.moduleId)}
                     disabled={isEmpty}
                     className={`text-left rounded-xl border p-4 flex flex-col gap-1 transition-all ${
                       isEmpty
@@ -558,14 +584,14 @@ export default function StudentMaterialsPage() {
                           isEmpty ? "text-slate-400 dark:text-slate-600" : "text-slate-900 dark:text-white"
                         }`}
                       >
-                        {formatWeekLabel(card.weekNumber)}
+                        {card.moduleName}
                       </span>
                       {!isEmpty && <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0" />}
                     </span>
                     <span className={`text-[11px] ${isEmpty ? "text-slate-400 dark:text-slate-600" : "text-slate-500 dark:text-slate-400"}`}>
                       {isEmpty
                         ? "No materials yet"
-                        : `${card.count} ${card.count === 1 ? "material" : "materials"}`}
+                        : `${card.materialCount} ${card.materialCount === 1 ? "material" : "materials"}`}
                     </span>
                   </button>
                 );
@@ -576,15 +602,15 @@ export default function StudentMaterialsPage() {
       )}
 
       {/* ----------------------------------------------------------------- */}
-      {/* Step 3: one week — its materials, oldest first                    */}
+      {/* Step 3: one module — its materials, oldest first                  */}
       {/* ----------------------------------------------------------------- */}
-      {!isLoading && fetchError === null && !isCoursePicker && !isWeekList && (
+      {!isLoading && fetchError === null && !isCoursePicker && !isModuleList && (
         <>
           {/* Search and category. The category pills are the administrator's:
               same values, same order, same colours. */}
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 flex flex-col gap-3">
             <Input
-              placeholder="Search this week's materials..."
+              placeholder="Search this module's materials..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -638,17 +664,17 @@ export default function StudentMaterialsPage() {
                 <BookOpen className="w-6 h-6" />
               </div>
               <h3 className="text-sm font-bold text-slate-800 dark:text-white">
-                {hasSearchOrCategory ? "No matching materials" : "Nothing in this week yet"}
+                {hasSearchOrCategory ? "No matching materials" : "No materials yet"}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1 leading-relaxed">
                 {hasSearchOrCategory
-                  ? "Clear the search or category to see everything in this week."
-                  : "Go back to the weeks to choose another one."}
+                  ? "Clear the search or category to see everything in this module."
+                  : hasModuleStep ? "Go back to the modules to choose another one." : "Materials will appear here once they are shared."}
               </p>
             </div>
           )}
 
-          {/* This week's materials: the server orders them oldest first, so the
+          {/* This module's materials: the server orders them oldest first, so the
               number is the order they were shared in. */}
           {materials.length > 0 && (
             <ol className="flex flex-col gap-2.5 m-0 p-0 list-none">
@@ -690,6 +716,16 @@ export default function StudentMaterialsPage() {
             </div>
           )}
         </>
+      )}
+
+      {/* On-screen viewer for PDFs and images, watermarked with the student */}
+      {viewing && (
+        <MaterialViewer
+          material={viewing}
+          identity={watermarkIdentity}
+          onClose={() => setViewing(null)}
+          onDownload={viewing.downloadPath ? () => handleDownload(viewing) : undefined}
+        />
       )}
     </div>
   );
