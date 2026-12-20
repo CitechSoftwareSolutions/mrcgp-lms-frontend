@@ -15,6 +15,12 @@ import { fetchVimeoDetails, formatDuration, parseVimeoVideoId } from '@/lib/vime
 import { useSystemDateFormat } from '@/lib/date-utils';
 import { useKeyedLoad } from './useKeyedLoad';
 import { VimeoPreview } from './VimeoPreview';
+import { moduleOptions as nestModuleOptions } from '@/utils/subModules';
+
+// Each main module followed by its sub-modules, labelled "Main › Sub"
+function labelModules<T extends { moduleId: number; moduleName: string; parentModuleId?: number | null }>(list: T[]): T[] {
+  return nestModuleOptions(list, (m) => m.moduleId, (m) => m.parentModuleId, (m) => m.moduleName).map((o) => ({ ...o.module, moduleName: o.label }));
+}
 
 export interface RecordingFormProps {
   mode: 'create' | 'edit';
@@ -73,8 +79,8 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
   const detectedDuration = playerDuration ?? details?.durationSecs ?? playerDuration;
 
   const batchOptions = batches.value ?? [];
-  // Only the modules that hold recordings
-  const moduleOptions = (modules.value ?? []).filter((m) => moduleHolds(m, 'RECORDINGS'));
+  // Only the modules that hold recordings, sub-modules under their main module
+  const moduleOptions = labelModules((modules.value ?? []).filter((m) => moduleHolds(m, 'RECORDINGS')));
 
   const handleCourseChange = (value: string) => {
     setCourseId(value);

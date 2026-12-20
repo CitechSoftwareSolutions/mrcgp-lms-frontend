@@ -16,6 +16,12 @@ import {
   MATERIAL_TYPE_LABELS,
   UpdateMaterialInput,
 } from "../../types/material.types";
+import { moduleOptions } from "@/utils/subModules";
+
+// Each main module followed by its sub-modules, labelled "Main › Sub"
+function labelModules<T extends { moduleId: number; moduleName: string; parentModuleId?: number | null }>(list: T[]): T[] {
+  return moduleOptions(list, (m) => m.moduleId, (m) => m.parentModuleId, (m) => m.moduleName).map((o) => ({ ...o.module, moduleName: o.label }));
+}
 
 // Vercel refuses request bodies over 4.5 MB, so a replacement file has to stay
 // under that once the form fields are added.
@@ -80,12 +86,12 @@ export function EditMaterialModal({ material, onClose, onSave }: EditMaterialMod
   useEffect(() => {
     if (!courseId) return;
     let ignore = false;
-    apiRequest<{ data: Array<{ moduleId: number; moduleName: string; contentType?: ModuleContentType }> }>(
+    apiRequest<{ data: Array<{ moduleId: number; moduleName: string; parentModuleId?: number | null; contentType?: ModuleContentType }> }>(
       `/api/courses/${courseId}/modules`
     )
       .then((res) => {
-        // Only the modules that hold materials
-        if (!ignore) setModules((res.data || []).filter((m) => moduleHolds(m, "MATERIALS")));
+        // Only the modules that hold materials, sub-modules under their main module
+        if (!ignore) setModules(labelModules((res.data || []).filter((m) => moduleHolds(m, "MATERIALS"))));
       })
       .catch(() => {
         if (!ignore) setModules([]);
