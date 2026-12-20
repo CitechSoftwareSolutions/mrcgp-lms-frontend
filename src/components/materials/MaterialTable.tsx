@@ -84,7 +84,7 @@ export function MaterialTable({
         <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-5">
           {isFiltering
             ? "Try broadening your search criteria or resetting active filters to view all materials."
-            : "Upload short notes, NICE summaries, guideline PDFs, images, or type a point-wise summary for your students."}
+            : "Upload short notes, NICE summaries, guideline PDFs, images, or write a note for your students."}
         </p>
         <Button
           variant="primary"

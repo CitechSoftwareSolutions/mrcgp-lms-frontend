@@ -116,7 +116,7 @@ export async function getMaterialById(materialId: number): Promise<Material> {
  * Create a new material.
  *
  * Carries an uploaded file (PDF / DOCUMENT / IMAGE), an external URL (LINK) or
- * typed summary text (TEXT, which the backend renders into a PDF).
+ * a written note (TEXT: formatted HTML students read as a page; the backend also makes a PDF copy).
  * Calls POST /api/materials
  */
 export async function createMaterial(

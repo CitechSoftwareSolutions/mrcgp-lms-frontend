@@ -61,7 +61,7 @@ export const MATERIAL_TYPE_LABELS: Record<MaterialType, string> = {
   DOCUMENT: "Office Document",
   IMAGE: "Image",
   LINK: "External Link",
-  TEXT: "Point-wise Summary",
+  TEXT: "Written Note",
 };
 
 export const MATERIAL_TYPE_DESCRIPTIONS: Record<MaterialType, string> = {
@@ -69,7 +69,7 @@ export const MATERIAL_TYPE_DESCRIPTIONS: Record<MaterialType, string> = {
   DOCUMENT: "Word, Excel, PowerPoint, text",
   IMAGE: "PNG, JPG, WEBP, GIF",
   LINK: "Point students to a web page",
-  TEXT: "Type the points — we build the PDF",
+  TEXT: "Write or paste a formatted note — students read it as a page",
 };
 
 /**

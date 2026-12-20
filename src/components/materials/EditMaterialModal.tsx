@@ -4,6 +4,7 @@ import { ModuleContentType, moduleHolds } from "@/types/course.types";
 import React, { useEffect, useState } from "react";
 import { Modal } from "../ui/Modal";
 import { Input } from "../ui/Input";
+import { NoteEditor } from "./NoteEditor";
 import { Button } from "../ui/Button";
 import { apiRequest } from "../../services/api";
 import {
@@ -216,15 +217,10 @@ export function EditMaterialModal({ material, onClose, onSave }: EditMaterialMod
 
         {type === "TEXT" && (
           <div>
-            <label className={LABEL_CLASS}>Note text *</label>
-            <textarea
-              value={textContent}
-              onChange={(e) => setTextContent(e.target.value)}
-              rows={8}
-              className={`${FIELD_CLASS} font-mono`}
-            />
+            <span className={LABEL_CLASS}>Note *</span>
+            <NoteEditor value={textContent} onChange={setTextContent} />
             <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
-              The PDF students download is made again from this text.
+              Students read this as a page in the LMS. The PDF copy for downloading is made again from it.
             </span>
           </div>
         )}

@@ -35,6 +35,7 @@ import {
 import { getMaterialTypeIcon } from "./materialDisplay";
 import { UISelect } from "../common/UISelect";
 import { UIDatePicker } from "../common/UIDatePicker";
+import { NoteEditor } from "./NoteEditor";
 import { FIELD_CLASS, FormSection, ToggleRow } from "../common/FormSection";
 import { getCourses } from "../../services/course.service";
 import { getBatches } from "../../services/batch.service";
@@ -382,7 +383,7 @@ export function CreateMaterialModal({
       finalItems = [{ id: "link-1", title: singleTitle.trim(), fileUrl: trimmed }];
     } else if (materialType === "TEXT") {
       if (!singleTextContent.trim()) {
-        setErrorMessage("Please type the summary points. They are converted into a PDF for students.");
+        setErrorMessage("Please write the note. Students read it as a page in the LMS.");
         return;
       }
       if (!singleTitle.trim()) {
@@ -580,7 +581,7 @@ export function CreateMaterialModal({
                 />
               ) : (
                 <Input
-                  label="Module ID *"
+                  label="Module ID"
                   placeholder="e.g. 1"
                   type="number"
                   value={moduleId}
@@ -694,14 +695,14 @@ export function CreateMaterialModal({
           {materialType === "LINK" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Title *"
+                label="Title"
                 placeholder="e.g. Clinical Guidelines for Cardiovascular Medicine"
                 value={singleTitle}
                 onChange={(e) => setSingleTitle(e.target.value)}
                 required
               />
               <Input
-                label="Link *"
+                label="Link"
                 placeholder="https://example.com/reference-guidelines"
                 value={singleFileUrl}
                 onChange={(e) => setSingleFileUrl(e.target.value)}
@@ -714,33 +715,20 @@ export function CreateMaterialModal({
           {materialType === "TEXT" && (
             <>
               <Input
-                label="Title *"
+                label="Title"
                 placeholder="e.g. Summary of Hypertension NICE Guidelines"
                 value={singleTitle}
                 onChange={(e) => setSingleTitle(e.target.value)}
                 required
               />
               <div>
-                <label
-                  htmlFor="material-text-content"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
-                >
-                  Point-wise summary <span className="text-rose-500 font-bold">*</span>
-                </label>
-                <textarea
-                  id="material-text-content"
-                  value={singleTextContent}
-                  onChange={(e) => setSingleTextContent(e.target.value)}
-                  rows={7}
-                  placeholder={
-                    "Key points:\n- First point\n- Second point\n\nMonitoring:\n1. Recheck at 4 weeks\n2. Annual bloods"
-                  }
-                  className={`${FIELD_CLASS} font-mono leading-relaxed resize-y`}
-                  required
-                />
+                <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Note <span className="text-rose-500 font-bold">*</span>
+                </span>
+                <NoteEditor value={singleTextContent} onChange={setSingleTextContent} />
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
-                  Lines starting with <code className="font-mono">-</code>, <code className="font-mono">*</code> or{" "}
-                  <code className="font-mono">1.</code> become bullets. Students get this as a PDF.
+                  Use the toolbar for headings, bold text, lists and links, or paste from a web page or document.
+                  Students read it as a page in the LMS; a PDF copy is made for downloading.
                 </span>
               </div>
             </>
