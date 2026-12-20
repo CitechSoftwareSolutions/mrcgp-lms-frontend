@@ -51,13 +51,26 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
   const modules = useKeyedLoad(courseId ? `modules:${courseId}` : null, () => getModulesByCourseId(Number(courseId)));
 
   const vimeoId = parseVimeoVideoId(vimeoLink);
-  const vimeoDetails = useKeyedLoad(vimeoId ? `vimeo:${vimeoId}` : null, () => fetchVimeoDetails(vimeoId as string));
+  const vimeoDetails = useKeyedLoad(vimeoId ? `vimeo:${vimeoLink.trim()}` : null, () =>
+    fetchVimeoDetails(vimeoId as string, vimeoLink)
+  );
   const details = vimeoId ? vimeoDetails.value : null;
+
+  // A newly pasted video fills in the title and description from Vimeo, once, and only where the admin has
+  // not typed anything; the buttons under each field can still swap in Vimeo's text.
+  const [autoFilledFor, setAutoFilledFor] = useState<string | null>(null);
+  if (vimeoId && details && autoFilledFor !== vimeoId) {
+    setAutoFilledFor(vimeoId);
+    if (!title.trim() && details.title) setTitle(details.title);
+    if (!description.trim() && details.description) setDescription(details.description);
+  }
 
   // A thumbnail typed by hand wins; otherwise the one Vimeo publishes for a newly pasted video; otherwise the saved one
   const shownThumbnail = thumbnailTouched ? thumbnailUrl : details?.thumbnailUrl ?? thumbnailUrl;
   // undefined = still being read; null = Vimeo would not say
-  const detectedDuration = vimeoId && durationFor?.id === vimeoId ? durationFor.secs : undefined;
+  const playerDuration = vimeoId && durationFor?.id === vimeoId ? durationFor.secs : undefined;
+  // The player's reading first, then the length Vimeo publishes
+  const detectedDuration = playerDuration ?? details?.durationSecs ?? playerDuration;
 
   const batchOptions = batches.value ?? [];
   // Only the modules that hold recordings
@@ -156,6 +169,13 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
             {vimeoId ? (
               <div className="space-y-2">
                 <p className="text-xs text-slate-600 dark:text-slate-400 m-0">
+                  {vimeoDetails.loading && !details
+                    ? "Reading the video's details from Vimeo..."
+                    : details
+                      ? "Title, description, thumbnail and length filled in from Vimeo where the fields were empty. You can still edit them."
+                      : "Vimeo did not share this video's details (it may be private or not allowed on this site). Fill them in by hand."}
+                </p>
+                <p className="text-xs text-slate-600 dark:text-slate-400 m-0">
                   {detectedDuration === undefined ? (
                     'Reading the length from Vimeo...'
                   ) : detectedDuration === null ? (
@@ -239,7 +259,7 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Hypertension Management Lecture"
           />
-          {details?.title && !title.trim() && (
+          {details?.title && title.trim() !== details.title && (
             <button
               type="button"
               onClick={() => setTitle(details.title as string)}
@@ -261,6 +281,15 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
             placeholder="A brief overview of the topics covered in this recording..."
             className={`${FIELD_CLASS} resize-y`}
           />
+          {details?.description && description.trim() !== details.description && (
+            <button
+              type="button"
+              onClick={() => setDescription(details.description as string)}
+              className="mt-1.5 text-xs font-medium text-primary dark:text-emerald-400 hover:underline cursor-pointer text-left"
+            >
+              Use the description from Vimeo
+            </button>
+          )}
         </div>
       </FormSection>
 
