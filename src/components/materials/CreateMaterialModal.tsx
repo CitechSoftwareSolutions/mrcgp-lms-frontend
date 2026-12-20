@@ -43,12 +43,7 @@ import { createMaterialsBulk } from "../../services/material.service";
 import { apiRequest } from "../../services/api";
 import { Course, ModuleContentType, moduleHolds } from "../../types/course.types";
 import { Batch } from "../../types/batch.types";
-import { moduleOptions } from "@/utils/subModules";
-
-// Each main module followed by its sub-modules, labelled "Main › Sub"
-function labelModules<T extends { moduleId: number; moduleName: string; parentModuleId?: number | null }>(list: T[]): T[] {
-  return moduleOptions(list, (m) => m.moduleId, (m) => m.parentModuleId, (m) => m.moduleName).map((o) => ({ ...o.module, moduleName: o.label }));
-}
+import { moduleChoice } from "@/utils/subModules";
 
 interface CreateMaterialModalProps {
   isOpen: boolean;
@@ -101,7 +96,7 @@ export function CreateMaterialModal({
   // Domain data options
   const [courses, setCourses] = useState<Course[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
-  const [modules, setModules] = useState<{ moduleId: number; moduleName: string }[]>([]);
+  const [modules, setModules] = useState<{ moduleId: number; moduleName: string; parentModuleId?: number | null }[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -216,6 +211,8 @@ export function CreateMaterialModal({
   // Fetch modules when course changes
   // REQUIREMENT 1: If course has only 1 module (single unified course), auto-assign moduleId!
   const isSingleModule = modules.length === 1;
+  // Main modules first; a chosen module's sub-modules in a second dropdown
+  const choice = moduleChoice(modules, (m) => m.moduleId, (m) => m.parentModuleId, moduleId);
 
   useEffect(() => {
     if (!selectedCourseId) {
@@ -230,7 +227,7 @@ export function CreateMaterialModal({
           `/api/courses/${selectedCourseId}/modules`
         );
         // Only the modules that hold materials, sub-modules under their main module
-        const list = labelModules((res.data || []).filter((m) => moduleHolds(m, "MATERIALS")));
+        const list = (res.data || []).filter((m) => moduleHolds(m, "MATERIALS"));
         if (isMounted && list.length > 0) {
           setModules(list);
           const pending = pendingModuleIdRef.current;
@@ -576,15 +573,29 @@ export function CreateMaterialModal({
             {/* A one-module course has nothing to choose here */}
             {!isSingleModule &&
               (modules.length > 0 ? (
-                <UISelect
-                  label="Module"
-                  required
-                  disabled={!selectedCourseId}
-                  value={moduleId}
-                  placeholder={selectedCourseId ? "Choose a module" : "Pick a course first"}
-                  onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
-                  options={modules.map((m) => ({ value: m.moduleId, label: m.moduleName }))}
-                />
+                <>
+                  <UISelect
+                    label="Module"
+                    required
+                    disabled={!selectedCourseId}
+                    value={choice.mainId}
+                    placeholder={selectedCourseId ? "Choose a module" : "Pick a course first"}
+                    onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
+                    options={choice.mains.map((m) => ({ value: m.moduleId, label: m.moduleName }))}
+                  />
+                  {/* Only when the chosen module has sub-modules */}
+                  {choice.subs.length > 0 && choice.mainId !== "" && (
+                    <UISelect
+                      label="Sub-module"
+                      value={moduleId}
+                      onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : choice.mainId)}
+                      options={[
+                        { value: choice.mainId, label: "None (the module itself)" },
+                        ...choice.subs.map((m) => ({ value: m.moduleId, label: m.moduleName })),
+                      ]}
+                    />
+                  )}
+                </>
               ) : (
                 <Input
                   label="Module ID"

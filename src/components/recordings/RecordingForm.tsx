@@ -15,12 +15,7 @@ import { fetchVimeoDetails, formatDuration, parseVimeoVideoId } from '@/lib/vime
 import { useSystemDateFormat } from '@/lib/date-utils';
 import { useKeyedLoad } from './useKeyedLoad';
 import { VimeoPreview } from './VimeoPreview';
-import { moduleOptions as nestModuleOptions } from '@/utils/subModules';
-
-// Each main module followed by its sub-modules, labelled "Main › Sub"
-function labelModules<T extends { moduleId: number; moduleName: string; parentModuleId?: number | null }>(list: T[]): T[] {
-  return nestModuleOptions(list, (m) => m.moduleId, (m) => m.parentModuleId, (m) => m.moduleName).map((o) => ({ ...o.module, moduleName: o.label }));
-}
+import { moduleChoice } from '@/utils/subModules';
 
 export interface RecordingFormProps {
   mode: 'create' | 'edit';
@@ -80,7 +75,9 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
 
   const batchOptions = batches.value ?? [];
   // Only the modules that hold recordings, sub-modules under their main module
-  const moduleOptions = labelModules((modules.value ?? []).filter((m) => moduleHolds(m, 'RECORDINGS')));
+  const moduleOptions = (modules.value ?? []).filter((m) => moduleHolds(m, 'RECORDINGS'));
+  // Main modules first; a chosen module's sub-modules in a second dropdown
+  const choice = moduleChoice(moduleOptions, (m) => m.moduleId, (m) => m.parentModuleId, moduleId);
 
   const handleCourseChange = (value: string) => {
     setCourseId(value);
@@ -337,14 +334,25 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
           <UISelect
             label="Module"
             required
-            value={moduleId}
+            value={choice.mainId === '' ? '' : String(choice.mainId)}
             onChange={(e) => setModuleId(e.target.value)}
             disabled={!courseId || modules.loading}
             placeholder={!courseId ? 'Select a course first' : modules.loading ? 'Loading modules...' : 'Select a module'}
-            options={moduleOptions.map((m) => ({ value: String(m.moduleId), label: m.moduleName }))}
+            options={choice.mains.map((m) => ({ value: String(m.moduleId), label: m.moduleName }))}
             error={modules.error ?? undefined}
             helperText={courseId && !modules.loading && !modules.error && moduleOptions.length === 0 ? 'This course has no modules yet.' : undefined}
           />
+          {choice.subs.length > 0 && choice.mainId !== '' && (
+            <UISelect
+              label="Sub-module"
+              value={moduleId}
+              onChange={(e) => setModuleId(e.target.value || String(choice.mainId))}
+              options={[
+                { value: String(choice.mainId), label: 'None (the module itself)' },
+                ...choice.subs.map((m) => ({ value: String(m.moduleId), label: m.moduleName })),
+              ]}
+            />
+          )}
           <UISelect
             label="Batch"
             searchable

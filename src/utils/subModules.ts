@@ -44,3 +44,24 @@ export function moduleOptions<T>(
     ...subs.map((sub) => ({ module: sub, label: `${getName(main)} › ${getName(sub)}`, isSub: true })),
   ]);
 }
+
+/**
+ * For a two-step module picker: the main modules, the main module the
+ * selection belongs to (itself, or a sub-module's main module), and that main
+ * module's sub-modules.
+ */
+export function moduleChoice<T>(
+  modules: T[],
+  getId: (m: T) => number,
+  getParent: (m: T) => number | null | undefined,
+  selected: number | string | ""
+): { mains: T[]; mainId: number | ""; subs: T[] } {
+  const groups = groupModules(modules, getId, getParent);
+  const target = selected === "" ? NaN : Number(selected);
+  const group = groups.find((g) => getId(g.main) === target || g.subs.some((s) => getId(s) === target));
+  return {
+    mains: groups.map((g) => g.main),
+    mainId: group ? getId(group.main) : "",
+    subs: group?.subs ?? [],
+  };
+}
