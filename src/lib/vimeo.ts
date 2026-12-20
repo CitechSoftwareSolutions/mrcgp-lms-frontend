@@ -1,3 +1,5 @@
+import { apiRequest } from "@/services/api";
+
 /**
  * Recordings are hosted on Vimeo and only the numeric video ID is stored. The server extracts the ID the
  * same way (and is the one that decides); this copy gives the admin instant feedback while pasting a link
@@ -69,6 +71,12 @@ export function formatDuration(secs: number | null | undefined): string {
 }
 
 export type VimeoDetails = {
+  /** False when Vimeo does not know the video (wrong link, or deleted) */
+  found: boolean;
+  /** False when Vimeo will not let the video play on the LMS site */
+  embedAllowed: boolean;
+  /** The LMS site Vimeo was asked about, e.g. lms.example.com */
+  site: string | null;
   title: string | null;
   description: string | null;
   thumbnailUrl: string | null;
@@ -77,25 +85,32 @@ export type VimeoDetails = {
 };
 
 /**
- * What Vimeo publishes about a video (its public oEmbed data): title, description, thumbnail and length. A
- * convenience for the admin forms: it answers only for videos Vimeo lets this site look up, and returns null
- * otherwise. Pass the pasted link when there is one, so an unlisted video's privacy code goes with it.
+ * What Vimeo publishes about a pasted video: title, description, thumbnail and length, and whether it may
+ * play on the LMS site. The server asks Vimeo on the site's behalf (Vimeo only answers for allowed sites,
+ * and browsers do not always say which site they are on). Returns null if the lookup fails.
  */
-export async function fetchVimeoDetails(videoId: string, link?: string): Promise<VimeoDetails | null> {
+export async function fetchVimeoDetails(link: string): Promise<VimeoDetails | null> {
   try {
-    const pasted = link?.trim();
-    const source = pasted && /^https?:\/\/([a-z0-9-]+\.)?vimeo\.com\//i.test(pasted) ? pasted : `https://vimeo.com/${videoId}`;
-    const url = `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(source)}&width=640`;
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const json = await res.json();
-    const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
-    const duration = Number(json.duration);
+    const res = await apiRequest<{
+      data: {
+        found: boolean;
+        embed_allowed: boolean;
+        site: string | null;
+        title: string | null;
+        description: string | null;
+        thumbnail_url: string | null;
+        duration_secs: number | null;
+      };
+    }>(`/api/recordings/vimeo-details?link=${encodeURIComponent(link.trim())}`, { cache: "no-store" });
+    const d = res.data;
     return {
-      title: text(json.title),
-      description: text(json.description),
-      thumbnailUrl: typeof json.thumbnail_url === "string" && /^https?:\/\//.test(json.thumbnail_url) ? json.thumbnail_url : null,
-      durationSecs: Number.isFinite(duration) && duration > 0 ? Math.round(duration) : null,
+      found: d.found,
+      embedAllowed: d.embed_allowed,
+      site: d.site,
+      title: d.title,
+      description: d.description,
+      thumbnailUrl: d.thumbnail_url,
+      durationSecs: d.duration_secs,
     };
   } catch {
     return null;

@@ -52,7 +52,7 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
 
   const vimeoId = parseVimeoVideoId(vimeoLink);
   const vimeoDetails = useKeyedLoad(vimeoId ? `vimeo:${vimeoLink.trim()}` : null, () =>
-    fetchVimeoDetails(vimeoId as string, vimeoLink)
+    fetchVimeoDetails(vimeoLink)
   );
   const details = vimeoId ? vimeoDetails.value : null;
 
@@ -168,13 +168,33 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
 
             {vimeoId ? (
               <div className="space-y-2">
-                <p className="text-xs text-slate-600 dark:text-slate-400 m-0">
-                  {vimeoDetails.loading && !details
-                    ? "Reading the video's details from Vimeo..."
-                    : details
-                      ? "Title, description, thumbnail and length filled in from Vimeo where the fields were empty. You can still edit them."
-                      : "Vimeo did not share this video's details (it may be private or not allowed on this site). Fill them in by hand."}
-                </p>
+                {vimeoDetails.loading && !details ? (
+                  <p className="text-xs text-slate-600 dark:text-slate-400 m-0">Reading the video&apos;s details from Vimeo...</p>
+                ) : details?.found && details.embedAllowed ? (
+                  <p className="text-xs text-slate-600 dark:text-slate-400 m-0">
+                    Filled in from Vimeo where the fields were empty:{" "}
+                    {[
+                      details.title && "title",
+                      details.description && "description",
+                      details.thumbnailUrl && "thumbnail",
+                      details.durationSecs && "length",
+                    ]
+                      .filter(Boolean)
+                      .join(", ") || "nothing (Vimeo has no details for this video)"}
+                    . You can still edit them.
+                  </p>
+                ) : details?.found ? (
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-lg px-3 py-2 m-0">
+                    Vimeo will not let this video play on <span className="font-mono">{details.site || "this site"}</span>, so
+                    students cannot watch it and its details cannot be read. On Vimeo, open the video&apos;s privacy settings
+                    and add <span className="font-mono">{details.site || "this site"}</span> under &ldquo;Where can this be
+                    embedded&rdquo; (Specific domains), then paste the link again.
+                  </p>
+                ) : (
+                  <p className="text-xs text-slate-600 dark:text-slate-400 m-0">
+                    Vimeo did not share this video&apos;s details (check the link, or that the video still exists). Fill them in by hand.
+                  </p>
+                )}
                 <p className="text-xs text-slate-600 dark:text-slate-400 m-0">
                   {detectedDuration === undefined ? (
                     'Reading the length from Vimeo...'
