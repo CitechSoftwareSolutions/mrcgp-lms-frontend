@@ -70,22 +70,32 @@ export function formatDuration(secs: number | null | undefined): string {
 
 export type VimeoDetails = {
   title: string | null;
+  description: string | null;
   thumbnailUrl: string | null;
+  /** Length in seconds, when Vimeo reports it */
+  durationSecs: number | null;
 };
 
 /**
- * The title and thumbnail Vimeo publishes for a video (its public oEmbed data). This is a convenience for the
- * admin forms: it answers only for videos Vimeo lets this site look up, and returns null otherwise.
+ * What Vimeo publishes about a video (its public oEmbed data): title, description, thumbnail and length. A
+ * convenience for the admin forms: it answers only for videos Vimeo lets this site look up, and returns null
+ * otherwise. Pass the pasted link when there is one, so an unlisted video's privacy code goes with it.
  */
-export async function fetchVimeoDetails(videoId: string): Promise<VimeoDetails | null> {
+export async function fetchVimeoDetails(videoId: string, link?: string): Promise<VimeoDetails | null> {
   try {
-    const url = `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(`https://vimeo.com/${videoId}`)}&width=640`;
+    const pasted = link?.trim();
+    const source = pasted && /^https?:\/\/([a-z0-9-]+\.)?vimeo\.com\//i.test(pasted) ? pasted : `https://vimeo.com/${videoId}`;
+    const url = `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(source)}&width=640`;
     const res = await fetch(url);
     if (!res.ok) return null;
     const json = await res.json();
+    const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
+    const duration = Number(json.duration);
     return {
-      title: typeof json.title === 'string' && json.title.trim() ? json.title.trim() : null,
-      thumbnailUrl: typeof json.thumbnail_url === 'string' && /^https?:\/\//.test(json.thumbnail_url) ? json.thumbnail_url : null,
+      title: text(json.title),
+      description: text(json.description),
+      thumbnailUrl: typeof json.thumbnail_url === "string" && /^https?:\/\//.test(json.thumbnail_url) ? json.thumbnail_url : null,
+      durationSecs: Number.isFinite(duration) && duration > 0 ? Math.round(duration) : null,
     };
   } catch {
     return null;
