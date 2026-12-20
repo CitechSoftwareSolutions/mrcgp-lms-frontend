@@ -11,6 +11,7 @@ import { MaterialViewer } from "@/components/materials/MaterialViewer";
 import { useAuth } from "@/context/AuthContext";
 import { getCourseCoverUrl } from "@/utils/course";
 import { CourseCoverImage } from "@/components/courses/CourseCoverImage";
+import { groupModules } from "@/utils/subModules";
 import {
   ModuleSection,
   ModuleViewToggle,
@@ -101,6 +102,11 @@ function formatBytes(bytes: number | null): string {
  * Within a module the materials run oldest first, the order they were shared
  * in, which the server settles.
  */
+/** Main modules only: sub-modules open inside their main module */
+function mainModuleCount(modules: { parentModuleId?: number | null; moduleId: number }[]): number {
+  return groupModules(modules, (m) => m.moduleId, (m) => m.parentModuleId).length;
+}
+
 export default function StudentMaterialsPage() {
   const { user } = useAuth();
   const [materials, setMaterials] = useState<StudentMaterial[]>([]);
@@ -210,13 +216,25 @@ export default function StudentMaterialsPage() {
   const selectedCourse = courses.find((c) => Number(c.courseId) === Number(activeCourseId));
 
   // The modules screen, in the admin's order; empty modules stay listed.
-  const moduleCards = useMemo(() => selectedCourse?.modules ?? [], [selectedCourse]);
+  // Only main modules get a card; each counts its sub-modules' materials too.
+  const allModules = useMemo(() => selectedCourse?.modules ?? [], [selectedCourse]);
+  const moduleCards = useMemo(
+    () =>
+      groupModules(allModules, (m) => m.moduleId, (m) => m.parentModuleId).map(({ main, subs }) => ({
+        ...main,
+        materialCount: main.materialCount + subs.reduce((sum, s) => sum + s.materialCount, 0),
+        subs,
+      })),
+    [allModules]
+  );
   // A one-module course has no module step: the module is its whole content,
   // even when the address names only the course.
   const hasModuleStep = moduleCards.length > 1;
   const openModuleId: number | "" =
     moduleId === "" && moduleCards.length === 1 ? moduleCards[0].moduleId : moduleId;
-  const selectedModule = moduleCards.find((m) => m.moduleId === openModuleId);
+  const selectedModule = allModules.find((m) => m.moduleId === openModuleId);
+  // The open main module's sub-modules, each shown as its own section
+  const openSubs = moduleCards.find((m) => m.moduleId === openModuleId)?.subs ?? [];
 
   // Inside a course, either the modules screen or one module's materials
   const isModuleList = !isCoursePicker && openModuleId === "";
@@ -267,7 +285,7 @@ export default function StudentMaterialsPage() {
     // Each course has its own modules and its own shelf of materials.
     goTo({
       course: course.courseId,
-      module: course.modules.length === 1 ? course.modules[0].moduleId : "",
+      module: mainModuleCount(course.modules) === 1 ? course.modules.find((m) => !m.parentModuleId)?.moduleId ?? "" : "",
       view: null,
     });
   };
@@ -358,6 +376,37 @@ export default function StudentMaterialsPage() {
   const hasSearchOrCategory = search.trim().length > 0 || category !== "";
   // With a single category there is nothing to choose between or to label.
   const showCategories = categories.length > 1;
+
+  // Materials of the open module itself; its sub-modules' come in their own sections
+  const openSubIds = new Set(openSubs.map((sub) => sub.moduleId));
+  const openOwnMaterials = materials.filter((m) => !openSubIds.has(m.module?.moduleId ?? -1));
+
+  // A sub-module inside its main module: foldable, with its materials
+  const renderSubSection = (
+    sub: { moduleId: number; moduleName: string; materialCount: number },
+    items: StudentMaterial[]
+  ) => (
+    <ModuleSection
+      key={sub.moduleId}
+      nested
+      title={sub.moduleName}
+      countLabel={
+        sub.materialCount === 0
+          ? "No materials yet"
+          : `${sub.materialCount} ${sub.materialCount === 1 ? "material" : "materials"}`
+      }
+      open={sections.isOpen(sub.moduleId)}
+      onToggle={() => sections.toggle(sub.moduleId)}
+    >
+      {items.length === 0 ? (
+        <p className="text-[11px] text-slate-400 dark:text-slate-500 m-0">
+          {sub.materialCount === 0 ? "No materials yet" : hasSearchOrCategory ? "No matching materials" : "Open the module card to see these."}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-2">{items.map((m) => renderMaterialCard(m))}</div>
+      )}
+    </ModuleSection>
+  );
 
   const renderMaterialCard = (material: StudentMaterial) => {
     const Icon = TYPE_ICONS[material.materialType] || FileText;
@@ -644,8 +693,8 @@ export default function StudentMaterialsPage() {
                       {course.courseName}
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 m-0">
-                      {course.modules.length > 1
-                        ? `${course.modules.length} modules · `
+                      {mainModuleCount(course.modules) > 1
+                        ? `${mainModuleCount(course.modules)} modules · `
                         : ""}
                       {course.materialCount}{" "}
                       {course.materialCount === 1 ? "material" : "materials"}
@@ -683,6 +732,11 @@ export default function StudentMaterialsPage() {
             <div className="flex flex-col gap-3">
               {moduleCards.map((card) => {
                 const items = materials.filter((m) => m.module?.moduleId === card.moduleId);
+                const subItems = card.subs.map((sub) => ({
+                  sub,
+                  items: materials.filter((m) => m.module?.moduleId === sub.moduleId),
+                }));
+                const shown = items.length + subItems.reduce((n, s) => n + s.items.length, 0);
                 return (
                   <ModuleSection
                     key={card.moduleId}
@@ -695,12 +749,15 @@ export default function StudentMaterialsPage() {
                     open={sections.isOpen(card.moduleId)}
                     onToggle={() => sections.toggle(card.moduleId)}
                   >
-                    {items.length === 0 ? (
+                    {shown === 0 && card.subs.length === 0 ? (
                       <p className="text-[11px] text-slate-400 dark:text-slate-500 m-0">
                         {card.materialCount === 0 ? "No materials yet" : "Switch to module cards to open this module."}
                       </p>
                     ) : (
-                      <div className="flex flex-col gap-2">{items.map((m) => renderMaterialCard(m))}</div>
+                      <div className="flex flex-col gap-2">
+                        {items.map((m) => renderMaterialCard(m))}
+                        {subItems.map(({ sub, items: list }) => renderSubSection(sub, list))}
+                      </div>
                     )}
                   </ModuleSection>
                 );
@@ -811,7 +868,7 @@ export default function StudentMaterialsPage() {
           </div>
 
           {/* Empty */}
-          {materials.length === 0 && (
+          {materials.length === 0 && openSubs.length === 0 && (
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-14 text-center flex flex-col items-center justify-center">
               <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mb-3">
                 <BookOpen className="w-6 h-6" />
@@ -829,9 +886,9 @@ export default function StudentMaterialsPage() {
 
           {/* This module's materials: the server orders them oldest first, so the
               number is the order they were shared in. */}
-          {materials.length > 0 && (
+          {openOwnMaterials.length > 0 && (
             <ol className="flex flex-col gap-2.5 m-0 p-0 list-none">
-              {materials.map((material, idx) => (
+              {openOwnMaterials.map((material, idx) => (
                 <li key={material.materialId} className="flex items-start gap-3">
                   <span className="w-6 h-6 mt-3 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center shrink-0">
                     {(pagination.page - 1) * pagination.limit + idx + 1}
@@ -840,6 +897,18 @@ export default function StudentMaterialsPage() {
                 </li>
               ))}
             </ol>
+          )}
+
+          {/* The module's sub-modules, each with its own materials */}
+          {openSubs.length > 0 && (
+            <div className="flex flex-col gap-2.5">
+              {openSubs.map((sub) =>
+                renderSubSection(
+                  sub,
+                  materials.filter((m) => m.module?.moduleId === sub.moduleId)
+                )
+              )}
+            </div>
           )}
 
           {/* Pagination */}

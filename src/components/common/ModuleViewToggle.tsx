@@ -81,7 +81,10 @@ export function ModuleSection({
   open,
   onToggle,
   children,
+  nested = false,
 }: {
+  /** A sub-module inside its main module: lighter and smaller */
+  nested?: boolean;
   title: string;
   /** e.g. "3 materials" or "No recordings yet" */
   countLabel: string;
@@ -90,21 +93,27 @@ export function ModuleSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
+    <section
+      className={
+        nested
+          ? "bg-slate-50/70 dark:bg-slate-800/30 rounded-lg border border-slate-200/80 dark:border-slate-800 overflow-hidden"
+          : "bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden"
+      }
+    >
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
+        className={`w-full flex items-center gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer ${nested ? "px-3 py-2" : "px-4 py-3"}`}
       >
         <span className="w-6 h-6 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <ChevronDown className={`w-4 h-4 transition-transform ${open ? "" : "-rotate-90"}`} />
         </span>
-        <span className="text-sm font-bold text-slate-900 dark:text-white flex-1 min-w-0 truncate">{title}</span>
+        <span className={`font-bold text-slate-900 dark:text-white flex-1 min-w-0 truncate ${nested ? "text-xs" : "text-sm"}`}>{title}</span>
         <span className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">{countLabel}</span>
       </button>
       {open && (
-        <div className="border-t border-slate-100 dark:border-slate-800 px-4 py-3">{children}</div>
+        <div className={`border-t border-slate-100 dark:border-slate-800 ${nested ? "px-3 py-2.5" : "px-4 py-3"}`}>{children}</div>
       )}
     </section>
   );
