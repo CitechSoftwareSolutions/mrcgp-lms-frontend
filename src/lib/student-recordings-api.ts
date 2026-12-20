@@ -52,6 +52,8 @@ export type SinglePlayerResponse = {
     thumbnail_url?: string | null;
     duration_secs: number;
     module_id: number;
+    /** Set when the recording is in a sub-module: its main module */
+    parent_module_id?: number | null;
     course_id?: number | null;
     module_name: string;
     course_name: string;

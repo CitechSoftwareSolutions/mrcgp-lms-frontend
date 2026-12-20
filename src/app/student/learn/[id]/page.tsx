@@ -549,7 +549,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
     (user?.userId ? `STU-${user.userId}` : '');
   const phoneNumber = data.watermark?.phone_number || user?.phone || '';
   const backHref = rec.course_id
-    ? `/student/learn?course=${rec.course_id}&module=${rec.module_id}`
+    ? `/student/learn?course=${rec.course_id}&module=${rec.parent_module_id ?? rec.module_id}`
     : "/student/learn";
   const sidebar = data.module_sidebar;
   const recordingsList = sidebar?.recordings || [];
