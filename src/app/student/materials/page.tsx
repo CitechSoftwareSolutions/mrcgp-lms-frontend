@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -124,8 +125,7 @@ export default function StudentMaterialsPage() {
   const [viewMode, setViewMode] = useModuleViewMode("student-materials-view");
   const sections = useCollapsedModules();
 
-  // Reading a TEXT material inline rather than downloading it.
-  const [openTextId, setOpenTextId] = useState<number | null>(null);
+  const router = useRouter();
   // Which material is being downloaded, and why the last attempt failed.
   const [openingId, setOpeningId] = useState<number | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
@@ -327,9 +327,9 @@ export default function StudentMaterialsPage() {
     if (material.isPaymentLocked) return;
     if (material.viewPath) {
       handleView(material);
-    } else if (material.materialType === "TEXT" && material.textContent) {
-      setOpenTextId(openTextId === material.materialId ? null : material.materialId);
-      recordOpen(material);
+    } else if (material.materialType === "TEXT") {
+      // A written note is read as its own page; that page records the opening.
+      router.push(`/student/materials/${material.materialId}`);
     } else if (material.materialType === "LINK" && material.externalUrl) {
       window.open(material.externalUrl, "_blank", "noopener,noreferrer");
       recordOpen(material);
@@ -472,12 +472,6 @@ export default function StudentMaterialsPage() {
           )}
         </div>
 
-        {/* Inline body for typed notes */}
-        {!isLocked && isText && openTextId === material.materialId && material.textContent && (
-          <p className="text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap bg-slate-50 dark:bg-slate-800/60 rounded-lg p-3 mx-4 mb-4 mt-0">
-            {material.textContent}
-          </p>
-        )}
       </article>
     );
   };
