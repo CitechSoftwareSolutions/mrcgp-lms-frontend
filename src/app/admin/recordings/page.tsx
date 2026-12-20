@@ -8,6 +8,7 @@ import { RecordingCardsMobile } from '@/components/recordings/RecordingCardsMobi
 import { RecordingDetailDrawer } from '@/components/recordings/RecordingDetailDrawer';
 import { useKeyedLoad } from '@/components/recordings/useKeyedLoad';
 import { MaterialPaginationBar } from '@/components/materials/MaterialPaginationBar';
+import { groupModules } from '@/utils/subModules';
 import {
   BrowserCourse,
   CourseCards,
@@ -33,6 +34,7 @@ import {
   fetchRecordingsApi,
   updateRecordingApi,
   type RecordingItem,
+  type RecordingOverviewModule,
 } from '@/lib/recordings-api';
 
 const PAGE_SIZE = 10;
@@ -54,16 +56,31 @@ export default function AdminRecordingsPage() {
         name: c.course_name,
         coverImageKey: c.cover_image_key,
         count: c.recording_count,
-        modules: c.modules.map((m) => ({
-          id: m.module_id,
-          name: m.module_name,
-          count: m.recording_count,
-          inactive: m.status === 'INACTIVE',
-          note: m.hidden_count > 0 ? `${m.hidden_count} hidden` : undefined,
-        })),
+        // Main modules get a card, counting their sub-modules' recordings too
+        modules: groupModules(c.modules, (m) => m.module_id, (m) => m.parent_module_id).map(({ main, subs }) => {
+          const hidden = main.hidden_count + subs.reduce((n, sub) => n + sub.hidden_count, 0);
+          return {
+            id: main.module_id,
+            name: main.module_name,
+            count: main.recording_count + subs.reduce((n, sub) => n + sub.recording_count, 0),
+            inactive: main.status === 'INACTIVE',
+            note: hidden > 0 ? `${hidden} hidden` : undefined,
+          };
+        }),
       })),
     [overview.latest]
   );
+  // Each main module's sub-modules, listed in sections inside it
+  const subModules = useMemo(() => {
+    const map = new Map<number, RecordingOverviewModule[]>();
+    for (const c of overview.latest ?? []) {
+      for (const { main, subs } of groupModules(c.modules, (m) => m.module_id, (m) => m.parent_module_id)) {
+        map.set(main.module_id, subs);
+      }
+    }
+    return map;
+  }, [overview.latest]);
+  const subsOf = (moduleId: number | '') => (moduleId === '' ? [] : subModules.get(moduleId) ?? []);
   const nav = useCourseModuleNav(courses);
   // Module cards, or every module open in one list; remembered in this browser.
   const [viewMode, setViewMode] = useModuleViewMode('admin-recordings-view');
@@ -123,6 +140,11 @@ export default function AdminRecordingsPage() {
     recordings.reload();
   };
 
+  // The open module's sub-modules, and its own recordings without theirs
+  const openSubs = nav.isItemList ? subsOf(nav.moduleId) : [];
+  const openSubIds = new Set(openSubs.map((sub) => sub.module_id));
+  const ownItems = items.filter((r) => !openSubIds.has(r.module_id));
+
   const handleToggleVisibility = async (rec: RecordingItem) => {
     const next = rec.visibility === 'VISIBLE' ? 'HIDDEN' : 'VISIBLE';
     try {
@@ -179,6 +201,55 @@ export default function AdminRecordingsPage() {
   const visibleCourses = courses.filter((c) => c.name.toLowerCase().includes(courseSearch.trim().toLowerCase()));
   const overviewLoading = overview.loading && !overview.latest;
 
+
+  // A module's recordings: a table on wide screens, cards on phones
+  const renderTables = (list: RecordingItem[], isLoading: boolean, isFiltering: boolean) => (
+    <>
+      <RecordingTable
+        recordings={list}
+        isLoading={isLoading}
+        onViewDetails={setDetailRecording}
+        onEditClick={goToEdit}
+        onDeleteClick={setDeleteTarget}
+        onToggleVisibility={handleToggleVisibility}
+        onCreateClick={goToAdd}
+        isFiltering={isFiltering}
+      />
+      <RecordingCardsMobile
+        recordings={list}
+        isLoading={isLoading}
+        onViewDetails={setDetailRecording}
+        onEditClick={goToEdit}
+        onDeleteClick={setDeleteTarget}
+        onToggleVisibility={handleToggleVisibility}
+      />
+    </>
+  );
+
+  // A sub-module inside its main module: foldable, with its recordings
+  const renderSubSection = (sub: RecordingOverviewModule, list: RecordingItem[]) => (
+    <ModuleSection
+      key={sub.module_id}
+      nested
+      title={sub.status === 'INACTIVE' ? `${sub.module_name} (inactive)` : sub.module_name}
+      countLabel={
+        (sub.recording_count === 0
+          ? 'No recordings yet'
+          : `${sub.recording_count} ${sub.recording_count === 1 ? 'recording' : 'recordings'}`) +
+        (sub.hidden_count > 0 ? ` · ${sub.hidden_count} hidden` : '')
+      }
+      open={sections.isOpen(sub.module_id)}
+      onToggle={() => sections.toggle(sub.module_id)}
+    >
+      {list.length === 0 ? (
+        <p className="text-[11px] text-slate-400 dark:text-slate-500 m-0">
+          {sub.recording_count === 0 ? 'No recordings yet' : search.trim() ? 'No recordings match the search.' : 'Not on this page.'}
+        </p>
+      ) : (
+        renderTables(list, false, false)
+      )}
+    </ModuleSection>
+  );
   return (
     <div className="space-y-6 font-sans text-slate-800 dark:text-slate-200 pb-12">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
@@ -224,6 +295,7 @@ export default function AdminRecordingsPage() {
           {recordings.error && errorBox('Failed to load recordings', recordings.error, recordings.reload)}
           {nav.modules.map((mod) => {
             const moduleItems = items.filter((r) => r.module_id === mod.id);
+            const subs = subsOf(mod.id);
             return (
               <ModuleSection
                 key={mod.id}
@@ -237,31 +309,15 @@ export default function AdminRecordingsPage() {
               >
                 {recordings.loading && !recordings.value ? (
                   <p className="text-[11px] text-slate-400 m-0">Loading...</p>
-                ) : moduleItems.length === 0 ? (
+                ) : moduleItems.length === 0 && subs.length === 0 ? (
                   <p className="text-[11px] text-slate-400 dark:text-slate-500 m-0">
                     {mod.count === 0 ? 'No recordings yet' : 'Open this module from the card view to see its recordings.'}
                   </p>
                 ) : (
-                  <>
-                    <RecordingTable
-                      recordings={moduleItems}
-                      isLoading={false}
-                      onViewDetails={setDetailRecording}
-                      onEditClick={goToEdit}
-                      onDeleteClick={setDeleteTarget}
-                      onToggleVisibility={handleToggleVisibility}
-                      onCreateClick={goToAdd}
-                      isFiltering={false}
-                    />
-                    <RecordingCardsMobile
-                      recordings={moduleItems}
-                      isLoading={false}
-                      onViewDetails={setDetailRecording}
-                      onEditClick={goToEdit}
-                      onDeleteClick={setDeleteTarget}
-                      onToggleVisibility={handleToggleVisibility}
-                    />
-                  </>
+                  <div className="flex flex-col gap-2">
+                    {moduleItems.length > 0 && renderTables(moduleItems, false, false)}
+                    {subs.map((sub) => renderSubSection(sub, items.filter((r) => r.module_id === sub.module_id)))}
+                  </div>
                 )}
               </ModuleSection>
             );
@@ -302,26 +358,13 @@ export default function AdminRecordingsPage() {
           {recordings.error ? (
             errorBox('Failed to load recordings', recordings.error, recordings.reload)
           ) : (
-            <>
-              <RecordingTable
-                recordings={items}
-                isLoading={recordings.loading}
-                onViewDetails={setDetailRecording}
-                onEditClick={goToEdit}
-                onDeleteClick={setDeleteTarget}
-                onToggleVisibility={handleToggleVisibility}
-                onCreateClick={goToAdd}
-                isFiltering={Boolean(search.trim())}
-              />
-              <RecordingCardsMobile
-                recordings={items}
-                isLoading={recordings.loading}
-                onViewDetails={setDetailRecording}
-                onEditClick={goToEdit}
-                onDeleteClick={setDeleteTarget}
-                onToggleVisibility={handleToggleVisibility}
-              />
-            </>
+            <div className="flex flex-col gap-3">
+              {/* The module's own recordings; its sub-modules' follow in sections */}
+              {(openSubs.length === 0 || ownItems.length > 0 || recordings.loading) &&
+                renderTables(ownItems, recordings.loading, Boolean(search.trim()))}
+              {!recordings.loading &&
+                openSubs.map((sub) => renderSubSection(sub, items.filter((r) => r.module_id === sub.module_id)))}
+            </div>
           )}
 
           {pagination && items.length > 0 && (
