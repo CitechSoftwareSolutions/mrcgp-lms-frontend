@@ -37,7 +37,8 @@ export type StudentRecordingCourse = {
   course_name: string;
   cover_image_key: string | null;
   recording_count: number;
-  modules: { module_id: number; module_name: string; recording_count: number }[];
+  /** In the admin's order; a sub-module carries its main module's id */
+  modules: { module_id: number; module_name: string; parent_module_id?: number | null; recording_count: number }[];
 };
 
 export type SinglePlayerResponse = {

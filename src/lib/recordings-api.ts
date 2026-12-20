@@ -125,6 +125,8 @@ export type RecordingOverviewModule = {
   module_name: string;
   module_order: number;
   status: 'ACTIVE' | 'INACTIVE';
+  /** Set on a sub-module: the main module it sits under */
+  parent_module_id?: number | null;
   recording_count: number;
   hidden_count: number;
 };

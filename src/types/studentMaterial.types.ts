@@ -84,6 +84,8 @@ export interface StudentMaterialModule {
   moduleName: string;
   moduleOrder: number;
   description: string | null;
+  /** Set on a sub-module: the main module it sits under */
+  parentModuleId?: number | null;
   /** Visible materials in this module; 0 shows as "No materials yet". */
   materialCount: number;
 }

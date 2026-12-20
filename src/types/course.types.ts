@@ -105,6 +105,8 @@ export interface CourseModule {
   description?: string | null;
   status: "ACTIVE" | "INACTIVE";
   contentType?: ModuleContentType;
+  /** Set on a sub-module: the main module it sits under */
+  parentModuleId?: number | null;
   bannerImageUrl?: string | null;
   curriculumText?: string | null;
   curriculumPdfUrl?: string | null;
@@ -112,6 +114,8 @@ export interface CourseModule {
 
 export interface CreateModuleInput {
   moduleName: string;
+  /** Creates a sub-module under this main module; it takes the main module's type */
+  parentModuleId?: number | null;
   description?: string | null;
   status?: "ACTIVE" | "INACTIVE";
   contentType?: ModuleContentType;

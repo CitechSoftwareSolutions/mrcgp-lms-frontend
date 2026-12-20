@@ -100,6 +100,8 @@ export interface MaterialModule {
   moduleId: number;
   moduleName: string;
   courseId: number;
+  /** Set on a sub-module: the main module it sits under */
+  parentModuleId?: number | null;
 }
 
 export interface MaterialBatch {
@@ -198,6 +200,8 @@ export interface MaterialOverviewModule {
   moduleName: string;
   moduleOrder: number;
   status: "ACTIVE" | "INACTIVE";
+  /** Set on a sub-module: the main module it sits under */
+  parentModuleId?: number | null;
   summary: MaterialModuleSummary;
 }
 

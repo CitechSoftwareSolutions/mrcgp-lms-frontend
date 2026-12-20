@@ -253,6 +253,7 @@ export async function createCourseModule(
   if (input.description != null) formData.append("description", input.description);
   if (input.status) formData.append("status", input.status);
   if (input.contentType) formData.append("contentType", input.contentType);
+  if (input.parentModuleId) formData.append("parentModuleId", String(input.parentModuleId));
   if (input.curriculumText != null) formData.append("curriculumText", input.curriculumText);
   if (bannerFile) formData.append("banner", bannerFile);
   if (curriculumFile) formData.append("curriculum", curriculumFile);
