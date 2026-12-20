@@ -16,7 +16,7 @@ import {
   MATERIAL_TYPE_LABELS,
   UpdateMaterialInput,
 } from "../../types/material.types";
-import { moduleChoice } from "@/utils/subModules";
+import { ModuleSelect } from "@/components/common/ModuleSelect";
 
 // Vercel refuses request bodies over 4.5 MB, so a replacement file has to stay
 // under that once the form fields are added.
@@ -57,8 +57,6 @@ export function EditMaterialModal({ material, onClose, onSave }: EditMaterialMod
   const [textContent, setTextContent] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [modules, setModules] = useState<{ moduleId: number; moduleName: string; parentModuleId?: number | null }[]>([]);
-  // Main modules first; a chosen module's sub-modules in a second dropdown
-  const choice = moduleChoice(modules, (m) => m.moduleId, (m) => m.parentModuleId, moduleId);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -198,35 +196,12 @@ export function EditMaterialModal({ material, onClose, onSave }: EditMaterialMod
 
           {modules.length > 1 && (
             <div>
-              <label className={LABEL_CLASS}>Module</label>
-              <select
-                value={choice.mainId}
-                onChange={(e) => setModuleId(Number(e.target.value))}
-                className={FIELD_CLASS}
-              >
-                {choice.mains.map((m) => (
-                  <option key={m.moduleId} value={m.moduleId}>
-                    {m.moduleName}
-                  </option>
-                ))}
-              </select>
-              {choice.subs.length > 0 && choice.mainId !== "" && (
-                <>
-                  <label className={`${LABEL_CLASS} mt-3`}>Sub-module</label>
-                  <select
-                    value={moduleId}
-                    onChange={(e) => setModuleId(Number(e.target.value))}
-                    className={FIELD_CLASS}
-                  >
-                    <option value={choice.mainId}>None (the module itself)</option>
-                    {choice.subs.map((m) => (
-                      <option key={m.moduleId} value={m.moduleId}>
-                        {m.moduleName}
-                      </option>
-                    ))}
-                  </select>
-                </>
-              )}
+              <ModuleSelect
+                label="Module"
+                value={moduleId}
+                onChange={(next) => next !== "" && setModuleId(next)}
+                modules={modules}
+              />
             </div>
           )}
         </div>

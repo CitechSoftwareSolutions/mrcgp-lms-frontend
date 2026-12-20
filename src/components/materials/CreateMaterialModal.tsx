@@ -43,7 +43,7 @@ import { createMaterialsBulk } from "../../services/material.service";
 import { apiRequest } from "../../services/api";
 import { Course, ModuleContentType, moduleHolds } from "../../types/course.types";
 import { Batch } from "../../types/batch.types";
-import { moduleChoice } from "@/utils/subModules";
+import { ModuleSelect } from "@/components/common/ModuleSelect";
 
 interface CreateMaterialModalProps {
   isOpen: boolean;
@@ -211,8 +211,6 @@ export function CreateMaterialModal({
   // Fetch modules when course changes
   // REQUIREMENT 1: If course has only 1 module (single unified course), auto-assign moduleId!
   const isSingleModule = modules.length === 1;
-  // Main modules first; a chosen module's sub-modules in a second dropdown
-  const choice = moduleChoice(modules, (m) => m.moduleId, (m) => m.parentModuleId, moduleId);
 
   useEffect(() => {
     if (!selectedCourseId) {
@@ -573,29 +571,15 @@ export function CreateMaterialModal({
             {/* A one-module course has nothing to choose here */}
             {!isSingleModule &&
               (modules.length > 0 ? (
-                <>
-                  <UISelect
-                    label="Module"
-                    required
-                    disabled={!selectedCourseId}
-                    value={choice.mainId}
-                    placeholder={selectedCourseId ? "Choose a module" : "Pick a course first"}
-                    onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : "")}
-                    options={choice.mains.map((m) => ({ value: m.moduleId, label: m.moduleName }))}
-                  />
-                  {/* Only when the chosen module has sub-modules */}
-                  {choice.subs.length > 0 && choice.mainId !== "" && (
-                    <UISelect
-                      label="Sub-module"
-                      value={moduleId}
-                      onChange={(e) => setModuleId(e.target.value ? Number(e.target.value) : choice.mainId)}
-                      options={[
-                        { value: choice.mainId, label: "None (the module itself)" },
-                        ...choice.subs.map((m) => ({ value: m.moduleId, label: m.moduleName })),
-                      ]}
-                    />
-                  )}
-                </>
+                <ModuleSelect
+                  label="Module"
+                  required
+                  disabled={!selectedCourseId}
+                  value={moduleId}
+                  placeholder={selectedCourseId ? "Choose a module" : "Pick a course first"}
+                  onChange={setModuleId}
+                  modules={modules}
+                />
               ) : (
                 <Input
                   label="Module ID"
