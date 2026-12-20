@@ -52,6 +52,17 @@ export async function getMyMaterials(
 }
 
 /**
+ * One material the signed-in student may open (with a written note's text).
+ * Calls GET /api/students/materials/:materialId
+ */
+export async function getMyMaterial(materialId: number): Promise<StudentMaterial> {
+  const response = await apiRequest<{ success: boolean; data: StudentMaterial }>(
+    `/api/students/materials/${materialId}`
+  );
+  return response.data;
+}
+
+/**
  * Record that the student opened a material.
  * Calls POST /api/students/materials/:materialId/opened
  */
