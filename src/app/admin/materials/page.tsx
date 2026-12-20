@@ -38,12 +38,14 @@ import {
 } from "@/services/material.service";
 import { ApiError } from "@/services/api";
 import { getCourseCoverUrl } from "@/utils/course";
+import { groupModules } from "@/utils/subModules";
 import {
   Material,
   MaterialCategory,
   MaterialPagination,
   MaterialOverviewCourse,
   MaterialOverviewModule,
+  MaterialModuleSummary,
   CreateMaterialInput,
   CreateMaterialBulkInput,
   UpdateMaterialInput,
@@ -99,6 +101,20 @@ function SummaryChip({ label, value, className }: { label: string; value: number
  * its modules, then work with that module's materials. A course with a single
  * module goes straight to its materials.
  */
+/** Main modules only: sub-modules are listed inside their main module */
+function mainModules<T extends { moduleId: number; parentModuleId?: number | null }>(list: T[]): T[] {
+  return groupModules(list, (m) => m.moduleId, (m) => m.parentModuleId).map((g) => g.main);
+}
+
+/** Two module summaries added together */
+function addSummaries(a: MaterialModuleSummary, b: MaterialModuleSummary): MaterialModuleSummary {
+  const byCategory = { ...a.byCategory };
+  for (const key of Object.keys(b.byCategory) as (keyof typeof byCategory)[]) {
+    byCategory[key] = (byCategory[key] ?? 0) + (b.byCategory[key] ?? 0);
+  }
+  return { total: a.total + b.total, hidden: a.hidden + b.hidden, noDownload: a.noDownload + b.noDownload, byCategory };
+}
+
 export default function AdminMaterialsPage() {
   // Courses and modules, with each module's material summary
   const [overview, setOverview] = useState<MaterialOverviewCourse[]>([]);
@@ -177,12 +193,26 @@ export default function AdminMaterialsPage() {
   }, [loadOverview]);
 
   const selectedCourse = overview.find((c) => c.courseId === courseId);
-  const modules = useMemo(() => selectedCourse?.modules ?? [], [selectedCourse]);
+  // Main modules get a card; each one's summary also counts its sub-modules
+  const allModules = useMemo(() => selectedCourse?.modules ?? [], [selectedCourse]);
+  const modules = useMemo(
+    () =>
+      groupModules(allModules, (m) => m.moduleId, (m) => m.parentModuleId).map(({ main, subs }) => ({
+        ...main,
+        summary: subs.reduce((sum, sub) => addSummaries(sum, sub.summary), main.summary),
+        subs,
+      })),
+    [allModules]
+  );
   // A one-module course has no module screen: the module is its content
   const hasModuleStep = modules.length > 1;
   const openModuleId: number | "" =
     moduleId === "" && modules.length === 1 ? modules[0].moduleId : moduleId;
-  const selectedModule = modules.find((m) => m.moduleId === openModuleId);
+  const selectedModule =
+    modules.find((m) => m.moduleId === openModuleId) ?? allModules.find((m) => m.moduleId === openModuleId);
+  // The open main module's sub-modules, each listed in its own section
+  const openSubs = modules.find((m) => m.moduleId === openModuleId)?.subs ?? [];
+  const openSubIds = new Set(openSubs.map((sub) => sub.moduleId));
 
   const isCourseList = courseId === "";
   const isModuleList = !isCourseList && openModuleId === "";
@@ -264,7 +294,7 @@ export default function AdminMaterialsPage() {
   const openCourse = (course: MaterialOverviewCourse) =>
     goTo({
       course: course.courseId,
-      module: course.modules.length === 1 ? course.modules[0].moduleId : "",
+      module: mainModules(course.modules).length === 1 ? mainModules(course.modules)[0].moduleId : "",
     });
 
   const goBack = () => {
@@ -387,6 +417,43 @@ export default function AdminMaterialsPage() {
   );
 
   // The module's categories; the filter only offers these, and none when one
+  // A module's material rows, with every action
+  const renderRows = (list: Material[]) => (
+    <MaterialRowList
+      materials={list}
+      onViewDetails={(mat) => setDetailMaterial(mat)}
+      onOpenFile={handleOpenFile}
+      onEdit={(mat) => setEditMaterial(mat)}
+      onToggleVisibility={handleToggleVisibility}
+      onToggleDownload={handleToggleDownload}
+      onToggleWatermark={handleToggleWatermark}
+      onDelete={(mat) => setDeleteModalMaterial(mat)}
+    />
+  );
+
+  // A sub-module inside its main module: foldable, with its materials
+  const renderSubSection = (sub: MaterialOverviewModule, list: Material[]) => (
+    <ModuleSection
+      key={sub.moduleId}
+      nested
+      title={sub.status === "INACTIVE" ? `${sub.moduleName} (inactive)` : sub.moduleName}
+      countLabel={
+        (sub.summary.total === 0 ? "No materials yet" : plural(sub.summary.total, "material")) +
+        (sub.summary.hidden > 0 ? ` · ${sub.summary.hidden} hidden` : "")
+      }
+      open={sections.isOpen(sub.moduleId)}
+      onToggle={() => sections.toggle(sub.moduleId)}
+    >
+      {list.length === 0 ? (
+        <p className="text-[11px] text-slate-400 dark:text-slate-500 m-0">
+          {sub.summary.total === 0 ? "No materials yet" : search || category ? "No materials match the search." : "Not on this page."}
+        </p>
+      ) : (
+        renderRows(list)
+      )}
+    </ModuleSection>
+  );
+
   const moduleCategories = selectedModule
     ? MATERIAL_CATEGORIES.filter((c) => selectedModule.summary.byCategory[c] > 0)
     : [];
@@ -531,7 +598,7 @@ export default function AdminMaterialsPage() {
                         {course.courseName}
                       </span>
                       <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        {plural(course.modules.length, "module")} · {plural(course.materialCount, "material")}
+                        {plural(mainModules(course.modules).length, "module")} · {plural(course.materialCount, "material")}
                       </span>
                     </div>
                     <ChevronRightIcon className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0 mt-0.5" />
@@ -555,6 +622,8 @@ export default function AdminMaterialsPage() {
             {materialsError && errorBox(materialsError, loadMaterials)}
             {modules.map((module) => {
               const items = materials.filter((m) => m.moduleId === module.moduleId);
+              const subIds = new Set(module.subs.map((sub) => sub.moduleId));
+              const shown = items.length + materials.filter((m) => subIds.has(m.moduleId)).length;
               return (
                 <ModuleSection
                   key={module.moduleId}
@@ -568,21 +637,17 @@ export default function AdminMaterialsPage() {
                 >
                   {materialsLoading && materials.length === 0 ? (
                     <p className="text-[11px] text-slate-400 m-0">Loading...</p>
-                  ) : items.length === 0 ? (
+                  ) : shown === 0 && module.subs.length === 0 ? (
                     <p className="text-[11px] text-slate-400 dark:text-slate-500 m-0">
                       {module.summary.total === 0 ? "No materials yet" : "Open this module from the card view to see its materials."}
                     </p>
                   ) : (
-                    <MaterialRowList
-                      materials={items}
-                      onViewDetails={(mat) => setDetailMaterial(mat)}
-                      onOpenFile={handleOpenFile}
-                      onEdit={(mat) => setEditMaterial(mat)}
-                      onToggleVisibility={handleToggleVisibility}
-                      onToggleDownload={handleToggleDownload}
-                      onToggleWatermark={handleToggleWatermark}
-                      onDelete={(mat) => setDeleteModalMaterial(mat)}
-                    />
+                    <div className="flex flex-col gap-2">
+                      {items.length > 0 && renderRows(items)}
+                      {module.subs.map((sub) =>
+                        renderSubSection(sub, materials.filter((m) => m.moduleId === sub.moduleId))
+                      )}
+                    </div>
                   )}
                 </ModuleSection>
               );
@@ -683,7 +748,7 @@ export default function AdminMaterialsPage() {
             <div className="flex justify-center py-12">
               <MedicalDNALoader size={44} speed={2.2} text="Loading Materials..." />
             </div>
-          ) : materials.length === 0 && !materialsError ? (
+          ) : materials.length === 0 && openSubs.length === 0 && !materialsError ? (
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 p-10 text-center flex flex-col items-center gap-3">
               <BookOpenIcon className="w-6 h-6 text-slate-400" />
               <p className="text-xs text-slate-500 dark:text-slate-400 m-0">
@@ -696,16 +761,12 @@ export default function AdminMaterialsPage() {
               )}
             </div>
           ) : (
-            <MaterialRowList
-              materials={materials}
-              onViewDetails={(mat) => setDetailMaterial(mat)}
-              onOpenFile={handleOpenFile}
-              onEdit={(mat) => setEditMaterial(mat)}
-              onToggleVisibility={handleToggleVisibility}
-              onToggleDownload={handleToggleDownload}
-              onToggleWatermark={handleToggleWatermark}
-              onDelete={(mat) => setDeleteModalMaterial(mat)}
-            />
+            <div className="flex flex-col gap-3">
+              {renderRows(materials.filter((m) => !openSubIds.has(m.moduleId)))}
+              {openSubs.map((sub) =>
+                renderSubSection(sub, materials.filter((m) => m.moduleId === sub.moduleId))
+              )}
+            </div>
           )}
 
           {pagination.totalPages > 1 && (
