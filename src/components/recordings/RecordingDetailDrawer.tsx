@@ -1,5 +1,6 @@
 import React from 'react';
 import type { RecordingItem } from '@/lib/recordings-api';
+import { recordingBatchLabel } from '@/lib/recordings-api';
 import { formatDuration } from '@/lib/vimeo';
 import { useSystemDateFormat } from '@/lib/date-utils';
 import { Drawer } from '@/components/ui/Drawer';
@@ -45,7 +46,7 @@ export function RecordingDetailDrawer({
       isOpen={isOpen}
       onClose={onClose}
       title={recording.title}
-      subtitle={`${recording.course_name} · ${recording.batch_name}`}
+      subtitle={`${recording.course_name} · ${recordingBatchLabel(recording)}`}
       width="xl"
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -99,7 +100,7 @@ export function RecordingDetailDrawer({
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
           <Field label="Course">{recording.course_name}</Field>
-          <Field label="Batch">{recording.batch_name}</Field>
+          <Field label="Batch">{recording.batch_name || 'No batch yet: students cannot see it until one is assigned'}</Field>
           <Field label="Module">{recording.module_name}</Field>
           <Field label="Duration">{formatDuration(recording.duration_secs)}</Field>
           <Field label="Visibility">

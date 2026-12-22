@@ -6,6 +6,7 @@ import {
   CreateMaterialBulkInput,
   UpdateMaterialInput,
   ApiResponse,
+  MaterialOverviewCourse,
 } from "../types/material.types";
 import { apiRequest, API_ORIGIN } from "./api";
 
@@ -24,7 +25,7 @@ export async function createMaterialsBulk(
     }
     return {
       moduleId: input.moduleId,
-      batchId: input.batchId,
+      ...(input.batchId !== undefined && input.batchId !== null && { batchId: input.batchId }),
       ...(input.batchIds && input.batchIds.length > 0 && { batchIds: input.batchIds }),
       audienceTeams: input.audienceTeams ?? [],
       category: input.category,
@@ -115,7 +116,7 @@ export async function getMaterialById(materialId: number): Promise<Material> {
  * Create a new material.
  *
  * Carries an uploaded file (PDF / DOCUMENT / IMAGE), an external URL (LINK) or
- * typed summary text (TEXT, which the backend renders into a PDF).
+ * a written note (TEXT: formatted HTML students read as a page; the backend also makes a PDF copy).
  * Calls POST /api/materials
  */
 export async function createMaterial(
@@ -124,7 +125,9 @@ export async function createMaterial(
   const formData = new FormData();
 
   formData.append("moduleId", input.moduleId.toString());
-  formData.append("batchId", input.batchId.toString());
+  if (input.batchId !== undefined && input.batchId !== null) {
+    formData.append("batchId", input.batchId.toString());
+  }
   if (input.batchIds && input.batchIds.length > 0) {
     formData.append("batchIds", JSON.stringify(input.batchIds));
   }
@@ -190,7 +193,9 @@ export async function updateMaterial(
   if (input.title) formData.append("title", input.title);
   if (input.description !== undefined) formData.append("description", input.description);
   if (input.moduleId) formData.append("moduleId", input.moduleId.toString());
-  if (input.batchId) formData.append("batchId", input.batchId.toString());
+  if (input.batchId !== undefined) {
+    formData.append("batchId", input.batchId === null ? "" : input.batchId.toString());
+  }
   if (input.category) formData.append("category", input.category);
   if (input.materialType) formData.append("materialType", input.materialType);
   // An explicit null unfiles the material from its week; undefined leaves it be.
@@ -203,6 +208,9 @@ export async function updateMaterial(
   if (input.allowDownload !== undefined) {
     formData.append("allowDownload", String(input.allowDownload));
   }
+  if (input.showWatermark !== undefined) {
+    formData.append("showWatermark", String(input.showWatermark));
+  }
   if (input.pageCount !== undefined && input.pageCount !== null) {
     formData.append("pageCount", input.pageCount.toString());
   }
@@ -210,7 +218,8 @@ export async function updateMaterial(
     formData.append("version", input.version.toString());
   }
   if (input.visibility) formData.append("visibility", input.visibility);
-  if (input.deadlineAt) formData.append("deadlineAt", input.deadlineAt);
+  // An empty value clears the deadline; undefined leaves it be.
+  if (input.deadlineAt !== undefined) formData.append("deadlineAt", input.deadlineAt ?? "");
   if (input.status) formData.append("status", input.status);
 
   const response = await apiRequest<ApiResponse<Material>>(
@@ -222,6 +231,42 @@ export async function updateMaterial(
   );
 
   return response.data;
+}
+
+/**
+ * Every course with its modules and each module's material summary.
+ * Calls GET /api/materials/overview
+ */
+export async function getMaterialOverview(): Promise<MaterialOverviewCourse[]> {
+  const response = await apiRequest<ApiResponse<MaterialOverviewCourse[]>>("/api/materials/overview");
+  return response.data || [];
+}
+
+/**
+ * Open or save a material's file as an administrator.
+ *
+ * The download endpoint needs the login token, which a plain link cannot send,
+ * so the short-lived file link is fetched first. "open" shows PDFs and images
+ * in a new tab; "download" saves the file without leaving the page.
+ */
+export async function openMaterialFile(materialId: number, mode: "open" | "download"): Promise<void> {
+  // Opened before the request: a tab opened after an await is often blocked
+  // as a pop-up.
+  const tab = mode === "open" ? window.open("", "_blank") : null;
+  try {
+    const response = await apiRequest<ApiResponse<{ url: string }>>(
+      `/api/materials/${materialId}/download?format=json${mode === "open" ? "&inline=1" : ""}`
+    );
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = response.data.url;
+    } else {
+      window.location.assign(response.data.url);
+    }
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
 }
 
 /**

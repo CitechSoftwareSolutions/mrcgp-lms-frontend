@@ -27,7 +27,7 @@ import {
   parseCourseOverviewMetadata,
   serializeCourseOverviewMetadata,
 } from "./CourseProgramOverview";
-import { updateCourseModule } from "../../services/course.service";
+import { createCourseModule, updateCourseModule } from "../../services/course.service";
 
 interface EditCourseModalProps {
   isOpen: boolean;
@@ -65,6 +65,12 @@ function EditCourseModalForm({
     (initialMeta.whoCanApply || []).join("\n")
   );
   const [curriculumTopicsText, setCurriculumTopicsText] = useState(singleModule?.curriculumText || "");
+  // A single-module course can become a multi-module one: its module stays
+  // as Module 1 with everything in it, and the new modules are added after it.
+  const [structure, setStructure] = useState<"single" | "modular">("single");
+  const [firstModuleName, setFirstModuleName] = useState(singleModule?.moduleName || "");
+  const [newModules, setNewModules] = useState<string[]>(["Module 2"]);
+  const isConverting = Boolean(singleModule) && structure === "modular";
   const [durationWeeks, setDurationWeeks] = useState<number | "">(course.durationWeeks || "");
   const [status, setStatus] = useState<CourseStatus>(course.status || "DRAFT");
   const [currencyCode, setCurrencyCode] = useState(course.currencyCode || "GBP");
@@ -112,6 +118,14 @@ function EditCourseModalForm({
     }
 
     Object.assign(errs, validatePricing(pricing));
+
+    if (isConverting) {
+      if (!firstModuleName.trim()) {
+        errs.modules = "Give Module 1 a name.";
+      } else if (newModules.length === 0 || newModules.some((name) => !name.trim())) {
+        errs.modules = "Give every new module a name, or remove the empty ones.";
+      }
+    }
 
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -172,6 +186,25 @@ function EditCourseModalForm({
       const finalDescription = description.trim().length > 0
         ? `${description.trim()}\n\n${metaTag}`
         : metaTag;
+
+      if (isConverting && singleModule) {
+        // Add the modules first, so the course list reloads with them. A module
+        // that was added leaves the list, so trying again does not repeat it.
+        try {
+          if (firstModuleName.trim() !== singleModule.moduleName) {
+            await updateCourseModule(course.courseId, singleModule.moduleId, { moduleName: firstModuleName.trim() });
+          }
+          for (const name of newModules) {
+            await createCourseModule(course.courseId, { moduleName: name.trim() });
+            setNewModules((prev) => prev.slice(1));
+          }
+        } catch (err: unknown) {
+          setApiError(
+            `The modules could not all be added: ${err instanceof Error ? err.message : "unknown error"}. The course details were not saved yet; try saving again.`
+          );
+          return;
+        }
+      }
 
       await onSubmit(
         course.courseId,
@@ -350,8 +383,106 @@ function EditCourseModalForm({
         </div>
       </div>
 
-      {/* Curriculum Topics for Single Unified Course */}
+      {/* Course structure: a single-module course can be turned into a multi-module one */}
       {singleModule && (
+        <div className="flex flex-col gap-2.5 p-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/90 dark:border-slate-800 rounded-xl">
+          <div>
+            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block">Course Structure &amp; Modules</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+              This course runs as a single unified course. Switch to multiple modules to split its content.
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {([
+              ["single", "Single Unified Course", "Runs as a unified course — no separate module sections or badges."],
+              ["modular", "Multi-Module Structure", "Multiple structured modules with separate banners, curriculum, and notes."],
+            ] as const).map(([value, title, hint]) => {
+              const selected = structure === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => {
+                    setStructure(value);
+                    if (errors.modules) setErrors((prev) => ({ ...prev, modules: "" }));
+                  }}
+                  aria-pressed={selected}
+                  className={`p-3 rounded-lg border text-left transition-all ${
+                    selected
+                      ? "border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-200 ring-1 ring-emerald-600"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold">{title}</span>
+                    {selected && (
+                      <span className="text-[10px] font-semibold bg-emerald-600 text-white px-1.5 py-0.5 rounded-full">Selected</span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-normal">{hint}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          {isConverting && (
+            <div className="mt-1 pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-col gap-2.5">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Modules</span>
+              <div className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
+                <input
+                  type="text"
+                  placeholder="Module 1 title"
+                  value={firstModuleName}
+                  onChange={(e) => setFirstModuleName(e.target.value)}
+                  className="flex-1 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+              </div>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 -mt-1 ml-8">
+                The current module. It keeps all its materials, recordings and curriculum topics.
+              </span>
+              {newModules.map((name, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center shrink-0">
+                    {idx + 2}
+                  </span>
+                  <input
+                    type="text"
+                    placeholder={`Module ${idx + 2} title`}
+                    value={name}
+                    onChange={(e) => setNewModules((prev) => prev.map((n, i) => (i === idx ? e.target.value : n)))}
+                    className="flex-1 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  />
+                  {newModules.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setNewModules((prev) => prev.filter((_, i) => i !== idx))}
+                      className="text-xs text-rose-500 hover:text-rose-700 px-1.5 py-1"
+                      aria-label={`Remove module ${idx + 2}`}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setNewModules((prev) => [...prev, `Module ${prev.length + 2}`])}
+                className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold hover:text-emerald-800 dark:hover:text-emerald-300 self-start mt-1 flex items-center gap-1"
+              >
+                + Add Another Module
+              </button>
+              {errors.modules && <span className="text-[11px] text-rose-600 dark:text-rose-400">{errors.modules}</span>}
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                New modules are added when you save. Set their type, banner and curriculum later in the course's Modules panel.
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Curriculum Topics for Single Unified Course */}
+      {singleModule && !isConverting && (
         <div className="flex flex-col gap-1.5 p-3.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200/90 dark:border-slate-800 rounded-xl">
           <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
             Course Curriculum Topics
