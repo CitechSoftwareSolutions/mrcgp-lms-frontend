@@ -1,7 +1,14 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { CourseModule, CreateModuleInput, UpdateModuleInput } from "@/types/course.types";
+import { CourseModule, CreateModuleInput, UpdateModuleInput, ModuleContentType, MODULE_CONTENT_TYPE_LABELS } from "@/types/course.types";
+
+/** The module types, each with what it means */
+const MODULE_TYPE_OPTIONS: [ModuleContentType, string][] = [
+  ["MATERIALS", "Shown under Materials"],
+  ["RECORDINGS", "Shown under Recordings"],
+  ["BOTH", "Shown under both"],
+];
 import { createCourseModule, updateCourseModule } from "@/services/course.service";
 import { ConfirmationModal } from "../ui/ConfirmationModal";
 
@@ -11,6 +18,8 @@ interface CourseModuleCardProps {
   onSaved: (module: CourseModule) => void;
   onCancel: () => void;
   onDelete?: (moduleId: number) => void;
+  /** Creating a sub-module, or editing one: the main module it sits under */
+  parentModule?: CourseModule | null;
 }
 
 type CurriculumTab = "text" | "pdf";
@@ -21,12 +30,16 @@ export function CourseModuleCard({
   onSaved,
   onCancel,
   onDelete,
+  parentModule = null,
 }: CourseModuleCardProps) {
   const isEditing = Boolean(module);
+  // A sub-module always has its main module's type, so it has no type picker
+  const isSubModule = Boolean(parentModule);
 
   const [moduleName, setModuleName] = useState(module?.moduleName ?? "");
   const [description, setDescription] = useState(module?.description ?? "");
   const [status, setStatus] = useState<"ACTIVE" | "INACTIVE">(module?.status ?? "ACTIVE");
+  const [contentType, setContentType] = useState<ModuleContentType>(module?.contentType ?? "BOTH");
   const [curriculumTab, setCurriculumTab] = useState<CurriculumTab>(
     module?.curriculumPdfUrl && !module?.curriculumText ? "pdf" : "text"
   );
@@ -77,10 +90,12 @@ export function CourseModuleCard({
       let saved: CourseModule;
       const curriculumTextValue = curriculumTab === "text" ? curriculumText : "";
       if (isEditing && module) {
-        const input: UpdateModuleInput = { moduleName: moduleName.trim(), description: description.trim() || null, status, curriculumText: curriculumTextValue || null };
+        const input: UpdateModuleInput = { moduleName: moduleName.trim(), description: description.trim() || null, status, contentType: isSubModule ? undefined : contentType, curriculumText: curriculumTextValue || null };
         saved = await updateCourseModule(courseId, module.moduleId, input, bannerFile, curriculumTab === "pdf" ? curriculumFile : null);
       } else {
-        const input: CreateModuleInput = { moduleName: moduleName.trim(), description: description.trim() || null, status, curriculumText: curriculumTextValue || null };
+        const input: CreateModuleInput = isSubModule && parentModule
+          ? { moduleName: moduleName.trim(), description: description.trim() || null, status, parentModuleId: parentModule.moduleId, curriculumText: curriculumTextValue || null }
+          : { moduleName: moduleName.trim(), description: description.trim() || null, status, contentType, curriculumText: curriculumTextValue || null };
         saved = await createCourseModule(courseId, input, bannerFile, curriculumTab === "pdf" ? curriculumFile : null);
       }
       onSaved(saved);
@@ -100,12 +115,41 @@ export function CourseModuleCard({
         <div style={{ width: "36px", height: "36px", borderRadius: "10px", background: "linear-gradient(135deg,#6366f1,#8b5cf6)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
         </div>
-        <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 600, color: "#e2e8f0" }}>{isEditing ? `Edit: ${module?.moduleName}` : "Add New Module"}</h3>
+        <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 600, color: "#e2e8f0" }}>{isEditing ? `Edit: ${module?.moduleName}` : isSubModule ? `Add Sub-module to ${parentModule?.moduleName}` : "Add New Module"}</h3>
       </div>
       {error && <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "8px", padding: "10px 14px", marginBottom: "16px", color: "#f87171", fontSize: "13px" }}>{error}</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
         <div><label style={labelStyle}>Module Name <span style={{ color: "#f87171" }}>*</span></label><input type="text" value={moduleName} onChange={(e) => setModuleName(e.target.value)} placeholder="e.g. Applied Basic Sciences" style={inputStyle} /></div>
         <div><label style={labelStyle}>Description</label><textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description of this module..." rows={3} style={{ ...inputStyle, resize: "vertical", fontFamily: "inherit" }} /></div>
+        {isSubModule ? (
+          <div>
+            <label style={labelStyle}>Module Type</label>
+            <div style={{ fontSize: "13px", color: "#94a3b8", padding: "10px 12px", borderRadius: "10px", border: "1px solid rgba(148,163,184,0.25)", background: "rgba(15,23,42,0.4)" }}>
+              <strong style={{ color: "#c7d2fe" }}>{MODULE_CONTENT_TYPE_LABELS[parentModule?.contentType ?? "BOTH"]}</strong>, the same as its main module <strong style={{ color: "#e2e8f0" }}>{parentModule?.moduleName}</strong>. Change the main module's type to change it.
+            </div>
+          </div>
+        ) : (
+        <div>
+          <label style={labelStyle}>Module Type</label>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            {MODULE_TYPE_OPTIONS.map(([value, hint]) => {
+              const selected = contentType === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setContentType(value)}
+                  aria-pressed={selected}
+                  style={{ flex: "1 1 140px", textAlign: "left", padding: "10px 12px", borderRadius: "10px", border: "1px solid", cursor: "pointer", borderColor: selected ? "rgba(99,102,241,0.7)" : "rgba(148,163,184,0.25)", background: selected ? "rgba(99,102,241,0.15)" : "rgba(15,23,42,0.4)" }}
+                >
+                  <div style={{ fontSize: "13px", fontWeight: 600, color: selected ? "#c7d2fe" : "#e2e8f0" }}>{MODULE_CONTENT_TYPE_LABELS[value]}</div>
+                  <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>{hint}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        )}
         <div>
           <label style={labelStyle}>Banner Image</label>
           {bannerPreview && <div style={{ marginBottom: "10px", borderRadius: "8px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.1)", maxHeight: "160px" }}><img src={bannerPreview} alt="Banner preview" style={{ width: "100%", height: "160px", objectFit: "cover", display: "block" }} /></div>}

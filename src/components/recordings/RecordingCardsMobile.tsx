@@ -1,5 +1,6 @@
 import React from 'react';
 import type { RecordingItem } from '@/lib/recordings-api';
+import { recordingBatchLabel } from '@/lib/recordings-api';
 import { formatDuration } from '@/lib/vimeo';
 import { useSystemDateFormat } from '@/lib/date-utils';
 import { BookOpenIcon, ClockIcon, EditIcon, EyeIcon, GraduationCapIcon, LayersIcon, Trash2Icon } from '@/components/ui/Icons';
@@ -73,7 +74,7 @@ export function RecordingCardsMobile({
               </div>
               <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                 <LayersIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                <span>{rec.batch_name}</span>
+                <span>{recordingBatchLabel(rec)}</span>
               </div>
               <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
                 <BookOpenIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />

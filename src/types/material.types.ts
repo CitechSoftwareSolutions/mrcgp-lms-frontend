@@ -61,7 +61,7 @@ export const MATERIAL_TYPE_LABELS: Record<MaterialType, string> = {
   DOCUMENT: "Office Document",
   IMAGE: "Image",
   LINK: "External Link",
-  TEXT: "Point-wise Summary",
+  TEXT: "Written Note",
 };
 
 export const MATERIAL_TYPE_DESCRIPTIONS: Record<MaterialType, string> = {
@@ -69,7 +69,7 @@ export const MATERIAL_TYPE_DESCRIPTIONS: Record<MaterialType, string> = {
   DOCUMENT: "Word, Excel, PowerPoint, text",
   IMAGE: "PNG, JPG, WEBP, GIF",
   LINK: "Point students to a web page",
-  TEXT: "Type the points — we build the PDF",
+  TEXT: "Write or paste a formatted note — students read it as a page",
 };
 
 /**
@@ -100,6 +100,8 @@ export interface MaterialModule {
   moduleId: number;
   moduleName: string;
   courseId: number;
+  /** Set on a sub-module: the main module it sits under */
+  parentModuleId?: number | null;
 }
 
 export interface MaterialBatch {
@@ -149,6 +151,10 @@ export interface Material {
   materialType: MaterialType;
   /** Week of the course this material belongs to; null when not filed to one. */
   weekNumber?: number | null;
+  /** Shared by the copies one upload made for several batches. */
+  copyGroupId?: string | null;
+  /** Every batch the copies reach, when this is one of several copies. */
+  copyBatches?: { batchId: number; batchName: string }[];
   title: string;
   description?: string | null;
   fileUrl: string;
@@ -157,6 +163,8 @@ export interface Material {
   mimeType?: string | null;
   textContent?: string | null;
   allowDownload: boolean;
+  /** The LMS viewer draws the student's name and email over it */
+  showWatermark?: boolean;
   durationSecs?: number | null;
   pageCount?: number | null;
   version?: number | null;
@@ -175,6 +183,36 @@ export interface MaterialPagination {
   limit: number;
   total: number;
   totalPages: number;
+}
+
+/** One module's materials at a glance (recordings excluded). */
+export interface MaterialModuleSummary {
+  total: number;
+  /** Hidden from students by the admin */
+  hidden: number;
+  /** Students may not save a copy */
+  noDownload: number;
+  byCategory: Record<MaterialCategory, number>;
+}
+
+export interface MaterialOverviewModule {
+  moduleId: number;
+  moduleName: string;
+  moduleOrder: number;
+  status: "ACTIVE" | "INACTIVE";
+  /** Set on a sub-module: the main module it sits under */
+  parentModuleId?: number | null;
+  summary: MaterialModuleSummary;
+}
+
+/** A course as the admin's materials screens show it. */
+export interface MaterialOverviewCourse {
+  courseId: number;
+  courseName: string;
+  coverImageKey: string | null;
+  status: string;
+  materialCount: number;
+  modules: MaterialOverviewModule[];
 }
 
 export interface MaterialFilters {
@@ -254,10 +292,12 @@ export interface UpdateMaterialInput {
   fileUrl?: string;
   textContent?: string;
   allowDownload?: boolean;
+  showWatermark?: boolean;
   pageCount?: number;
   version?: number;
   visibility?: MaterialVisibility;
-  deadlineAt?: string;
+  /** null clears the deadline; omit to leave it unchanged. */
+  deadlineAt?: string | null;
   status?: MaterialStatus;
 }
 
@@ -286,6 +326,16 @@ export interface CreateMaterialBulkInput {
   deadlineAt?: string;
   status?: MaterialStatus;
   items: BulkMaterialQueueItem[];
+}
+
+/**
+ * Where a material reaches, for the admin list: one batch, every batch of the
+ * course, or all the batches one upload was copied to.
+ */
+export function formatMaterialBatches(material: Material): string {
+  const copies = material.copyBatches || [];
+  if (copies.length > 1) return `${copies.length} batches`;
+  return material.batch?.batchName || (material.batchId ? `Batch #${material.batchId}` : "All Batches");
 }
 
 /** How a week reads in the UI. null is a material filed under no week. */

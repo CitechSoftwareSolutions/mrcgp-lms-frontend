@@ -10,8 +10,6 @@ import {
   MATERIAL_CATEGORIES,
   MATERIAL_CATEGORY_LABELS,
   MATERIAL_TYPE_LABELS,
-  formatWeekLabel,
-  MAX_WEEK_NUMBER,
 } from "../../types/material.types";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
@@ -23,8 +21,6 @@ import { CATEGORY_PILL_STYLES, ALL_PILL_STYLE } from "./materialDisplay";
 export interface MaterialFilterCourseOption {
   courseId: number;
   courseName: string;
-  /** Bounds the week filter; omitted courses fall back to a fixed range. */
-  durationWeeks?: number;
 }
 
 export interface MaterialFilterBatchOption {
@@ -93,8 +89,6 @@ export function MaterialToolbar({
       ...filters,
       courseId: nextCourseId,
       batchId: batchStillValid ? filters.batchId : undefined,
-      // Week 9 of one course is not week 9 of another, so it does not carry over.
-      weekNumber: undefined,
       page: 1,
     });
   };
@@ -111,30 +105,6 @@ export function MaterialToolbar({
       page: 1,
     });
   };
-
-  // "none" is a real choice, not an empty one: it selects the materials filed
-  // under no week at all.
-  const handleWeekChange = (value: string) => {
-    let nextWeek: MaterialFilters["weekNumber"];
-    if (value === "none") {
-      nextWeek = "none";
-    } else if (value !== "") {
-      nextWeek = Number(value);
-    }
-    onFilterChange({ ...filters, weekNumber: nextWeek, page: 1 });
-  };
-
-  // Offer the weeks of the chosen course; with no course chosen, offer the
-  // longest course's range so nothing a student can see is unreachable here.
-  const weekCount = (() => {
-    const scoped = filters.courseId
-      ? (courses || []).filter((c) => Number(c.courseId) === Number(filters.courseId))
-      : courses || [];
-    const longest = scoped.reduce((max, c) => Math.max(max, Number(c.durationWeeks) || 0), 0);
-    return longest > 0 ? Math.min(longest, MAX_WEEK_NUMBER) : 0;
-  })();
-
-  const weekOptions = Array.from({ length: weekCount }, (_, i) => i + 1);
 
   const sortValue = `${filters.sortBy || "uploadedAt"}:${filters.sortOrder || "desc"}`;
 
@@ -222,23 +192,6 @@ export function MaterialToolbar({
             />
           </div>
 
-          <div className="lg:col-span-3">
-            <Select
-              value={filters.weekNumber !== undefined ? String(filters.weekNumber) : ""}
-              onChange={(e) => handleWeekChange(e.target.value)}
-              aria-label="Filter by course week"
-              options={[
-                { value: "", label: "All Weeks" },
-                ...weekOptions.map((week) => ({
-                  value: String(week),
-                  label: formatWeekLabel(week),
-                })),
-                // Finding the materials that were never filed to a week is the
-                // point of this entry: they are invisible in a week-by-week view.
-                { value: "none", label: formatWeekLabel(null) },
-              ]}
-            />
-          </div>
         </div>
       )}
 
@@ -340,8 +293,6 @@ export function MaterialToolbar({
                 { value: "title:desc", label: "Title: Z to A" },
                 { value: "category:asc", label: "Category (A to Z)" },
                 { value: "materialType:asc", label: "Type (A to Z)" },
-                { value: "weekNumber:asc", label: "Week (first to last)" },
-                { value: "weekNumber:desc", label: "Week (last to first)" },
               ]}
             />
           </div>

@@ -33,7 +33,7 @@ export function MaterialManagementHeader({
           </h1>
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-          Organize short notes, NICE summaries, clinical guidelines and lecture handouts — as files, images, links, or point-wise summaries turned into PDFs.
+          Organize short notes, NICE summaries, clinical guidelines and lecture handouts — as files, images, links, or written notes students read as a page.
         </p>
 
         {counts && (

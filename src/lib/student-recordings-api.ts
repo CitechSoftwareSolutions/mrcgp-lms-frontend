@@ -11,6 +11,7 @@ export type StudentRecordingItem = {
   duration_label: string;
   module_id: number;
   module_name: string;
+  course_id?: number | null;
   course_name: string;
   category: string;
   watched_pct: number;
@@ -27,6 +28,17 @@ export type StudentRecordingsResponse = {
   student_id?: string | number;
   phone_number?: string;
   recordings: StudentRecordingItem[];
+  /** The student's courses with their modules and recording counts */
+  courses?: StudentRecordingCourse[];
+};
+
+export type StudentRecordingCourse = {
+  course_id: number;
+  course_name: string;
+  cover_image_key: string | null;
+  recording_count: number;
+  /** In the admin's order; a sub-module carries its main module's id */
+  modules: { module_id: number; module_name: string; parent_module_id?: number | null; recording_count: number }[];
 };
 
 export type SinglePlayerResponse = {
@@ -40,6 +52,9 @@ export type SinglePlayerResponse = {
     thumbnail_url?: string | null;
     duration_secs: number;
     module_id: number;
+    /** Set when the recording is in a sub-module: its main module */
+    parent_module_id?: number | null;
+    course_id?: number | null;
     module_name: string;
     course_name: string;
     watched_secs: number;
