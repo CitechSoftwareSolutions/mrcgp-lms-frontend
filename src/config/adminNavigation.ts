@@ -13,6 +13,8 @@ import {
   MessageSquareIcon,
   BellIcon,
   CalendarIcon,
+  BarChartIcon,
+  LockIcon,
 } from "../components/ui/Icons";
 
 export interface NavItem {
@@ -22,6 +24,10 @@ export interface NavItem {
   section: string;
   badge?: string;
   isImplemented: boolean;
+  /** Manager areas that open it; a manager needs any one of them. Absent: open to all staff */
+  areas?: string[];
+  /** Only the super admin sees it */
+  superAdminOnly?: boolean;
 }
 
 export interface NavSection {
@@ -39,6 +45,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: LayoutDashboardIcon,
         section: "Overview",
         isImplemented: true,
+        areas: ["FINANCE"],
       },
     ],
   },
@@ -51,6 +58,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: LayersIcon,
         section: "Academic Management",
         isImplemented: true,
+        areas: ["COURSES"],
       },
       {
         label: "Courses",
@@ -58,6 +66,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: BookOpenIcon,
         section: "Academic Management",
         isImplemented: true,
+        areas: ["COURSES"],
       },
       {
         label: "Students",
@@ -65,6 +74,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: UsersIcon,
         section: "Academic Management",
         isImplemented: true,
+        areas: ["STUDENTS"],
       },
       {
         label: "Question Bank",
@@ -72,6 +82,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: GraduationCapIcon,
         section: "Academic Management",
         isImplemented: true,
+        areas: ["EXAMS"],
       },
       {
         label: "Mock Exams",
@@ -79,6 +90,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: CalendarIcon,
         section: "Academic Management",
         isImplemented: true,
+        areas: ["EVENTS"],
       },
       {
         label: "Workshops",
@@ -86,6 +98,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: UsersIcon,
         section: "Academic Management",
         isImplemented: true,
+        areas: ["EVENTS"],
       },
       {
         label: "Recordings",
@@ -93,6 +106,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: VideoIcon,
         section: "Academic Management",
         isImplemented: true,
+        areas: ["CONTENT"],
       },
       {
         label: "Materials",
@@ -100,6 +114,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: FileTextIcon,
         section: "Academic Management",
         isImplemented: true,
+        areas: ["CONTENT"],
       },
       {
         label: "Feedback",
@@ -107,6 +122,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: MessageSquareIcon,
         section: "Academic Management",
         isImplemented: true,
+        areas: ["COMMUNICATION"],
       },
       {
         label: "Announcements",
@@ -114,6 +130,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: BellIcon,
         section: "Academic Management",
         isImplemented: true,
+        areas: ["COMMUNICATION"],
       },
     ],
   },
@@ -126,6 +143,7 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: CreditCardIcon,
         section: "Finance",
         isImplemented: true,
+        areas: ["FINANCE"],
       },
       {
         label: "Bank Slips",
@@ -133,6 +151,36 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         icon: ShieldCheckIcon,
         section: "Finance",
         isImplemented: true,
+        areas: ["FINANCE"],
+      },
+    ],
+  },
+  {
+    title: "LMS Owner",
+    items: [
+      {
+        label: "LMS Earnings",
+        href: "/admin/lms-earnings",
+        icon: BarChartIcon,
+        section: "LMS Owner",
+        isImplemented: true,
+        superAdminOnly: true,
+      },
+      {
+        label: "LMS Charge",
+        href: "/admin/lms-charge",
+        icon: CreditCardIcon,
+        section: "LMS Owner",
+        isImplemented: true,
+        superAdminOnly: true,
+      },
+      {
+        label: "Staff Accounts",
+        href: "/admin/staff",
+        icon: LockIcon,
+        section: "LMS Owner",
+        isImplemented: true,
+        superAdminOnly: true,
       },
     ],
   },

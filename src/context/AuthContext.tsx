@@ -16,6 +16,7 @@ import {
   SESSION_INACTIVITY_TIMEOUT_MS,
 } from "@/lib/auth-api";
 import { useSessionSync } from "@/hooks/useSessionSync";
+import { staffHome } from "@/lib/staffAccess";
 
 interface AuthContextType {
   user: UserSession | null;
@@ -215,7 +216,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (next && next.startsWith(home) && !next.startsWith("//")) {
           router.push(next);
         } else if (data.user.role === "ADMIN") {
-          router.push("/admin/dashboard");
+          router.push(staffHome(data.user));
         } else {
           router.push("/student/dashboard");
         }
@@ -251,7 +252,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(data.user);
 
         if (data.user.role === "ADMIN") {
-          router.push("/admin/dashboard");
+          router.push(staffHome(data.user));
         } else {
           router.push("/student/dashboard");
         }
