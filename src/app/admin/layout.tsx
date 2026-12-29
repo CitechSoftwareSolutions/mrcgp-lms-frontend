@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { StaffPageGuard } from "@/components/auth/StaffPageGuard";
 import { AdminHeader } from "@/components/layout/AdminHeader";
 import { AdminSidebar } from "@/components/layout/AdminSidebar";
 import { AdminThemeSync } from "@/components/admin/AdminThemeSync";
@@ -42,7 +43,7 @@ export default function AdminAppLayout({
           {/* Main Content Region */}
           <main className="flex-1 min-w-0 bg-slate-50 dark:bg-slate-950 p-4 sm:p-6 lg:p-8 transition-colors">
             <div className="w-full max-w-[1600px] mx-auto">
-              {children}
+              <StaffPageGuard>{children}</StaffPageGuard>
             </div>
           </main>
         </div>

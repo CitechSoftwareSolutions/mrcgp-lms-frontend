@@ -6,12 +6,19 @@ export interface LoginPayload {
   password?: string;
 }
 
+export type StaffRole = "SUPER_ADMIN" | "ADMIN" | "MANAGER";
+
 export interface UserSession {
   userId: number;
   fullName: string;
   email: string;
   phone?: string | null;
+  /** The portal this account uses; every staff account uses the ADMIN one */
   role: "ADMIN" | "INSTRUCTOR" | "STUDENT";
+  /** Which kind of staff account it is; absent for students */
+  staffRole?: StaffRole;
+  /** The areas a manager may use, chosen by the super admin */
+  staffPermissions?: string[];
   status: "ACTIVE" | "INACTIVE" | "PENDING";
   profileImage?: string | null;
   student?: {
@@ -26,6 +33,13 @@ export interface LoginResponseData {
   user: UserSession;
   accessToken: string;
   refreshToken?: string;
+}
+
+/** The API names the exact staff role; the app signs all of them in to the admin portal */
+function withStaffRole(data: LoginResponseData): LoginResponseData {
+  const role = data.user?.role as string | undefined;
+  if (role !== "SUPER_ADMIN" && role !== "ADMIN" && role !== "MANAGER") return data;
+  return { ...data, user: { ...data.user, role: "ADMIN", staffRole: role } };
 }
 
 export const SESSION_INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes of away timeout
@@ -277,8 +291,9 @@ export async function loginUser(payload: LoginPayload): Promise<LoginResponseDat
     throw error;
   }
 
-  authStorage.setAuth(json.data);
-  return json.data;
+  const data = withStaffRole(json.data);
+  authStorage.setAuth(data);
+  return data;
 }
 
 export async function firstTimePasswordResetApi(payload: {
@@ -303,8 +318,9 @@ export async function firstTimePasswordResetApi(payload: {
     throw error;
   }
 
-  authStorage.setAuth(json.data);
-  return json.data;
+  const data = withStaffRole(json.data);
+  authStorage.setAuth(data);
+  return data;
 }
 
 export async function forgotPasswordApi(email: string): Promise<{ success: boolean; message: string }> {
@@ -403,7 +419,7 @@ export async function refreshAccessToken(roleOverride?: string | null): Promise<
         return null;
       }
 
-      authStorage.setAuth(json.data);
+      authStorage.setAuth(withStaffRole(json.data));
       return json.data.accessToken as string;
     } catch {
       return null;

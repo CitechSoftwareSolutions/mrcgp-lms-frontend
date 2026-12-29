@@ -3,10 +3,11 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ADMIN_NAV_SECTIONS, NavItem } from "../../config/adminNavigation";
+import { NavItem } from "../../config/adminNavigation";
 import { GraduationCapIcon, ChevronRightIcon, LogOutIcon } from "../ui/Icons";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { navSectionsFor } from "@/lib/staffAccess";
 import { SignOutConfirmationModal } from "../ui/SignOutConfirmationModal";
 
 interface AdminSidebarProps {
@@ -25,6 +26,7 @@ export function AdminSidebar({
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const navSections = navSectionsFor(user);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
 
   // Close mobile drawer on Escape key press
@@ -144,7 +146,7 @@ export function AdminSidebar({
         </div>
 
         <nav className={`space-y-4 flex-1 pb-4 ${isCollapsed ? "px-2 pt-1" : "px-4 pt-1"}`}>
-          {ADMIN_NAV_SECTIONS.map((section) => (
+          {navSections.map((section) => (
             <div key={section.title} className="space-y-1">
               {isCollapsed ? (
                 <div className="mx-auto w-6 border-t border-slate-200/80 dark:border-slate-700/70 my-2" />
@@ -243,7 +245,7 @@ export function AdminSidebar({
             </div>
 
             <nav className="space-y-4 flex-1">
-              {ADMIN_NAV_SECTIONS.map((section) => (
+              {navSections.map((section) => (
                 <div key={section.title} className="space-y-1">
                   <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     {section.title}

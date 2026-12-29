@@ -681,7 +681,8 @@ export default function AdminSettingsPage() {
     { id: "notifications" as SettingsTab, label: "Notifications", icon: Bell, desc: "Alerts & event triggers" },
     { id: "branding" as SettingsTab, label: "Branding & Logo", icon: GraduationCap, desc: "Platform logo & headers" },
     { id: "lms" as SettingsTab, label: "Date & Time", icon: Globe, desc: "Timezone & date format" },
-  ];
+    // The platform-wide tabs are not a manager's to change
+  ].filter((item) => authUser?.staffRole !== "MANAGER" || !["branding", "lms"].includes(item.id));
 
   if (initialLoading) {
     return (

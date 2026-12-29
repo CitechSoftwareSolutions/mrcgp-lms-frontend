@@ -4,11 +4,12 @@ import React, { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { FeeBreakdown } from "@/components/common/FeeBreakdown";
 import { useAuth } from "@/context/AuthContext";
 import { createStudentBooking, startStudentCheckout } from "@/services/workshop.service";
 import { showMpgsPaymentPage } from "@/lib/mpgsCheckout";
 import type { BookingFormInput, WorkshopBooking, PublicWorkshop } from "@/types/workshop.types";
-import { formatWorkshopDate, formatWorkshopTime, formatFee } from "./workshopDisplay";
+import { formatWorkshopDate, formatWorkshopTime } from "./workshopDisplay";
 
 interface BookingFormModalProps {
   workshop: PublicWorkshop | null;
@@ -100,10 +101,7 @@ function BookingForm({ workshop, onClose, onConfirmed }: BookingFormModalProps &
             <span className="text-slate-500">Venue</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 text-right">{workshop.venue}</span>
           </div>
-          <div className="flex justify-between gap-3 pt-1.5 border-t border-slate-200 dark:border-slate-700">
-            <span className="text-slate-700 dark:text-slate-200 font-semibold">Fee</span>
-            <span className="font-bold text-primary">{formatFee(workshop.price, workshop.currencyCode)}</span>
-          </div>
+          <FeeBreakdown fee={workshop.price} charge={workshop.lmsCharge} currencyCode={workshop.currencyCode} />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

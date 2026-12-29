@@ -1,4 +1,5 @@
 import type { BookingPass } from "./eventPass.types";
+import type { LmsCharge } from "./lmsCharge.types";
 
 /** Physical mock exams that candidates book a seat for (not question-bank mock exams) */
 
@@ -16,6 +17,8 @@ export interface PublicMockExam {
   venue: string;
   price: number;
   currencyCode: string;
+  /** Added to the price for candidates; absent on admin screens */
+  lmsCharge?: LmsCharge | null;
   totalSlots: number;
   bookedSlots: number;
   availableSlots: number;
@@ -172,6 +175,9 @@ export interface MockExamBooking {
   phone: string | null;
   amount: number;
   currencyCode: string;
+  lmsCharge?: LmsCharge | null;
+  /** The fee plus the LMS charge: what the bank page asks for */
+  totalAmount?: number;
   slotNumber: number | null;
   paidAt: string | null;
   createdAt: string;

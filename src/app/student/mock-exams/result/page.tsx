@@ -81,7 +81,7 @@ function BookingResult() {
               <div className="flex justify-between gap-4"><span className="text-slate-500">Venue</span><span className="font-semibold text-right">{booking.exam.venue}</span></div>
             </>
           )}
-          <div className="flex justify-between"><span className="text-slate-500">Paid</span><span className="font-semibold">{formatFee(booking.amount, booking.currencyCode)}</span></div>
+          <div className="flex justify-between"><span className="text-slate-500">Paid</span><span className="font-semibold">{formatFee(booking.totalAmount ?? booking.amount, booking.currencyCode)}</span></div>
         </div>
         {booking.joinUrl && (
           <a
