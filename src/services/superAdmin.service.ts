@@ -1,5 +1,5 @@
 import { apiRequest } from "./api";
-import type { LmsChargeSettings, LmsEarnings, StaffAccount, StaffAccountInput, StaffAccountList } from "@/types/lmsCharge.types";
+import type { LmsChargeInput, LmsChargeSettings, LmsEarnings, MarketRate, StaffAccount, StaffAccountInput, StaffAccountList } from "@/types/lmsCharge.types";
 
 /** Super admin only: the API refuses every other account */
 
@@ -12,7 +12,9 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
 }
 
 export const getLmsCharge = () => call<LmsChargeSettings | null>("/lms-charge");
-export const saveLmsCharge = (settings: Omit<LmsChargeSettings, "updatedAt">) => call<LmsChargeSettings>("/lms-charge", "PUT", settings);
+export const saveLmsCharge = (settings: LmsChargeInput) => call<LmsChargeSettings>("/lms-charge", "PUT", settings);
+
+export const getMarketRate = () => call<MarketRate>("/exchange-rate");
 
 export function getLmsEarnings(startDate: string, endDate: string) {
   const query = new URLSearchParams({ ...(startDate && { startDate }), ...(endDate && { endDate }) }).toString();

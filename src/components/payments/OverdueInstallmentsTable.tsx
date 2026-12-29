@@ -14,7 +14,22 @@ interface OverdueListProps {
   isFiltering: boolean;
   error: string | null;
   symbol: string;
+  /** Shows an "Extend deadline" button on each row */
+  onExtend?: (row: OverdueInstallmentRow) => void;
 }
+
+function Contact({ row }: { row: OverdueInstallmentRow }) {
+  if (!row.studentPhone && !row.studentEmail) return null;
+  return (
+    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap gap-x-2">
+      {row.studentPhone && <a href={`tel:${row.studentPhone}`} className="hover:underline">{row.studentPhone}</a>}
+      {row.studentEmail && <a href={`mailto:${row.studentEmail}`} className="hover:underline break-all">{row.studentEmail}</a>}
+    </div>
+  );
+}
+
+const EXTEND_BUTTON =
+  "px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer";
 
 function DaysOverdueBadge({ days }: { days: number }) {
   return (
@@ -65,7 +80,7 @@ function LoadingRows() {
   );
 }
 
-export function OverdueInstallmentsTable({ rows, isLoading, isFiltering, error, symbol }: OverdueListProps) {
+export function OverdueInstallmentsTable({ rows, isLoading, isFiltering, error, symbol, onExtend }: OverdueListProps) {
   const { formatDate } = useSystemDateFormat();
 
   if (isLoading) {
@@ -106,6 +121,7 @@ export function OverdueInstallmentsTable({ rows, isLoading, isFiltering, error, 
                 <td className="py-3.5 px-4">
                   <div className="font-semibold text-slate-900 dark:text-white">{r.studentName || "—"}</div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{r.studentCode || "—"}</div>
+                  <Contact row={r} />
                 </td>
                 <td className="py-3.5 px-4">
                   <div className="font-medium text-slate-800 dark:text-slate-200">{r.courseName || "—"}</div>
@@ -119,7 +135,12 @@ export function OverdueInstallmentsTable({ rows, isLoading, isFiltering, error, 
                 <td className="py-3.5 px-4 text-right whitespace-nowrap">
                   <div className="font-bold text-slate-900 dark:text-white tabular-nums">{formatMoney(r.amountDue, symbol)}</div>
                 </td>
-                <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-3">
+                  {onExtend && (
+                    <button type="button" onClick={() => onExtend(r)} className={EXTEND_BUTTON}>
+                      Extend deadline
+                    </button>
+                  )}
                   <Link
                     href={`/admin/students/${r.studentId}`}
                     className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
@@ -138,7 +159,7 @@ export function OverdueInstallmentsTable({ rows, isLoading, isFiltering, error, 
 }
 
 /** Card layout for screens below the lg breakpoint */
-export function OverdueCardsMobile({ rows, isLoading, isFiltering, error, symbol }: OverdueListProps) {
+export function OverdueCardsMobile({ rows, isLoading, isFiltering, error, symbol, onExtend }: OverdueListProps) {
   const { formatDate } = useSystemDateFormat();
 
   if (isLoading) {
@@ -165,15 +186,17 @@ export function OverdueCardsMobile({ rows, isLoading, isFiltering, error, symbol
   return (
     <div className="lg:hidden space-y-3">
       {rows.map((r) => (
-        <Link
+        <div
           key={r.installmentId}
-          href={`/admin/students/${r.studentId}`}
-          className="block bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 space-y-2.5 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+          className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-2xs p-4 space-y-2.5"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">{r.studentName || "—"}</div>
+              <Link href={`/admin/students/${r.studentId}`} className="block text-sm font-semibold text-slate-900 dark:text-white truncate hover:underline">
+                {r.studentName || "—"}
+              </Link>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">{r.studentCode || "—"}</div>
+              <Contact row={r} />
             </div>
             <DaysOverdueBadge days={r.daysOverdue} />
           </div>
@@ -187,7 +210,12 @@ export function OverdueCardsMobile({ rows, isLoading, isFiltering, error, symbol
             </div>
             <div className="text-sm font-bold text-slate-900 dark:text-white tabular-nums shrink-0">{formatMoney(r.amountDue, symbol)}</div>
           </div>
-        </Link>
+          {onExtend && (
+            <button type="button" onClick={() => onExtend(r)} className={EXTEND_BUTTON}>
+              Extend deadline
+            </button>
+          )}
+        </div>
       ))}
     </div>
   );

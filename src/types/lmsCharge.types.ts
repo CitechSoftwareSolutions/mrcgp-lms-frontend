@@ -18,9 +18,21 @@ export interface LmsChargeSettings {
   isEnabled: boolean;
   /** Null until the super admin sets one; nothing is charged before that */
   usdToLkrRate: number | null;
+  /** True: the rate follows the daily market rate. False: it was typed in */
+  autoRate: boolean;
+  /** When an automatic rate last updated */
+  rateUpdatedAt: string | null;
   eventChargeUsd: number;
   courseTiers: CourseTier[];
   updatedAt: string;
+}
+
+export type LmsChargeInput = Pick<LmsChargeSettings, "isEnabled" | "autoRate" | "usdToLkrRate" | "eventChargeUsd" | "courseTiers">;
+
+export interface MarketRate {
+  /** Rupees per US dollar */
+  rate: number;
+  date: string;
 }
 
 export type EarningKind = "COURSE" | "WORKSHOP" | "MOCK_EXAM";

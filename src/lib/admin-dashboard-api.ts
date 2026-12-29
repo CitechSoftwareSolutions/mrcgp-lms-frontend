@@ -202,7 +202,36 @@ export interface StudentTrendItem {
   newEnrollments: number;
 }
 
+export interface IncomeTotal {
+  /** All time, institute's fees only */
+  total: number;
+  period: number;
+}
+
+export interface RegistrationCount {
+  registered: number;
+  /** Paid, or given a free place, today */
+  confirmed: number;
+}
+
+export interface ChargeTotal {
+  count: number;
+  usd: number;
+  lkr: number;
+}
+
+export interface DashboardOverview {
+  courses: { total: number; active: number };
+  batches: { total: number; active: number };
+  revenue: { courses: IncomeTotal; workshops: IncomeTotal; mockExams: IncomeTotal };
+  registrationsToday: { courses: RegistrationCount; workshops: RegistrationCount; mockExams: RegistrationCount };
+  overdue: { amount: number; installments: number; students: number };
+  /** Sent to a super admin only */
+  systemCharges?: { total: ChargeTotal; period: ChargeTotal };
+}
+
 export interface AdminDashboardResponse {
+  overview: DashboardOverview;
   summaryMetrics: SummaryMetrics;
   revenueAnalytics: RevenueAnalytics;
   recentPayments: RecentPaymentItem[];
