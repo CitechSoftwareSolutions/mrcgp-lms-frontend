@@ -5,8 +5,8 @@ import { AdminPageHeader, LoadError, PANEL } from "@/components/admin/AdminPageH
 import { Button } from "@/components/ui/Button";
 import { CreditCardIcon, PlusIcon, Trash2Icon } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
-import { getLmsCharge, saveLmsCharge } from "@/services/superAdmin.service";
-import type { LmsChargeSettings } from "@/types/lmsCharge.types";
+import { getLmsCharge, getMarketRate, saveLmsCharge } from "@/services/superAdmin.service";
+import type { LmsChargeSettings, MarketRate } from "@/types/lmsCharge.types";
 
 interface TierForm {
   id: number;
@@ -17,6 +17,8 @@ interface TierForm {
 
 interface Form {
   isEnabled: boolean;
+  autoRate: boolean;
+  /** Typed by the super admin; not used while the rate is automatic */
   rate: string;
   eventUsd: string;
   tiers: TierForm[];
@@ -28,6 +30,7 @@ const tier = (maxWeeks: string, chargeUsd: string): TierForm => ({ id: nextId++,
 function toForm(settings: LmsChargeSettings | null): Form {
   return {
     isEnabled: settings?.isEnabled ?? true,
+    autoRate: settings?.autoRate ?? true,
     rate: settings?.usdToLkrRate ? String(settings.usdToLkrRate) : "",
     eventUsd: String(settings?.eventChargeUsd ?? 2),
     tiers: settings
@@ -42,20 +45,29 @@ function inRupees(usd: string, rate: string): string {
   return `LKR ${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+const STALE_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Colombo", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+
 export default function LmsChargePage() {
   const [form, setForm] = useState<Form | null>(null);
-  const [rateSaved, setRateSaved] = useState(false);
+  const [saved, setSaved] = useState<LmsChargeSettings | null>(null);
+  const [market, setMarket] = useState<MarketRate | null>(null);
+  const [marketError, setMarketError] = useState<string | null>(null);
+  const [openedAt] = useState(() => Date.now());
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const show = (settings: LmsChargeSettings | null) => {
     setForm(toForm(settings));
-    setRateSaved(Boolean(settings?.usdToLkrRate));
+    setSaved(settings);
   };
 
   useEffect(() => {
     getLmsCharge().then(show, (err: unknown) => setLoadError(err instanceof Error ? err.message : "Unable to load the LMS charge"));
+    getMarketRate().then(setMarket, (err: unknown) => setMarketError(err instanceof Error ? err.message : "Today's rate could not be loaded"));
   }, []);
 
   if (loadError) return <LoadError message={loadError} />;
@@ -68,6 +80,13 @@ export default function LmsChargePage() {
   const setTier = (id: number, change: Partial<TierForm>) =>
     set({ tiers: form.tiers.map((t) => (t.id === id ? { ...t, ...change } : t)) });
   const last = form.tiers.length - 1;
+  const charging = Boolean(saved?.isEnabled && saved.usdToLkrRate);
+  // What the rupee amounts on this page are worked out with
+  const rate = form.autoRate ? String(market?.rate ?? saved?.usdToLkrRate ?? "") : form.rate;
+  const stale =
+    saved?.autoRate && saved.usdToLkrRate && saved.rateUpdatedAt && openedAt - new Date(saved.rateUpdatedAt).getTime() > STALE_AFTER_MS
+      ? saved.rateUpdatedAt
+      : null;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -77,7 +96,8 @@ export default function LmsChargePage() {
       show(
         await saveLmsCharge({
           isEnabled: form.isEnabled,
-          usdToLkrRate: Number(form.rate),
+          autoRate: form.autoRate,
+          usdToLkrRate: form.autoRate ? null : Number(form.rate),
           eventChargeUsd: Number(form.eventUsd),
           courseTiers: form.tiers.map((t, i) => ({ maxWeeks: i === last ? null : Number(t.maxWeeks), chargeUsd: Number(t.chargeUsd) })),
         })
@@ -98,9 +118,14 @@ export default function LmsChargePage() {
         description="Added on top of the institute's fee for every online registration. Candidates see it as a separate line, converted to rupees."
       />
 
-      {!rateSaved && (
+      {!saved?.usdToLkrRate && (
         <p className="text-sm text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl p-4">
-          Nothing is being charged yet. Set the exchange rate and save to start.
+          Nothing is being charged yet. Save this page to start.
+        </p>
+      )}
+      {stale && (
+        <p role="alert" className="text-sm text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl p-4">
+          The rate has not updated since {when(stale)}. Save this page to use today&apos;s rate, or type your own.
         </p>
       )}
 
@@ -109,19 +134,49 @@ export default function LmsChargePage() {
           <input type="checkbox" className="w-4 h-4 accent-emerald-600" checked={form.isEnabled} onChange={(e) => set({ isEnabled: e.target.checked })} />
           Add the LMS charge to online registrations
         </label>
-        <div className="max-w-xs">
-          <Input
-            label="One US dollar in rupees (LKR)"
-            type="number"
-            required
-            min="50"
-            max="5000"
-            step="0.0001"
-            value={form.rate}
-            onChange={(e) => set({ rate: e.target.value })}
-            helperText="The rate does not update by itself. Change it here when the bank rate moves."
-          />
-        </div>
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-bold text-slate-900 dark:text-white mb-2">US dollar to rupee rate</legend>
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input type="radio" name="rate-mode" className="w-4 h-4 mt-0.5 accent-emerald-600" checked={form.autoRate} onChange={() => set({ autoRate: true })} />
+            <span>
+              <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100">Update automatically every day</span>
+              <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {market ? `Today's market rate: LKR ${market.rate.toFixed(2)} per dollar.` : marketError ?? "Loading today's rate…"} Your bank&apos;s own rate can
+                be a little different.
+              </span>
+              {charging && saved?.autoRate && saved.rateUpdatedAt && (
+                <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Charging at LKR {saved.usdToLkrRate?.toFixed(2)}, updated {when(saved.rateUpdatedAt)}.
+                </span>
+              )}
+            </span>
+          </label>
+          <label className="flex items-center gap-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 cursor-pointer">
+            <input
+              type="radio"
+              name="rate-mode"
+              className="w-4 h-4 accent-emerald-600"
+              checked={!form.autoRate}
+              onChange={() => set({ autoRate: false, rate: form.rate || String(market?.rate ?? "") })}
+            />
+            Use my own rate
+          </label>
+          {!form.autoRate && (
+            <div className="max-w-xs pl-6">
+              <Input
+                label="One US dollar in rupees (LKR)"
+                type="number"
+                required
+                min="50"
+                max="5000"
+                step="0.0001"
+                value={form.rate}
+                onChange={(e) => set({ rate: e.target.value })}
+                helperText="Stays the same until you change it."
+              />
+            </div>
+          )}
+        </fieldset>
       </section>
 
       <section className={`${PANEL} p-5 space-y-4`}>
@@ -133,7 +188,7 @@ export default function LmsChargePage() {
           <div className="w-40">
             <Input label="Charge (US$)" type="number" required min="0" max="1000" step="0.01" value={form.eventUsd} onChange={(e) => set({ eventUsd: e.target.value })} />
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 pb-3">{inRupees(form.eventUsd, form.rate)}</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400 pb-3">{inRupees(form.eventUsd, rate)}</span>
         </div>
       </section>
 
@@ -157,7 +212,7 @@ export default function LmsChargePage() {
               <div className="w-40">
                 <Input id={`usd-${t.id}`} label="Charge (US$)" type="number" required min="0" max="1000" step="0.01" value={t.chargeUsd} onChange={(e) => setTier(t.id, { chargeUsd: e.target.value })} />
               </div>
-              <span className="text-xs text-slate-500 dark:text-slate-400 pb-3 w-28">{inRupees(t.chargeUsd, form.rate)}</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 pb-3 w-28">{inRupees(t.chargeUsd, rate)}</span>
               {i !== last && (
                 <button
                   type="button"
