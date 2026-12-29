@@ -142,7 +142,8 @@ function WorkshopBookings() {
                           </p>
                         )}
                         <p className="font-semibold text-amber-800 dark:text-amber-300">
-                          {formatFee(b.amount, b.currencyCode)} due
+                          {formatFee(b.totalAmount ?? b.amount, b.currencyCode)} due
+                          {b.lmsCharge && ` (includes ${formatFee(b.lmsCharge.amount, b.currencyCode)} LMS charge)`}
                           {b.status === "FAILED" && " · previous payment was unsuccessful"}
                         </p>
                         {!canPay && (
@@ -245,6 +246,11 @@ function WorkshopBookings() {
                           <div>
                             <span className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400">Fee</span>
                             <span className="text-base font-bold text-primary">{formatFee(workshop.price, workshop.currencyCode)}</span>
+                            {workshop.lmsCharge && (
+                              <span className="block text-[10px] text-slate-500 dark:text-slate-400">
+                                + {formatFee(workshop.lmsCharge.amount, workshop.currencyCode)} LMS charge
+                              </span>
+                            )}
                           </div>
                           {mine ? (
                             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">

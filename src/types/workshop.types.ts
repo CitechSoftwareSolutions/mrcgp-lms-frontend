@@ -1,4 +1,5 @@
 import type { BookingPass } from "./eventPass.types";
+import type { LmsCharge } from "./lmsCharge.types";
 
 /** Workshops (online or in person) that candidates book a seat for */
 
@@ -16,6 +17,8 @@ export interface PublicWorkshop {
   venue: string;
   price: number;
   currencyCode: string;
+  /** Added to the price for candidates; absent on admin screens */
+  lmsCharge?: LmsCharge | null;
   totalSlots: number;
   bookedSlots: number;
   availableSlots: number;
@@ -93,6 +96,9 @@ export interface WorkshopBooking {
   phone: string | null;
   amount: number;
   currencyCode: string;
+  lmsCharge?: LmsCharge | null;
+  /** The fee plus the LMS charge: what the bank page asks for */
+  totalAmount?: number;
   slotNumber: number | null;
   paidAt: string | null;
   createdAt: string;
