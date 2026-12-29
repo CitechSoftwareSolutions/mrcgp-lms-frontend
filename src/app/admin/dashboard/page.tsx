@@ -23,7 +23,6 @@ import {
   GraduationCap,
   Layers,
   FileCheck2,
-  AlertTriangle,
   ArrowUpRight,
   TrendingUp,
   Calendar,
@@ -37,7 +36,6 @@ import {
   ArrowRight,
   CreditCard,
   Building2,
-  UserCheck,
   Loader2,
   ChevronLeft,
   ChevronRight,
@@ -45,6 +43,7 @@ import {
   Star,
 } from "lucide-react";
 import { useSystemDateFormat } from "@/lib/date-utils";
+import { DashboardCards } from "@/components/admin/DashboardCards";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
 import {
   fetchAdminFeedbackStats,
@@ -219,172 +218,11 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* KPI Summary Cards Grid */}
-      <section aria-label="KPI Summary Cards">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4 sm:gap-5">
-          {/* 1. Period & Total Revenue */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate" title="Revenue in Period">
-                {timeRange === "today" ? "Today's Revenue" : timeRange === "week" ? "Weekly Revenue" : timeRange === "month" ? "30-Day Revenue" : timeRange === "6months" ? "6-Mo Revenue" : "Annual Revenue"}
-              </span>
-              <div className="p-2 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 rounded-xl shrink-0">
-                <DollarSign className="w-4 h-4" />
-              </div>
-            </div>
-            {loading ? (
-              <div className="h-8 w-24 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
-            ) : (
-              <div>
-                <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
-                  {formatCurrency(data?.revenueAnalytics.totalPeriodRevenue ?? data?.summaryMetrics.periodRevenue)}
-                </p>
-                <div className="flex items-center gap-1.5 mt-1">
-                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-0.5 truncate" title={`Total Lifetime: ${formatCurrency(data?.summaryMetrics.totalRevenue)}`}>
-                    <CheckCircle2 className="w-3 h-3 shrink-0" /> Total: {formatCurrency(data?.summaryMetrics.totalRevenue)}
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 2. Registered Students */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate" title="Registered Students">
-                Registered Students
-              </span>
-              <div className="p-2 bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 rounded-xl shrink-0">
-                <Users className="w-4 h-4" />
-              </div>
-            </div>
-            {loading ? (
-              <div className="h-8 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
-            ) : (
-              <div>
-                <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
-                  {data?.summaryMetrics.totalStudents ?? 0}
-                </p>
-                <div className="flex items-center gap-1.5 mt-1">
-                  <span className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold truncate" title={`${data?.summaryMetrics.periodStudents ?? 0} registered in ${getTimeRangeContextLabel(true)}`}>
-                    +{data?.summaryMetrics.periodStudents ?? 0} new in {getTimeRangeContextLabel(true)}
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 3. Active Courses */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate" title="Active Courses">
-                Active Courses
-              </span>
-              <div className="p-2 bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 rounded-xl shrink-0">
-                <GraduationCap className="w-4 h-4" />
-              </div>
-            </div>
-            {loading ? (
-              <div className="h-8 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
-            ) : (
-              <div>
-                <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
-                  {data?.summaryMetrics.activeCourses ?? 0}
-                </p>
-                <div className="flex items-center gap-1.5 mt-1">
-                  <span className="text-[11px] text-slate-500 font-semibold truncate">
-                    of {data?.summaryMetrics.totalCourses ?? 0} total curriculum
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 4. Active Batches */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate" title="Active Batches">
-                Active Batches
-              </span>
-              <div className="p-2 bg-purple-50 dark:bg-purple-950/70 text-purple-600 dark:text-purple-400 rounded-xl shrink-0">
-                <Layers className="w-4 h-4" />
-              </div>
-            </div>
-            {loading ? (
-              <div className="h-8 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
-            ) : (
-              <div>
-                <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
-                  {data?.summaryMetrics.activeBatches ?? 0}
-                </p>
-                <div className="flex items-center gap-1.5 mt-1">
-                  <span className="text-[11px] text-purple-600 dark:text-purple-400 font-semibold truncate">
-                    {data?.summaryMetrics.totalBatches ?? 0} total cohorts
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 5. Total Enrollments */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate" title="Enrollments">
-                Enrollments
-              </span>
-              <div className="p-2 bg-teal-50 dark:bg-teal-950/70 text-teal-600 dark:text-teal-400 rounded-xl shrink-0">
-                <UserCheck className="w-4 h-4" />
-              </div>
-            </div>
-            {loading ? (
-              <div className="h-8 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
-            ) : (
-              <div>
-                <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
-                  {data?.summaryMetrics.totalEnrollments ?? 0}
-                </p>
-                <div className="flex items-center gap-1.5 mt-1">
-                  <span className="text-[11px] text-teal-600 dark:text-teal-400 font-semibold truncate" title={`+${data?.summaryMetrics.periodEnrollments ?? 0} in ${getTimeRangeContextLabel(true)} • ${data?.summaryMetrics.activeEnrollments ?? 0} active total`}>
-                    +{data?.summaryMetrics.periodEnrollments ?? 0} in {getTimeRangeContextLabel(true)} ({data?.summaryMetrics.activeEnrollments ?? 0} active)
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 6. Overdue / Tasks Required */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate" title="Overdue / Tasks">
-                Overdue / Tasks
-              </span>
-              <div className="p-2 bg-amber-50 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 rounded-xl shrink-0">
-                <AlertTriangle className="w-4 h-4" />
-              </div>
-            </div>
-            {loading ? (
-              <div className="h-8 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
-            ) : (
-              <div>
-                <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
-                  {(data?.summaryMetrics.overdueInstallmentsCount ?? 0) + (data?.summaryMetrics.pendingGradingCount ?? 0)}
-                </p>
-                <div className="flex items-center gap-1.5 mt-1">
-                  <span
-                    className={`text-[11px] font-semibold truncate ${
-                      (data?.summaryMetrics.overdueInstallmentsCount ?? 0) > 0
-                        ? "text-rose-600 dark:text-rose-400"
-                        : "text-slate-500"
-                    }`}
-                  >
-                    {formatCurrency(data?.summaryMetrics.overduePayments)} overdue
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
+      {data?.overview && (
+        <div className={`transition-opacity ${loading ? "opacity-60" : ""}`}>
+          <DashboardCards overview={data.overview} periodLabel={getTimeRangeContextLabel(true)} />
         </div>
-      </section>
+      )}
 
       {/* Main Grid: Financial Analytics & System Activities */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8">
