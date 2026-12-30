@@ -15,6 +15,7 @@ import {
   CalendarIcon,
   BarChartIcon,
   LockIcon,
+  AlertCircleIcon,
 } from "../components/ui/Icons";
 
 export interface NavItem {
@@ -75,6 +76,14 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
         section: "Academic Management",
         isImplemented: true,
         areas: ["STUDENTS"],
+      },
+      {
+        label: "Unpaid Registrations",
+        href: "/admin/unpaid-registrations",
+        icon: AlertCircleIcon,
+        section: "Academic Management",
+        isImplemented: true,
+        areas: ["STUDENTS", "FINANCE"],
       },
       {
         label: "Question Bank",

@@ -15,6 +15,8 @@ import {
   resetFinalMockAccessApi,
   FinalMockStatus,
 } from "@/lib/mockExams/api";
+import { ResetPasswordModal } from "@/components/admin/ResetPasswordModal";
+import { resetStudentPassword } from "@/services/registration.service";
 import { useSystemDateFormat } from "@/lib/date-utils";
 import { stripCourseMetadata } from "@/utils/course";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
@@ -48,6 +50,7 @@ import {
   RefreshCw,
   Award,
   Globe,
+  KeyRound,
   Shield,
 } from "lucide-react";
 
@@ -78,6 +81,8 @@ export default function AdminViewStudentDetailPage({
   // Delete modal state
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
 
   // Toast notification
   const [toast, setToast] = useState<{
@@ -397,13 +402,20 @@ export default function AdminViewStudentDetailPage({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
             <Link
               href={`/admin/students/${student.studentId}/edit`}
               className="px-3 py-1.5 bg-primary hover:opacity-90 text-on-primary text-xs font-semibold rounded-lg shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer"
             >
               <Edit2 className="w-3.5 h-3.5" /> Edit Profile
             </Link>
+            <button
+              type="button"
+              onClick={() => setResetPasswordOpen(true)}
+              className="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold rounded-lg shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <KeyRound className="w-3.5 h-3.5" /> Reset password
+            </button>
             <button
               type="button"
               onClick={() => setDeleteModalOpen(true)}
@@ -1042,6 +1054,20 @@ export default function AdminViewStudentDetailPage({
             </div>
           </div>
         </div>
+      )}
+
+      {resetPasswordOpen && student.user && (
+        <ResetPasswordModal
+          person={student.user}
+          loginOff={student.user.status !== "ACTIVE"}
+          onReset={(enableLogin) => resetStudentPassword(student.studentId, enableLogin)}
+          onClose={() => setResetPasswordOpen(false)}
+          onDone={(message) => {
+            setResetPasswordOpen(false);
+            showToast("success", message);
+            loadStudentData();
+          }}
+        />
       )}
     </div>
   );

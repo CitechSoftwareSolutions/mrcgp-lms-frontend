@@ -8,6 +8,7 @@ import { PaymentPaginationBar } from "@/components/payments/PaymentPaginationBar
 import { ExtendDeadlineModal, type ExtendTarget } from "@/components/students/ExtendDeadlineModal";
 import { AlertCircleIcon } from "@/components/ui/Icons";
 import { getOverdueInstallments } from "@/services/payment.service";
+import { sendInstallmentReminder } from "@/services/registration.service";
 import type { OverdueInstallmentRow, OverdueListResult } from "@/types/payment.types";
 import { DEFAULT_CURRENCY_SYMBOL } from "@/utils/paymentAnalytics";
 
@@ -22,6 +23,8 @@ export default function OverdueStudentsPage() {
   const [state, setState] = useState<{ key: string; data: OverdueListResult | null; error: string | null } | null>(null);
   const [target, setTarget] = useState<ExtendTarget | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [remindingId, setRemindingId] = useState<number | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -52,8 +55,23 @@ export default function OverdueStudentsPage() {
 
   const loading = state?.key !== key;
   const data = state?.data ?? null;
+  const remind = async (row: OverdueInstallmentRow) => {
+    setMessage(null);
+    setProblem(null);
+    setRemindingId(row.installmentId);
+    try {
+      const { sent } = await sendInstallmentReminder(row.installmentId);
+      setMessage(sent ? `Payment reminder emailed to ${row.studentName ?? "the student"}.` : "This installment is already paid.");
+      setReload((n) => n + 1);
+    } catch (err) {
+      setProblem(err instanceof Error ? err.message : "The reminder could not be sent");
+    } finally {
+      setRemindingId(null);
+    }
+  };
   const extend = (row: OverdueInstallmentRow) => {
     setMessage(null);
+    setProblem(null);
     setTarget({
       kind: "installment",
       installment: {
@@ -72,6 +90,8 @@ export default function OverdueStudentsPage() {
     error: null,
     symbol: DEFAULT_CURRENCY_SYMBOL,
     onExtend: extend,
+    onRemind: remind,
+    remindingId,
   };
 
   return (
@@ -79,13 +99,14 @@ export default function OverdueStudentsPage() {
       <AdminPageHeader
         icon={AlertCircleIcon}
         title="Overdue students"
-        description="Students with an installment past its due date. Give them more time here, or open the student to see their full payment schedule."
+        description="Students with an installment past its due date. Email them a reminder, give them more time, or open the student to see their full payment schedule."
       />
       {message && (
         <p role="status" className="text-sm font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 rounded-xl p-4">
           {message}
         </p>
       )}
+      {problem && <LoadError message={problem} />}
       <OverdueToolbar
         summary={data?.summary ?? null}
         isLoading={!data && loading}

@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, BookOpen, CalendarCheck, CreditCard, GraduationCap, Presentation, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, BellRing, BookOpen, CalendarCheck, CreditCard, GraduationCap, Presentation, Wallet } from "lucide-react";
 import type { DashboardOverview, IncomeTotal, RegistrationCount } from "@/lib/admin-dashboard-api";
 
 const rupees = (n: number) => `Rs. ${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
@@ -64,7 +64,7 @@ interface DashboardCardsProps {
  * The API only sends `systemCharges` to a super admin.
  */
 export function DashboardCards({ overview, periodLabel }: DashboardCardsProps) {
-  const { courses, batches, revenue, registrationsToday: today, overdue, systemCharges } = overview;
+  const { courses, batches, revenue, registrationsToday: today, unpaidRegistrations, overdue, systemCharges } = overview;
   const inPeriod = (income: IncomeTotal) => `${rupees(income.period)} in ${periodLabel}`;
 
   const coursesCard = (
@@ -77,9 +77,20 @@ export function DashboardCards({ overview, periodLabel }: DashboardCardsProps) {
     />
   );
 
+  const unpaidCard = (
+    <Card
+      label="Unpaid registrations"
+      value={unpaidRegistrations.toLocaleString("en-US")}
+      detail="Registered but not paid. Send reminders"
+      icon={BellRing}
+      tone={unpaidRegistrations > 0 ? TONE.rose : TONE.amber}
+      href="/admin/unpaid-registrations"
+    />
+  );
+
   if (systemCharges) {
     return (
-      <section aria-label="Key figures" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+      <section aria-label="Key figures" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 sm:gap-5">
         {coursesCard}
         <Card
           label="System charges"
@@ -98,6 +109,7 @@ export function DashboardCards({ overview, periodLabel }: DashboardCardsProps) {
           tone={overdue.installments > 0 ? TONE.rose : TONE.amber}
           href="/admin/payments/overdue"
         />
+        {unpaidCard}
       </section>
     );
   }
@@ -115,12 +127,13 @@ export function DashboardCards({ overview, periodLabel }: DashboardCardsProps) {
       </section>
       <section aria-labelledby="today-heading" className="space-y-3">
         <h2 id="today-heading" className="text-base font-bold text-slate-900 dark:text-white">
-          Registrations today
+          Registrations
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
-          {todayCard("Courses", today.courses, BookOpen)}
-          {todayCard("Workshops", today.workshops, Presentation)}
-          {todayCard("Mock exams", today.mockExams, CalendarCheck)}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+          {todayCard("Courses today", today.courses, BookOpen)}
+          {todayCard("Workshops today", today.workshops, Presentation)}
+          {todayCard("Mock exams today", today.mockExams, CalendarCheck)}
+          {unpaidCard}
         </div>
       </section>
     </div>
