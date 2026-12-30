@@ -273,7 +273,8 @@ export function checkActiveRoleInBrowser(targetRole: "ADMIN" | "STUDENT"): Promi
   });
 }
 
-export async function loginUser(payload: LoginPayload): Promise<LoginResponseData> {
+/** Null when staff reset this password: a code was emailed, and a new password must be set with it */
+export async function loginUser(payload: LoginPayload): Promise<LoginResponseData | null> {
   const res = await fetch(`${API_BASE}/auth/login`, {
     method: "POST",
     headers: {
@@ -291,6 +292,7 @@ export async function loginUser(payload: LoginPayload): Promise<LoginResponseDat
     throw error;
   }
 
+  if (json.data?.passwordChangeRequired) return null;
   const data = withStaffRole(json.data);
   authStorage.setAuth(data);
   return data;
@@ -300,6 +302,8 @@ export async function firstTimePasswordResetApi(payload: {
   email: string;
   currentPassword: string;
   newPassword: string;
+  /** The emailed code, when staff reset the password */
+  otp?: string;
 }): Promise<LoginResponseData> {
   const res = await fetch(`${API_BASE}/auth/first-time-password`, {
     method: "POST",

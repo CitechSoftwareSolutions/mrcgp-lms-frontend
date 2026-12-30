@@ -2,11 +2,12 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { AdminPageHeader, LoadError, PANEL } from "@/components/admin/AdminPageHeader";
+import { ResetPasswordModal } from "@/components/admin/ResetPasswordModal";
 import { Button } from "@/components/ui/Button";
 import { LockIcon, PlusIcon } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
-import { createStaffAccount, getStaffAccounts, updateStaffAccount } from "@/services/superAdmin.service";
+import { createStaffAccount, getStaffAccounts, resetStaffPassword, updateStaffAccount } from "@/services/superAdmin.service";
 import type { StaffAccount, StaffAccountInput, StaffAccountList } from "@/types/lmsCharge.types";
 
 const ROLE_LABEL = { SUPER_ADMIN: "Super admin", ADMIN: "Admin", MANAGER: "Manager" };
@@ -16,6 +17,8 @@ export default function StaffAccountsPage() {
   const [error, setError] = useState<string | null>(null);
   /** The account being edited, "new", or null when the form is closed */
   const [editing, setEditing] = useState<StaffAccount | "new" | null>(null);
+  const [resetting, setResetting] = useState<StaffAccount | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
 
   const load = useCallback(
     () =>
@@ -51,6 +54,11 @@ export default function StaffAccountsPage() {
         </Button>
       </AdminPageHeader>
 
+      {message && (
+        <p role="status" className="text-sm font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 rounded-xl p-4">
+          {message}
+        </p>
+      )}
       {error && <LoadError message={error} />}
       {!data && !error && <p className="text-sm text-slate-500">Loading accounts…</p>}
 
@@ -63,18 +71,39 @@ export default function StaffAccountsPage() {
                   {account.fullName}
                   <span className="ml-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">{ROLE_LABEL[account.role]}</span>
                   {account.status !== "ACTIVE" && <span className="ml-2 text-xs font-semibold text-rose-600 dark:text-rose-400">Switched off</span>}
+                  {account.mustChangePassword && <span className="ml-2 text-xs font-semibold text-amber-700 dark:text-amber-400">Waiting for first sign-in</span>}
                 </p>
                 <p className="text-slate-500 dark:text-slate-400">{account.email}</p>
                 <p className="text-slate-600 dark:text-slate-300 mt-1">{areas(account)}</p>
               </div>
               {account.role !== "SUPER_ADMIN" && (
-                <Button variant="outline" size="sm" onClick={() => setEditing(account)} aria-label={`Edit ${account.fullName}`}>
-                  Edit
-                </Button>
+                <div className="flex gap-2">
+                  {account.status === "ACTIVE" && (
+                    <Button variant="outline" size="sm" onClick={() => setResetting(account)} aria-label={`Reset password for ${account.fullName}`}>
+                      Reset password
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm" onClick={() => setEditing(account)} aria-label={`Edit ${account.fullName}`}>
+                    Edit
+                  </Button>
+                </div>
               )}
             </div>
           ))}
         </div>
+      )}
+
+      {resetting && (
+        <ResetPasswordModal
+          person={resetting}
+          onReset={() => resetStaffPassword(resetting.userId)}
+          onClose={() => setResetting(null)}
+          onDone={(text) => {
+            setResetting(null);
+            setMessage(text);
+            load();
+          }}
+        />
       )}
 
       {editing && data && (
@@ -83,8 +112,9 @@ export default function StaffAccountsPage() {
           account={editing === "new" ? null : editing}
           permissions={data.permissions}
           onClose={() => setEditing(null)}
-          onSaved={() => {
+          onSaved={(text) => {
             setEditing(null);
+            setMessage(text);
             load();
           }}
         />
@@ -97,13 +127,12 @@ interface AccountFormProps {
   account: StaffAccount | null;
   permissions: StaffAccountList["permissions"];
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (message: string) => void;
 }
 
 function AccountForm({ account, permissions, onClose, onSaved }: AccountFormProps) {
   const [fullName, setFullName] = useState(account?.fullName ?? "");
   const [email, setEmail] = useState(account?.email ?? "");
-  const [password, setPassword] = useState("");
   const [role, setRole] = useState<"ADMIN" | "MANAGER">(account?.role === "ADMIN" ? "ADMIN" : "MANAGER");
   const [chosen, setChosen] = useState<string[]>(account?.staffPermissions ?? []);
   const [active, setActive] = useState(account ? account.status === "ACTIVE" : true);
@@ -118,11 +147,19 @@ function AccountForm({ account, permissions, onClose, onSaved }: AccountFormProp
     }
     setSaving(true);
     setError(null);
-    const input: StaffAccountInput = { fullName, role, permissions: chosen, ...(password && { password }) };
+    const input: StaffAccountInput = { fullName, role, permissions: chosen };
     try {
-      if (account) await updateStaffAccount(account.userId, { ...input, status: active ? "ACTIVE" : "INACTIVE" });
-      else await createStaffAccount({ ...input, email });
-      onSaved();
+      if (account) {
+        await updateStaffAccount(account.userId, { ...input, status: active ? "ACTIVE" : "INACTIVE" });
+        onSaved("Changes saved.");
+      } else {
+        const created = await createStaffAccount({ ...input, email });
+        onSaved(
+          created.emailSent
+            ? `Account created. Their username and one-time password were emailed to ${created.email}.`
+            : `Account created, but the email to ${created.email} could not be sent. Use Reset password to send it again.`
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save the account");
       setSaving(false);
@@ -134,17 +171,11 @@ function AccountForm({ account, permissions, onClose, onSaved }: AccountFormProp
       <form onSubmit={submit} className="space-y-4">
         <Input label="Full name" required maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} />
         {!account && <Input label="Email" type="email" required maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} />}
-        <Input
-          label={account ? "New password" : "Password"}
-          type="password"
-          autoComplete="new-password"
-          required={!account}
-          minLength={8}
-          maxLength={72}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          helperText={account ? "Leave empty to keep the current one. A new password signs them out." : "At least 8 characters. Give it to them privately; they can change it in Settings."}
-        />
+        {!account && (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            We email them their username and a one-time password. They confirm a code sent to this address, then choose their own password.
+          </p>
+        )}
 
         <fieldset className="space-y-2">
           <legend className="text-xs font-semibold text-slate-700 dark:text-slate-300">Account type</legend>

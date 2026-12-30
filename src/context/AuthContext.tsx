@@ -23,8 +23,9 @@ interface AuthContextType {
   role: "ADMIN" | "STUDENT" | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (credentials: LoginPayload) => Promise<UserSession>;
-  firstTimeLogin: (payload: { email: string; currentPassword: string; newPassword: string }) => Promise<UserSession>;
+  /** Resolves to null when a new password must be set first, with a code that was just emailed */
+  login: (credentials: LoginPayload) => Promise<UserSession | null>;
+  firstTimeLogin: (payload: { email: string; currentPassword: string; newPassword: string; otp?: string }) => Promise<UserSession>;
   logout: () => Promise<void>;
   updateUser: (updatedFields: Partial<UserSession>) => void;
 }
@@ -188,10 +189,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user, handleAutoLogout]);
 
   const login = useCallback(
-    async (credentials: LoginPayload): Promise<UserSession> => {
+    async (credentials: LoginPayload): Promise<UserSession | null> => {
       setIsLoading(true);
       try {
         const data = await loginUser(credentials);
+        if (!data) return null;
         const role = data.user.role as "ADMIN" | "STUDENT";
 
         // Enforce single active tab per role in the browser
@@ -230,7 +232,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const firstTimeLogin = useCallback(
-    async (payload: { email: string; currentPassword: string; newPassword: string }): Promise<UserSession> => {
+    async (payload: { email: string; currentPassword: string; newPassword: string; otp?: string }): Promise<UserSession> => {
       setIsLoading(true);
       try {
         const data = await firstTimePasswordResetApi(payload);

@@ -73,6 +73,8 @@ export interface StaffAccount {
   role: "SUPER_ADMIN" | "ADMIN" | "MANAGER";
   status: "ACTIVE" | "INACTIVE" | "PENDING";
   staffPermissions: string[];
+  /** They have not replaced their one-time password yet */
+  mustChangePassword: boolean;
   createdAt: string;
 }
 
@@ -84,7 +86,6 @@ export interface StaffAccountList {
 export interface StaffAccountInput {
   fullName?: string;
   email?: string;
-  password?: string;
   role?: "ADMIN" | "MANAGER";
   permissions?: string[];
   status?: "ACTIVE" | "INACTIVE";

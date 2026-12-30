@@ -225,6 +225,8 @@ export interface DashboardOverview {
   batches: { total: number; active: number };
   revenue: { courses: IncomeTotal; workshops: IncomeTotal; mockExams: IncomeTotal };
   registrationsToday: { courses: RegistrationCount; workshops: RegistrationCount; mockExams: RegistrationCount };
+  /** People who registered for a course, mock exam or workshop and have not paid */
+  unpaidRegistrations: number;
   overdue: { amount: number; installments: number; students: number };
   /** Sent to a super admin only */
   systemCharges?: { total: ChargeTotal; period: ChargeTotal };

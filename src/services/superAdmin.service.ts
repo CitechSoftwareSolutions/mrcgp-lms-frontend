@@ -22,5 +22,7 @@ export function getLmsEarnings(startDate: string, endDate: string) {
 }
 
 export const getStaffAccounts = () => call<StaffAccountList>("/accounts");
-export const createStaffAccount = (input: StaffAccountInput) => call<StaffAccount>("/accounts", "POST", input);
+export const createStaffAccount = (input: StaffAccountInput) => call<StaffAccount & { emailSent: boolean }>("/accounts", "POST", input);
+/** Email them a one-time password */
+export const resetStaffPassword = (userId: number) => call<{ email: string }>(`/accounts/${userId}/reset-password`, "POST");
 export const updateStaffAccount = (userId: number, input: StaffAccountInput) => call<StaffAccount>(`/accounts/${userId}`, "PATCH", input);
