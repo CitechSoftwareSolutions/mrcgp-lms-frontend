@@ -26,6 +26,7 @@ import SearchBar from '@/components/common/SearchBar';
 import { Video, Play, Lock, AlertCircle, CreditCard, X, ArrowRight } from 'lucide-react';
 import { groupModules } from '@/utils/subModules';
 import { MedicalDNALoader } from '@/components/common/MedicalDNALoader';
+import { LiveClassLinks } from '@/components/student/LiveClassLinks';
 
 export default function StudentLearnDashboardPage() {
   const router = useRouter();
@@ -344,6 +345,8 @@ export default function StudentLearnDashboardPage() {
       <div className="w-full space-y-6">
 
         <CourseModuleTrail nav={nav} />
+        {/* Inside a course, only that course's live class */}
+        <LiveClassLinks courseId={nav.courseId === '' ? undefined : nav.courseId} />
         {/* Bento Grid / Cards */}
         {loading ? (
           <div className="py-20 text-center flex items-center justify-center">
