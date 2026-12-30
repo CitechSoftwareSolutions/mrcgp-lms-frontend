@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { CreateBatchInput, CourseSummary, AccessStatus, BatchStatus, BatchType } from "../../types/batch.types";
 import { getLocalTodayString, getNextDayString } from "../../utils/date";
+import { liveClassUrlError } from "../../utils/liveClassUrl";
 import { Modal } from "../ui/Modal";
 import { ConfirmationModal } from "../ui/ConfirmationModal";
 import { Input } from "../ui/Input";
@@ -31,6 +32,7 @@ export function CreateBatchModal({
   const [accessStatus, setAccessStatus] = useState<AccessStatus>("OPEN");
   const [status, setStatus] = useState<BatchStatus>("ACTIVE");
   const [whatsappGroupUrl, setWhatsappGroupUrl] = useState("");
+  const [liveClassUrl, setLiveClassUrl] = useState("");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -158,6 +160,9 @@ export function CreateBatchModal({
       errs.whatsappGroupUrl = "Enter the invite link, e.g. https://chat.whatsapp.com/…";
     }
 
+    const liveClassProblem = liveClassUrlError(liveClassUrl);
+    if (liveClassProblem) errs.liveClassUrl = liveClassProblem;
+
     setErrors(errs);
     return Object.keys(errs).length === 0;
   }
@@ -182,6 +187,7 @@ export function CreateBatchModal({
         accessStatus,
         status,
         whatsappGroupUrl: whatsappGroupUrl.trim() || undefined,
+        liveClassUrl: liveClassUrl.trim() || undefined,
       });
 
       // Reset form
@@ -194,6 +200,7 @@ export function CreateBatchModal({
       setAccessStatus("OPEN");
       setStatus("ACTIVE");
       setWhatsappGroupUrl("");
+      setLiveClassUrl("");
       setErrors({});
       onClose();
     } catch (err: unknown) {
@@ -335,6 +342,17 @@ export function CreateBatchModal({
           <option value="INACTIVE">Inactive (Draft / Suspended)</option>
           <option value="COMPLETED">Completed (Archived)</option>
         </Select>
+
+        <Input
+          label="Live class link (Zoom)"
+          type="url"
+          placeholder="https://zoom.us/j/123456789"
+          value={liveClassUrl}
+          onChange={(e) => setLiveClassUrl(e.target.value)}
+          error={errors.liveClassUrl}
+          maxLength={1000}
+          helperText="Optional. Students in this batch see a Join live class button on their dashboard and in the course."
+        />
 
         <Input
           label="WhatsApp group link"

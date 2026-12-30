@@ -33,6 +33,7 @@ import { stripCourseMetadata, getCourseCoverUrl } from "@/utils/course";
 import { CourseCoverImage } from "@/components/courses/CourseCoverImage";
 import { useSystemDateFormat } from "@/lib/date-utils";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
+import { LiveClassLinks } from "@/components/student/LiveClassLinks";
 
 export default function StudentDashboardPage() {
   const router = useRouter();
@@ -139,6 +140,8 @@ export default function StudentDashboardPage() {
           </p>
         </div>
       </div>
+
+      <LiveClassLinks />
 
       {/* Top Summary Cards */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
