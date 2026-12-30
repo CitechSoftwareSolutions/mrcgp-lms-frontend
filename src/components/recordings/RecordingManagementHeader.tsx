@@ -19,7 +19,7 @@ export function RecordingManagementHeader({ onCreateClick, summary }: RecordingM
           <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Recording Management</h1>
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
-          Add lecture recordings from Vimeo, organise them by course, batch and module, and control what students can watch.
+          Add lecture recordings, organise them by course, batch and module, and control what students can watch.
         </p>
 
         {summary && (

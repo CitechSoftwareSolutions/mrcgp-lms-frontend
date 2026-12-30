@@ -44,7 +44,7 @@ export default function AddRecordingPage() {
         </Link>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Add Recording</h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Add a lecture recording from Vimeo and choose the course, batch and module it belongs to.
+          Add a lecture recording from a link or a video file, and choose the course, batch and module it belongs to.
         </p>
       </div>
 
