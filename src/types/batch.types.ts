@@ -22,6 +22,8 @@ export interface Batch {
   accessStatus: AccessStatus;
   status: BatchStatus;
   whatsappGroupUrl?: string | null;
+  /** Online class (Zoom) link shown to the batch's students */
+  liveClassUrl?: string | null;
   createdAt: string;
   course?: CourseSummary;
 }
@@ -50,6 +52,7 @@ export interface CreateBatchInput {
   accessStatus?: AccessStatus;
   status?: BatchStatus;
   whatsappGroupUrl?: string;
+  liveClassUrl?: string;
 }
 
 export interface AssignStudentInput {

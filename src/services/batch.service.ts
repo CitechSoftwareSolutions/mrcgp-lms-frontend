@@ -66,6 +66,18 @@ export async function updateBatchGroupLink(batchId: number, whatsappGroupUrl: st
 }
 
 /**
+ * Set or clear a batch's online class (Zoom) link
+ * Calls PATCH /api/batches/:batchId/live-class
+ */
+export async function updateBatchLiveClassLink(batchId: number, liveClassUrl: string): Promise<Batch> {
+  const response = await apiRequest<ApiResponse<Batch>>(`/api/batches/${batchId}/live-class`, {
+    method: "PATCH",
+    body: JSON.stringify({ liveClassUrl }),
+  });
+  return response.data;
+}
+
+/**
  * Email a batch's WhatsApp group link to every student in it
  * Calls POST /api/batches/:batchId/send-group-link
  */

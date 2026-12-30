@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { MedicalDNALoader } from "@/components/common/MedicalDNALoader";
+import { LiveClassLinks } from "@/components/student/LiveClassLinks";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { AlertCircleIcon, RefreshCwIcon, SearchIcon } from "@/components/ui/Icons";
@@ -602,6 +603,9 @@ export default function StudentMaterialsPage() {
           </Button>
         </div>
       </div>
+
+      {/* Inside a course, only that course's live class */}
+      <LiveClassLinks courseId={activeCourseId === "" ? undefined : activeCourseId} />
 
       {/* Error */}
       {fetchError !== null && (
