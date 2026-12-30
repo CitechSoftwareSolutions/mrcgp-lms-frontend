@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { AlertCircleIcon, CheckCircleIcon, EyeIcon, EyeOffIcon, RefreshCwIcon } from '@/components/ui/Icons';
+import { AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, RefreshCwIcon } from '@/components/ui/Icons';
 import { UISelect } from '@/components/common/UISelect';
 import { UIDatePicker } from '@/components/common/UIDatePicker';
 import { FIELD_CLASS, FormSection, ToggleRow } from '@/components/common/FormSection';
@@ -11,11 +11,19 @@ import { fetchCourseOptions, type RecordingItem, type RecordingPayload } from '@
 import { getBatches } from '@/services/batch.service';
 import { getModulesByCourseId } from '@/services/course.service';
 import { moduleHolds } from '@/types/course.types';
-import { fetchVimeoDetails, formatDuration, parseVimeoVideoId } from '@/lib/vimeo';
+import { fetchVideoDetails, formatDuration } from '@/lib/vimeo';
+import { readVideoLink } from '@/lib/video-links';
+import { readFileDuration } from '@/lib/recording-upload';
 import { useSystemDateFormat } from '@/lib/date-utils';
 import { useKeyedLoad } from './useKeyedLoad';
 import { VimeoPreview } from './VimeoPreview';
+import { YouTubePreview } from './YouTubePreview';
+import { RecordingPreview, SOURCE_LABEL } from './RecordingPreview';
+import { VideoFileUpload, type VideoUpload } from './VideoFileUpload';
 import { ModuleSelect } from '@/components/common/ModuleSelect';
+
+const ZOOM_MEETING_MESSAGE =
+  'This Zoom link opens a live class, not a recording. Save it under Batches, in "Live class link". For the recording, upload the video file.';
 
 export interface RecordingFormProps {
   mode: 'create' | 'edit';
@@ -38,7 +46,10 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
   // Optional: a recording can be added first and given its batch later
   const [batchId, setBatchId] = useState(recording?.batch_id ? String(recording.batch_id) : '');
   const [moduleId, setModuleId] = useState(recording ? String(recording.module_id) : '');
-  const [vimeoLink, setVimeoLink] = useState('');
+  const [videoFrom, setVideoFrom] = useState<'link' | 'file'>(recording?.source === 'FILE' ? 'file' : 'link');
+  const [videoLink, setVideoLink] = useState('');
+  const [upload, setUpload] = useState<VideoUpload | null>(null);
+  const [allowDownload, setAllowDownload] = useState(recording?.allow_download ?? false);
   const [thumbnailUrl, setThumbnailUrl] = useState(recording?.thumbnail_url ?? '');
   const [thumbnailTouched, setThumbnailTouched] = useState(false);
   const [durationFor, setDurationFor] = useState<{ id: string; secs: number | null } | null>(null);
@@ -51,26 +62,51 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
   const batches = useKeyedLoad(courseId ? `batches:${courseId}` : null, () => getBatches({ courseId }));
   const modules = useKeyedLoad(courseId ? `modules:${courseId}` : null, () => getModulesByCourseId(Number(courseId)));
 
-  const vimeoId = parseVimeoVideoId(vimeoLink);
-  const vimeoDetails = useKeyedLoad(vimeoId ? `vimeo:${vimeoLink.trim()}` : null, () =>
-    fetchVimeoDetails(vimeoLink)
-  );
-  const details = vimeoId ? vimeoDetails.value : null;
+  const link = videoFrom === 'link' ? readVideoLink(videoLink) : null;
+  const vimeoId = link?.kind === 'VIMEO' ? link.id : null;
+  const youtubeId = link?.kind === 'YOUTUBE' ? link.id : null;
+  /** The video a Vimeo or YouTube link names; these play inside the LMS */
+  const embedId = vimeoId ?? youtubeId;
+  const site = youtubeId ? 'YouTube' : 'Vimeo';
+  const videoDetails = useKeyedLoad(embedId ? `${site}:${videoLink.trim()}` : null, () => fetchVideoDetails(videoLink));
+  const details = embedId ? videoDetails.value : null;
 
-  // A newly pasted video fills in the title and description from Vimeo, once, and only where the admin has
-  // not typed anything; the buttons under each field can still swap in Vimeo's text.
+  // The chosen file plays from this computer in the preview, and gives its length
+  const uploadFile = videoFrom === 'file' ? upload?.file ?? null : null;
+  const fileUrl = useMemo(() => (uploadFile ? URL.createObjectURL(uploadFile) : null), [uploadFile]);
+  useEffect(() => {
+    if (!fileUrl) return;
+    let cancelled = false;
+    void readFileDuration(fileUrl).then((secs) => {
+      if (!cancelled) setDurationFor({ id: fileUrl, secs });
+    });
+    return () => {
+      cancelled = true;
+      URL.revokeObjectURL(fileUrl);
+    };
+  }, [fileUrl]);
+
+  /** Identifies the newly given video; null while the recording keeps the one it has */
+  const newVideo = embedId ?? (link?.kind === 'ZOOM' ? link.url : fileUrl);
+  const source = embedId ? (youtubeId ? 'YOUTUBE' : 'VIMEO') : link?.kind === 'ZOOM' ? 'ZOOM' : fileUrl ? 'FILE' : recording?.source ?? null;
+  // Vimeo and YouTube never offer the file, so there is nothing to allow
+  const downloadable = source === 'FILE' || source === 'ZOOM';
+  const zoomUnprotected = source === 'ZOOM' && !allowDownload;
+
+  // A newly pasted video fills in the title and description from Vimeo or YouTube, once, and only where the admin has
+  // not typed anything; the buttons under each field can still swap in the site's text.
   const [autoFilledFor, setAutoFilledFor] = useState<string | null>(null);
-  if (vimeoId && details && autoFilledFor !== vimeoId) {
-    setAutoFilledFor(vimeoId);
+  if (embedId && details && autoFilledFor !== embedId) {
+    setAutoFilledFor(embedId);
     if (!title.trim() && details.title) setTitle(details.title);
     if (!description.trim() && details.description) setDescription(details.description);
   }
 
-  // A thumbnail typed by hand wins; otherwise the one Vimeo publishes for a newly pasted video; otherwise the saved one
+  // A thumbnail typed by hand wins; otherwise the one the site publishes for a newly pasted video; otherwise the saved one
   const shownThumbnail = thumbnailTouched ? thumbnailUrl : details?.thumbnailUrl ?? thumbnailUrl;
-  // undefined = still being read; null = Vimeo would not say
-  const playerDuration = vimeoId && durationFor?.id === vimeoId ? durationFor.secs : undefined;
-  // The player's reading first, then the length Vimeo publishes
+  // undefined = still being read; null = it could not be read
+  const playerDuration = newVideo && durationFor?.id === newVideo ? durationFor.secs : undefined;
+  // The player's reading first, then the length the site publishes
   const detectedDuration = playerDuration ?? details?.durationSecs ?? playerDuration;
 
   const batchOptions = batches.value ?? [];
@@ -91,18 +127,27 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
     if (!courseId) return setError('Please select a course.');
     if (batchId && !batchOptions.some((b) => String(b.batchId) === batchId)) return setError('Please select a batch of this course.');
     if (!moduleId || !moduleOptions.some((m) => String(m.moduleId) === moduleId)) return setError('Please select a module.');
-    if (!isEdit && !vimeoLink.trim()) return setError("Please paste the recording's Vimeo link.");
-    if (vimeoLink.trim() && !vimeoId) {
-      return setError('That is not a valid Vimeo link. Paste the video link from Vimeo, e.g. https://vimeo.com/123456789');
+    if (videoFrom === 'link') {
+      if (link?.kind === 'ZOOM_MEETING') return setError(ZOOM_MEETING_MESSAGE);
+      if (videoLink.trim() && !link) return setError('That is not a video link we can use. Paste a link from Vimeo, YouTube or a Zoom recording.');
+    } else if (upload && !upload.token) {
+      return setError('Please wait for the video to finish uploading.');
     }
+    if (!isEdit && !newVideo) return setError(videoFrom === 'file' ? 'Please choose a video file.' : "Please paste the video's link, or upload the file.");
+    if (zoomUnprotected) return setError('A Zoom link cannot be protected. Upload the video file instead, or turn on "Students can download it".');
 
     onSubmit({
       title: title.trim(),
       description: description.trim(),
       batch_id: batchId ? Number(batchId) : null,
       module_id: Number(moduleId),
-      // A new video brings its own length; an unchanged video leaves both fields alone
-      ...(vimeoId ? { vimeo_video_id: vimeoId, duration_secs: detectedDuration ?? null } : {}),
+      ...(vimeoId && { vimeo_video_id: vimeoId }),
+      ...(youtubeId && { youtube_video_id: youtubeId }),
+      ...(link?.kind === 'ZOOM' && { zoom_url: link.url }),
+      ...(uploadFile && upload?.token && { upload_token: upload.token }),
+      // A new video brings its own length; an unchanged video keeps the one it has
+      ...(newVideo && { duration_secs: detectedDuration ?? null }),
+      allow_download: downloadable && allowDownload,
       thumbnail_url: shownThumbnail.trim() || null,
       visibility: visible ? 'VISIBLE' : 'HIDDEN',
       deadline_at: deadline || null,
@@ -110,7 +155,6 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
   };
 
   const bannerMessage = error ?? submitError ?? null;
-  const currentVideoId = recording?.vimeo_video_id ?? null;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
@@ -135,45 +179,93 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
       )}
 
       {/* 1. The video */}
-      <FormSection step={1} title="Video" hint="Recordings play from Vimeo. Only the video's ID is saved.">
+      <FormSection step={1} title="Video" hint="Students watch it inside the LMS player, with their name over the video.">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-4 min-w-0">
-            <div>
+            <div role="tablist" aria-label="Where the video comes from" className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-900">
+              {([['link', 'Paste a link'], ['file', 'Upload a file']] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={videoFrom === value}
+                  onClick={() => setVideoFrom(value)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                    videoFrom === value ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 hover:text-primary'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {/* Kept mounted, so an upload carries on while the other tab is open */}
+            <div className={videoFrom === 'file' ? '' : 'hidden'}>
+              <VideoFileUpload value={upload} onChange={setUpload} />
+            </div>
+
+            <div className={videoFrom === 'link' ? '' : 'hidden'}>
               <Input
-                label="Vimeo Link"
+                label="Video link"
                 required={!isEdit}
                 type="text"
                 inputMode="url"
                 autoComplete="off"
-                value={vimeoLink}
-                onChange={(e) => setVimeoLink(e.target.value)}
-                placeholder="https://vimeo.com/123456789?share=copy"
-                error={vimeoLink.trim() && !vimeoId ? 'This is not a Vimeo video link. Paste the link from Vimeo, e.g. https://vimeo.com/123456789' : undefined}
+                value={videoLink}
+                onChange={(e) => setVideoLink(e.target.value)}
+                placeholder="https://vimeo.com/123456789 or https://youtu.be/..."
+                error={
+                  link?.kind === 'ZOOM_MEETING'
+                    ? ZOOM_MEETING_MESSAGE
+                    : videoLink.trim() && !link
+                    ? 'This is not a video link we can use. Paste a link from Vimeo, YouTube or a Zoom recording.'
+                    : undefined
+                }
                 helperText={
-                  vimeoId
+                  link
                     ? undefined
                     : isEdit
                     ? 'Leave empty to keep the current video. Paste a new link to replace it.'
-                    : "Paste the video's Vimeo link. Only its ID is saved, and students watch it inside the LMS player."
+                    : 'From Vimeo, YouTube or a Zoom cloud recording.'
                 }
               />
-              {vimeoId && (
+              {link && link.kind !== 'ZOOM_MEETING' && (
                 <p className="mt-1.5 text-xs text-primary dark:text-emerald-400 flex items-center gap-1">
                   <CheckCircleIcon className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    Video ID <span className="font-mono font-semibold">{vimeoId}</span> found. Only this ID is saved.
-                  </span>
+                  <span>{link.kind === 'ZOOM' ? 'Zoom recording link found.' : `${site} video found.`}</span>
                 </p>
               )}
             </div>
 
-            {vimeoId ? (
+            {downloadable && (
+              <ToggleRow
+                checked={allowDownload}
+                onToggle={() => setAllowDownload((v) => !v)}
+                icon={<DownloadIcon className="w-4 h-4" />}
+                title="Students can download it"
+                hint={allowDownload ? 'Students can save this video.' : 'Off: students can only watch it in the LMS.'}
+              />
+            )}
+            {source === 'ZOOM' && (
+              <p className="text-xs font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-lg px-3 py-2 m-0">
+                A Zoom link opens on Zoom&apos;s own page, so the LMS cannot protect it or show the student&apos;s name on it.
+                To protect this recording, download the video from Zoom and use &ldquo;Upload a file&rdquo;.
+              </p>
+            )}
+            {youtubeId && (
+              <p className="text-xs text-slate-600 dark:text-slate-400 m-0">
+                YouTube videos are less protected: a student who finds the video&apos;s ID can open it on YouTube. Set the video
+                to Unlisted there. For important lectures, use Vimeo or upload the file.
+              </p>
+            )}
+
+            {embedId ? (
               <div className="space-y-2">
-                {vimeoDetails.loading && !details ? (
-                  <p className="text-xs text-slate-600 dark:text-slate-400 m-0">Reading the video&apos;s details from Vimeo...</p>
+                {videoDetails.loading && !details ? (
+                  <p className="text-xs text-slate-600 dark:text-slate-400 m-0">Reading the video&apos;s details from {site}...</p>
                 ) : details?.found && details.embedAllowed ? (
                   <p className="text-xs text-slate-600 dark:text-slate-400 m-0">
-                    Filled in from Vimeo where the fields were empty:{" "}
+                    Filled in from {site} where the fields were empty:{" "}
                     {[
                       details.title && "title",
                       details.description && "description",
@@ -181,8 +273,13 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
                       details.durationSecs && "length",
                     ]
                       .filter(Boolean)
-                      .join(", ") || "nothing (Vimeo has no details for this video)"}
+                      .join(", ") || `nothing (${site} has no details for this video)`}
                     . You can still edit them.
+                  </p>
+                ) : details?.found && youtubeId ? (
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-lg px-3 py-2 m-0">
+                    YouTube will not let this video play on other sites. In YouTube Studio, set it to Unlisted (not Private) and
+                    allow embedding, then paste the link again.
                   </p>
                 ) : details?.found ? (
                   <p className="text-xs font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-lg px-3 py-2 m-0">
@@ -193,37 +290,30 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
                   </p>
                 ) : (
                   <p className="text-xs text-slate-600 dark:text-slate-400 m-0">
-                    Vimeo did not share this video&apos;s details (check the link, or that the video still exists). Fill them in by hand.
+                    {site} did not share this video&apos;s details (check the link, or that the video still exists). Fill them in by hand.
                   </p>
                 )}
                 <p className="text-xs text-slate-600 dark:text-slate-400 m-0">
                   {detectedDuration === undefined ? (
-                    'Reading the length from Vimeo...'
+                    `Reading the length from ${site}...`
                   ) : detectedDuration === null ? (
-                    'Vimeo did not report the length, so it will show as unknown.'
+                    `${site} did not report the length, so it will show as unknown.`
                   ) : (
                     <>
                       <span className="font-semibold text-slate-700 dark:text-slate-300">Length:</span> {formatDuration(detectedDuration)}
                     </>
                   )}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0">
+                {vimeoId && <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0">
                   If Vimeo says the video is private or cannot be embedded, students will not be able to play it either.
                   Allow embedding for this site in the video&apos;s privacy settings on Vimeo.
-                </p>
+                </p>}
               </div>
-            ) : isEdit ? (
+            ) : isEdit && !newVideo ? (
               <p className="text-xs text-slate-600 dark:text-slate-400 m-0">
                 <span className="font-semibold text-slate-700 dark:text-slate-300">Current video:</span>{' '}
-                {currentVideoId ? (
-                  <>
-                    Vimeo ID <span className="font-mono">{currentVideoId}</span>
-                  </>
-                ) : recording?.file_url ? (
-                  'Uploaded file (older recording). Paste a Vimeo link to replace it.'
-                ) : (
-                  'No video linked. Paste a Vimeo link above.'
-                )}
+                {recording?.source ? SOURCE_LABEL[recording.source] : 'No video linked'}
+                {recording?.source === 'FILE' && recording.file_name ? ` (${recording.file_name})` : ''}
                 {' · '}
                 <span className="font-semibold text-slate-700 dark:text-slate-300">Length:</span> {formatDuration(recording?.duration_secs)}
               </p>
@@ -241,7 +331,7 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
                   setThumbnailTouched(true);
                 }}
                 placeholder="https://..."
-                helperText="Optional. Filled in from Vimeo automatically when it is available."
+                helperText="Optional. Filled in from Vimeo or YouTube when it is available."
               />
               {shownThumbnail.trim() && (
                 <div className="mt-2 w-40 aspect-video rounded-md overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
@@ -258,12 +348,16 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
             <div className="w-full aspect-video rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-black flex items-center justify-center">
               {vimeoId ? (
                 <VimeoPreview videoId={vimeoId} onDuration={(secs) => setDurationFor({ id: vimeoId, secs })} />
-              ) : isEdit && currentVideoId ? (
-                <VimeoPreview videoId={currentVideoId} title={recording?.title} />
-              ) : isEdit && recording?.file_url ? (
-                <video src={recording.file_url} controls className="w-full h-full object-contain" />
+              ) : youtubeId ? (
+                <YouTubePreview videoId={youtubeId} onDuration={(secs) => setDurationFor({ id: youtubeId, secs })} />
+              ) : fileUrl ? (
+                <video src={fileUrl} controls className="w-full h-full object-contain" />
+              ) : isEdit && recording && !newVideo ? (
+                <RecordingPreview recording={recording} />
               ) : (
-                <span className="text-[11px] text-slate-400 px-4 text-center">Paste a Vimeo link to see the video here.</span>
+                <span className="text-[11px] text-slate-400 px-4 text-center">
+                  {source === 'ZOOM' ? 'Zoom recordings cannot be previewed here.' : 'Paste a link or choose a file to see the video here.'}
+                </span>
               )}
             </div>
           </div>
@@ -286,7 +380,7 @@ export function RecordingForm({ mode, recording, isSubmitting, submitError, onSu
               onClick={() => setTitle(details.title as string)}
               className="mt-1.5 text-xs font-medium text-primary dark:text-emerald-400 hover:underline cursor-pointer text-left"
             >
-              Use the title from Vimeo: &ldquo;{details.title}&rdquo;
+              Use the title from {site}: &ldquo;{details.title}&rdquo;
             </button>
           )}
         </div>

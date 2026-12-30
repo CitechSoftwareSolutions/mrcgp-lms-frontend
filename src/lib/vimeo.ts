@@ -85,11 +85,11 @@ export type VimeoDetails = {
 };
 
 /**
- * What Vimeo publishes about a pasted video: title, description, thumbnail and length, and whether it may
+ * What Vimeo or YouTube publishes about a pasted video: title, description, thumbnail and length, and whether it may
  * play on the LMS site. The server asks Vimeo on the site's behalf (Vimeo only answers for allowed sites,
  * and browsers do not always say which site they are on). Returns null if the lookup fails.
  */
-export async function fetchVimeoDetails(link: string): Promise<VimeoDetails | null> {
+export async function fetchVideoDetails(link: string): Promise<VimeoDetails | null> {
   try {
     const res = await apiRequest<{
       data: {
@@ -101,7 +101,7 @@ export async function fetchVimeoDetails(link: string): Promise<VimeoDetails | nu
         thumbnail_url: string | null;
         duration_secs: number | null;
       };
-    }>(`/api/recordings/vimeo-details?link=${encodeURIComponent(link.trim())}`, { cache: "no-store" });
+    }>(`/api/recordings/video-details?link=${encodeURIComponent(link.trim())}`, { cache: "no-store" });
     const d = res.data;
     return {
       found: d.found,
