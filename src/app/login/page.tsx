@@ -96,6 +96,10 @@ function LoginForm() {
 
   // First-time login state
   const [isFirstTimeMode, setIsFirstTimeMode] = useState(false);
+  /** Staff reset this password: the emailed code is needed as well */
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeNotice, setCodeNotice] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -154,7 +158,11 @@ function LoginForm() {
       // Regular Login
       try {
         setLoading(true);
-        await login({ email: email.trim(), password });
+        const session = await login({ email: email.trim(), password });
+        if (!session) {
+          setNeedsCode(true);
+          setIsFirstTimeMode(true);
+        }
       } catch (err: any) {
         if (err.errors) {
           setFieldErrors(err.errors);
@@ -169,6 +177,9 @@ function LoginForm() {
 
     // Step 2: First-Time Password Change Submission
     const errors: Record<string, string> = {};
+    if (needsCode && !/^\d{6}$/.test(code.trim())) {
+      errors.code = "Enter the 6-digit code from your email";
+    }
     if (!newPassword) {
       errors.newPassword = "New password is required";
     } else if (newPassword.length < 8) {
@@ -192,6 +203,7 @@ function LoginForm() {
         email: email.trim(),
         currentPassword: password,
         newPassword,
+        ...(needsCode && { otp: code.trim() }),
       });
       // firstTimeLogin automatically redirects to /student/dashboard
     } catch (err: any) {
@@ -200,6 +212,21 @@ function LoginForm() {
       } else {
         setErrorMessage(err.message || "Failed to set new password. Please try again.");
       }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /** Signing in again emails a new code, at most once a minute */
+  const resendCode = async () => {
+    setErrorMessage("");
+    setCodeNotice("");
+    try {
+      setLoading(true);
+      await login({ email: email.trim(), password });
+      setCodeNotice("If your last code is over a minute old, we have emailed a new one. Otherwise, use the one you have.");
+    } catch (err: any) {
+      setErrorMessage(err.message || "We could not send a new code. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -250,13 +277,13 @@ function LoginForm() {
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
               </svg>
-              <span>First-time Setup</span>
+              <span>{needsCode ? "Password Reset" : "First-time Setup"}</span>
             </div>
             <h1 className="font-fraunces text-[24px] sm:text-[26px] font-medium text-[#122A22] text-center tracking-tight">
               Create New Password
             </h1>
             <p className="text-center text-[13px] text-slate-500 mt-1.5 mb-6">
-              Please choose a secure personal password for your learning account
+              {needsCode ? "Enter the code we emailed you, then choose your own password" : "Please choose a secure personal password for your learning account"}
             </p>
           </>
         )}
@@ -425,6 +452,34 @@ function LoginForm() {
                 <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Account</p>
                 <p className="text-xs font-semibold text-slate-800 truncate mt-0.5">{email}</p>
               </div>
+
+              {needsCode && (
+                <div>
+                  <label className="block text-[13px] font-medium text-slate-600 mb-1.5" htmlFor="code">
+                    6-digit code
+                  </label>
+                  <input
+                    className={`field-input w-full text-slate-800 text-sm rounded-xl py-2.5 px-3.5 tracking-[0.3em] ${
+                      fieldErrors.code ? "border-rose-300 bg-rose-50/40" : ""
+                    }`}
+                    id="code"
+                    name="code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                  />
+                  {fieldErrors.code && <p className="text-[11px] text-rose-600 font-medium mt-1">{fieldErrors.code}</p>}
+                  <p className="text-xs text-slate-500 mt-1.5">
+                    {codeNotice || "Valid for 10 minutes. Check your spam folder too."}{" "}
+                    <button type="button" onClick={resendCode} disabled={loading} className="font-medium text-[#0E9F6E] hover:text-[#0B4D3C] cursor-pointer disabled:opacity-50">
+                      Send a new code
+                    </button>
+                  </p>
+                </div>
+              )}
 
               {/* New Password Field */}
               <div>
@@ -606,7 +661,13 @@ function LoginForm() {
 
                 <button
                   type="button"
-                  onClick={() => setIsFirstTimeMode(false)}
+                  onClick={() => {
+                    setIsFirstTimeMode(false);
+                    setNeedsCode(false);
+                    setCode("");
+                    setCodeNotice("");
+                    setErrorMessage("");
+                  }}
                   className="w-full text-center text-xs text-slate-500 hover:text-slate-800 font-medium mt-3 transition-colors"
                 >
                   ← Back to Login

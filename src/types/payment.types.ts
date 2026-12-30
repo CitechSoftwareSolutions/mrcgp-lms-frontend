@@ -246,6 +246,8 @@ export interface OverdueInstallmentRow {
   amountDue: number;
   dueDate: string;
   status: InstallmentStatus;
+  lastReminderAt: string | null;
+  reminderCount: number;
   daysOverdue: number;
   enrollmentId: number;
   studentId: number;
