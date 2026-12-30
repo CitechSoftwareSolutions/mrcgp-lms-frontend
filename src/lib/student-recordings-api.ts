@@ -5,7 +5,6 @@ export type StudentRecordingItem = {
   material_id: number;
   title: string;
   description?: string | null;
-  file_url?: string | null;
   thumbnail_url?: string | null;
   duration_secs: number;
   duration_label: string;
@@ -46,9 +45,11 @@ export type SinglePlayerResponse = {
     material_id: number;
     title: string;
     description?: string | null;
-    file_url: string;
-    /** The Vimeo video ID; the player builds the embed from it. Empty for older file-based recordings. */
+    /** FILE and ZOOM are opened with fetchStudentRecordingLinkApi */
+    source: 'VIMEO' | 'YOUTUBE' | 'FILE' | 'ZOOM' | null;
+    can_download: boolean;
     vimeo_video_id?: string | null;
+    youtube_video_id?: string | null;
     thumbnail_url?: string | null;
     duration_secs: number;
     module_id: number;
@@ -123,6 +124,12 @@ export async function fetchStudentRecordingByIdApi(
   const json = await safeJsonFetch(`${API_BASE}/student-portal/recordings/${id}?${query.toString()}`, {
     cache: 'no-store',
   });
+  return json.data;
+}
+
+/** A short-lived link to an uploaded video, or (with `download`) to save it where that is allowed */
+export async function fetchStudentRecordingLinkApi(id: number | string, { download = false } = {}): Promise<{ url: string; expires_in: number }> {
+  const json = await safeJsonFetch(`${API_BASE}/student-portal/recordings/${id}/link${download ? '?download=1' : ''}`, { cache: 'no-store' });
   return json.data;
 }
 

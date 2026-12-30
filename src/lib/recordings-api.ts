@@ -11,8 +11,14 @@ export type RecordingItem = {
   material_id: number;
   title: string;
   description: string | null;
-  /** Only older recordings that were uploaded as a file have this */
+  source: 'VIMEO' | 'YOUTUBE' | 'FILE' | 'ZOOM' | null;
+  /** A short-lived link to an uploaded video; only when one recording is opened, never in lists */
   file_url: string | null;
+  file_name: string | null;
+  youtube_video_id: string | null;
+  zoom_url: string | null;
+  /** Students may save the video (uploaded files and Zoom links only) */
+  allow_download: boolean;
   /** The Vimeo video ID (only the ID is stored, never a link) */
   vimeo_video_id: string | null;
   thumbnail_url: string | null;
@@ -70,6 +76,11 @@ export type RecordingPayload = {
   module_id?: number;
   /** A Vimeo link or ID; the server keeps only the ID */
   vimeo_video_id?: string;
+  youtube_video_id?: string;
+  zoom_url?: string;
+  /** Names a file sent with uploadRecordingFile */
+  upload_token?: string;
+  allow_download?: boolean;
   thumbnail_url?: string | null;
   duration_secs?: number | null;
   visibility?: 'VISIBLE' | 'HIDDEN';

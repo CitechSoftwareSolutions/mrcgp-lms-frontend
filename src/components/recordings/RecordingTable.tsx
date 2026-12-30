@@ -66,7 +66,7 @@ export function RecordingTable({
         <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-5">
           {isFiltering
             ? 'Try broadening your search or clearing the filters to see every recording.'
-            : 'Add a lecture recording from Vimeo and choose the course, batch and module it belongs to.'}
+            : 'Add a lecture recording and choose the course, batch and module it belongs to.'}
         </p>
         <Button variant="primary" size="sm" onClick={onCreateClick} className="cursor-pointer">
           Add First Recording

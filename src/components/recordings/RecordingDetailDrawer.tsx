@@ -5,9 +5,9 @@ import { formatDuration } from '@/lib/vimeo';
 import { useSystemDateFormat } from '@/lib/date-utils';
 import { Drawer } from '@/components/ui/Drawer';
 import { Button } from '@/components/ui/Button';
-import { EditIcon, EyeIcon, EyeOffIcon, Trash2Icon, VideoIcon } from '@/components/ui/Icons';
+import { EditIcon, EyeIcon, EyeOffIcon, Trash2Icon } from '@/components/ui/Icons';
 import { RecordingStateBadge, recordingState } from './RecordingParts';
-import { VimeoPreview } from './VimeoPreview';
+import { RecordingPreview, SOURCE_LABEL } from './RecordingPreview';
 
 interface RecordingDetailDrawerProps {
   isOpen: boolean;
@@ -86,16 +86,7 @@ export function RecordingDetailDrawer({
     >
       <div className="space-y-5">
         <div className="w-full aspect-video rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 bg-black">
-          {recording.vimeo_video_id ? (
-            <VimeoPreview videoId={recording.vimeo_video_id} title={recording.title} />
-          ) : recording.file_url ? (
-            <video src={recording.file_url} controls className="w-full h-full object-contain" />
-          ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-400">
-              <VideoIcon className="w-8 h-8" />
-              <span className="text-xs">No video linked to this recording</span>
-            </div>
-          )}
+          <RecordingPreview recording={recording} />
         </div>
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
@@ -110,15 +101,11 @@ export function RecordingDetailDrawer({
           <Field label="Uploaded">{formatDate(recording.uploaded_at)}</Field>
           <Field label="Uploaded by">{recording.uploaded_by_name}</Field>
           <Field label="Access deadline">{recording.deadline_at ? formatDate(recording.deadline_at) : 'No deadline'}</Field>
-          <Field label="Vimeo video ID">
-            {recording.vimeo_video_id ? (
-              <span className="font-mono">{recording.vimeo_video_id}</span>
-            ) : recording.file_url ? (
-              'Uploaded file (older recording)'
-            ) : (
-              '—'
-            )}
+          <Field label="Video from">
+            {recording.source ? SOURCE_LABEL[recording.source] : '—'}
+            {recording.source === 'FILE' && recording.file_name ? ` (${recording.file_name})` : ''}
           </Field>
+          <Field label="Download">{recording.allow_download ? 'Students can download it' : 'Not allowed'}</Field>
         </dl>
 
         {recording.description && (

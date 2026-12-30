@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   fetchStudentRecordingByIdApi,
+  fetchStudentRecordingLinkApi,
   saveStudentRecordingProgressApi,
   SinglePlayerResponse,
 } from '@/lib/student-recordings-api';
@@ -32,9 +33,12 @@ import {
   Sparkles,
   Settings,
   Check,
+  Download,
+  ExternalLink,
 } from 'lucide-react';
 import type Player from '@vimeo/player';
 import { vimeoEmbedUrl } from '@/lib/vimeo';
+import { YouTubePlayer, type TimeEvent } from '@/lib/youtube-player';
 
 /** The speeds offered in the player's settings */
 const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -104,9 +108,9 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
   // Video Player Controls state
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  // A Vimeo recording plays in a Vimeo embed that this page drives with the same custom controls (see the effect below)
-  const vimeoHostRef = useRef<HTMLDivElement | null>(null);
-  const vimeoRef = useRef<Player | null>(null);
+  // A Vimeo or YouTube recording plays in an embed that this page drives with the same custom controls (see the effects below)
+  const embedHostRef = useRef<HTMLDivElement | null>(null);
+  const embedRef = useRef<Player | YouTubePlayer | null>(null);
   const lastSavedSecRef = useRef<number>(-1);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
@@ -123,6 +127,14 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const [quality, setQuality] = useState<string>('auto');
   // Vimeo allows changing speed only on some plans; the option hides when it refuses
   const [speedSupported, setSpeedSupported] = useState<boolean>(true);
+
+  // An uploaded video plays from a short-lived link, kept out of the page data and renewed when it runs out
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
+  const [videoError, setVideoError] = useState<string | null>(null);
+  const [openingFile, setOpeningFile] = useState<boolean>(false);
+  /** Where to carry on, and whether to keep playing, once a renewed link has loaded */
+  const resumeRef = useRef<{ at: number; play: boolean } | null>(null);
+  const lastRenewalRef = useRef<number>(0);
 
   // Load recording data
   useEffect(() => {
@@ -197,7 +209,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   };
 
   const handleTimeUpdate = () => {
-    if (!videoRef.current) return;
+    // With nothing loaded (a link that ran out, or its replacement still loading) the player reports the start
+    if (!videoRef.current || videoRef.current.readyState === 0 || resumeRef.current) return;
     applyTimeUpdate(videoRef.current.currentTime, videoRef.current.duration);
   };
 
@@ -212,15 +225,63 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const handleLoadedMetadata = () => {
     if (videoRef.current) {
       setDuration(videoRef.current.duration || 0);
+      const resume = resumeRef.current;
+      if (resume) {
+        resumeRef.current = null;
+        videoRef.current.currentTime = resume.at;
+        videoRef.current.volume = volume;
+        videoRef.current.muted = isMuted;
+        videoRef.current.playbackRate = playbackRate;
+        if (resume.play) videoRef.current.play().catch(() => {});
+        return;
+      }
       if (data?.recording?.watched_secs && data.recording.watched_secs < videoRef.current.duration) {
         videoRef.current.currentTime = data.recording.watched_secs;
       }
     }
   };
 
+  // A link that ran out shows up as a playback error: get a new one and carry on from the same place.
+  // A second error straight after a renewal means the video itself will not play.
+  const handleVideoError = async () => {
+    if (Date.now() - lastRenewalRef.current < 5000) {
+      setVideoError('This video could not be played. Check your connection, then reload the page.');
+      return;
+    }
+    lastRenewalRef.current = Date.now();
+    resumeRef.current = { at: currentTime, play: isPlaying };
+    try {
+      setFileUrl((await fetchStudentRecordingLinkApi(recordingId)).url);
+    } catch (err) {
+      setVideoError(err instanceof Error ? err.message : 'This video could not be played.');
+    }
+  };
+
+  /** Save an uploaded video, or open a Zoom recording; the server refuses where downloading is not allowed */
+  const openFile = async () => {
+    setOpeningFile(true);
+    setVideoError(null);
+    // Opened during the click, or the browser would block it as a pop-up
+    const tab = data?.recording.source === 'ZOOM' ? window.open('', '_blank') : null;
+    try {
+      const { url } = await fetchStudentRecordingLinkApi(recordingId, { download: true });
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = url;
+      } else {
+        window.location.assign(url);
+      }
+    } catch (err) {
+      tab?.close();
+      setVideoError(err instanceof Error ? err.message : 'The video could not be opened.');
+    } finally {
+      setOpeningFile(false);
+    }
+  };
+
   // Toggle Play / Pause
   const togglePlay = () => {
-    const vimeo = vimeoRef.current;
+    const vimeo = embedRef.current;
     if (vimeo) {
       // the play / pause events keep isPlaying in step
       (isPlaying ? vimeo.pause() : vimeo.play()).catch(console.error);
@@ -239,8 +300,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const targetTime = Number(e.target.value);
 
-    if (vimeoRef.current) {
-      vimeoRef.current.setCurrentTime(targetTime).catch(console.error);
+    if (embedRef.current) {
+      embedRef.current.setCurrentTime(targetTime).catch(console.error);
       setCurrentTime(targetTime);
       return;
     }
@@ -253,9 +314,9 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = Number(e.target.value);
     setVolume(val);
-    if (vimeoRef.current) {
-      vimeoRef.current.setVolume(val).catch(() => {});
-      vimeoRef.current.setMuted(val === 0).catch(() => {});
+    if (embedRef.current) {
+      embedRef.current.setVolume(val).catch(() => {});
+      embedRef.current.setMuted(val === 0).catch(() => {});
       setIsMuted(val === 0);
     } else if (videoRef.current) {
       videoRef.current.volume = val;
@@ -266,8 +327,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
 
   const toggleMute = () => {
     const next = !isMuted;
-    if (vimeoRef.current) {
-      vimeoRef.current.setMuted(next).catch(() => {});
+    if (embedRef.current) {
+      embedRef.current.setMuted(next).catch(() => {});
     } else if (videoRef.current) {
       videoRef.current.muted = next;
     } else {
@@ -284,8 +345,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   }, []);
 
   const changePlaybackRate = (rate: number) => {
-    if (vimeoRef.current) {
-      vimeoRef.current
+    if (embedRef.current) {
+      embedRef.current
         .setPlaybackRate(rate)
         .then(() => setPlaybackRate(rate))
         .catch(() => setSpeedSupported(false));
@@ -297,8 +358,10 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   };
 
   const changeQuality = (id: string) => {
-    vimeoRef.current
-      ?.setQuality(id as Parameters<Player['setQuality']>[0])
+    const embed = embedRef.current;
+    if (!embed || !('setQuality' in embed)) return; // only Vimeo offers a choice
+    embed
+      .setQuality(id as Parameters<Player['setQuality']>[0])
       .then(() => setQuality(id))
       .catch(() => {});
     setSettingsView('main');
@@ -313,7 +376,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   const seekBy = (delta: number) => {
     const total = duration || data?.recording?.duration_secs || 0;
     const target = Math.max(0, Math.min(total || Infinity, currentTime + delta));
-    if (vimeoRef.current) vimeoRef.current.setCurrentTime(target).catch(() => {});
+    if (embedRef.current) embedRef.current.setCurrentTime(target).catch(() => {});
     else if (videoRef.current) videoRef.current.currentTime = target;
     else return;
     setCurrentTime(target);
@@ -334,17 +397,19 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   // lets this page control it, so the same custom controls, watermark and progress saving apply as for a file.
   // The SDK reports through these refs so its listeners always call the latest handlers.
   const vimeoVideoId = data?.recording?.vimeo_video_id ?? null;
+  const youtubeVideoId = data?.recording?.youtube_video_id ?? null;
+  const isFile = data?.recording?.source === 'FILE';
   const resumeAt = data?.recording?.watched_secs ?? 0;
-  const vimeoHandlersRef = useRef<{ onTime: (secs: number, total: number) => void; onEnded: () => void }>({
+  const embedHandlersRef = useRef<{ onTime: (secs: number, total: number) => void; onEnded: () => void }>({
     onTime: () => {},
     onEnded: () => {},
   });
   useEffect(() => {
-    vimeoHandlersRef.current = { onTime: applyTimeUpdate, onEnded: handleEnded };
+    embedHandlersRef.current = { onTime: applyTimeUpdate, onEnded: handleEnded };
   });
 
   useEffect(() => {
-    const host = vimeoHostRef.current;
+    const host = embedHostRef.current;
     if (loading || !vimeoVideoId || !host) return;
 
     let cancelled = false;
@@ -364,7 +429,7 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
         if (cancelled) return;
         const p = new VimeoPlayer(iframe);
         player = p;
-        vimeoRef.current = p;
+        embedRef.current = p;
 
         p.ready()
           .then(() => p.getDuration())
@@ -403,23 +468,84 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
         });
         p.on('timeupdate', (e) => {
           window.dispatchEvent(new CustomEvent('mrcgp:media-playing'));
-          vimeoHandlersRef.current.onTime(e.seconds, e.duration);
+          embedHandlersRef.current.onTime(e.seconds, e.duration);
         });
         p.on('ended', () => {
           window.dispatchEvent(new CustomEvent('mrcgp:media-paused'));
-          vimeoHandlersRef.current.onEnded();
+          embedHandlersRef.current.onEnded();
         });
       })
       .catch((err) => console.error('Failed to load the video player:', err));
 
     return () => {
       cancelled = true;
-      vimeoRef.current = null;
+      embedRef.current = null;
       window.dispatchEvent(new CustomEvent('mrcgp:media-paused'));
       if (player) player.destroy().catch(() => {});
       iframe.remove();
     };
   }, [loading, vimeoVideoId, resumeAt]);
+
+  // A YouTube recording, driven by the same controls
+  useEffect(() => {
+    const host = embedHostRef.current;
+    if (loading || !youtubeVideoId || !host) return;
+    let cancelled = false;
+    let startAt = 0;
+    const player = new YouTubePlayer(host, youtubeVideoId);
+    embedRef.current = player;
+    const announce = (state: 'playing' | 'paused') => window.dispatchEvent(new CustomEvent(`mrcgp:media-${state}`));
+
+    player
+      .getDuration()
+      .then((total) => {
+        if (cancelled) return;
+        setDuration(total);
+        // YouTube starts playing when it is moved before the first play, so the place is kept until then
+        if (resumeAt > 0 && resumeAt < total - 5) startAt = resumeAt;
+      })
+      .catch((err) => !cancelled && setVideoError(err instanceof Error ? err.message : 'This video could not be played.'));
+
+    player.on('play', () => {
+      setIsPlaying(true);
+      announce('playing');
+      if (startAt) {
+        void player.setCurrentTime(startAt);
+        startAt = 0;
+      }
+    });
+    player.on('pause', () => {
+      setIsPlaying(false);
+      announce('paused');
+    });
+    player.on('timeupdate', (e: TimeEvent) => {
+      announce('playing');
+      embedHandlersRef.current.onTime(e.seconds, e.duration);
+    });
+    player.on('ended', () => embedHandlersRef.current.onEnded());
+
+    return () => {
+      cancelled = true;
+      embedRef.current = null;
+      announce('paused');
+      void player.destroy();
+      host.replaceChildren();
+    };
+  }, [loading, youtubeVideoId, resumeAt]);
+
+  // The first link to an uploaded video
+  useEffect(() => {
+    if (!isFile) return;
+    let cancelled = false;
+    fetchStudentRecordingLinkApi(recordingId)
+      .then((link) => !cancelled && setFileUrl(link.url))
+      .catch((err) => !cancelled && setVideoError(err instanceof Error ? err.message : 'This video could not be loaded.'));
+    return () => {
+      cancelled = true;
+      setFileUrl(null);
+      setVideoError(null);
+    };
+  }, [isFile, recordingId]);
 
   const keyHandlersRef = useRef({ togglePlay, toggleFullscreen, toggleMute, seekBy, closeSettings, settingsOpen });
   useEffect(() => {
@@ -538,7 +664,8 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
   }
 
   const rec = data.recording;
-  const hasVideo = Boolean(vimeoVideoId || rec.file_url);
+  const isEmbed = Boolean(vimeoVideoId || youtubeVideoId);
+  const hasVideo = !videoError && (isEmbed || Boolean(fileUrl));
   const totalSecs = duration || rec.duration_secs || 0;
   const playedPct = totalSecs > 0 ? Math.min(100, Math.max(0, (currentTime / totalSecs) * 100)) : 0;
   const studentName = data.watermark?.student_name || user?.fullName || 'Student';
@@ -593,8 +720,22 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
               </p>
             )}
             <div className="flex items-center gap-xs mt-sm text-on-surface-variant/70 text-xs">
-              <span className="material-symbols-outlined text-sm text-primary">security</span>
-              <span>Protected content • Watermarked for security</span>
+              {rec.source !== 'ZOOM' && (
+                <>
+                  <span className="material-symbols-outlined text-sm text-primary">security</span>
+                  <span>Protected content • Watermarked for security</span>
+                </>
+              )}
+              {rec.source === 'FILE' && rec.can_download && (
+                <button
+                  type="button"
+                  onClick={openFile}
+                  disabled={openingFile}
+                  className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant text-xs font-semibold text-primary hover:bg-surface-container-low cursor-pointer disabled:opacity-60"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download
+                </button>
+              )}
             </div>
           </div>
 
@@ -632,10 +773,11 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
               </div>
             </div>
 
-            {vimeoVideoId ? (
+            {isEmbed && !videoError ? (
               <>
-                {/* Vimeo's iframe is added here by the effect above */}
-                <div ref={vimeoHostRef} className="absolute inset-0" />
+                {/* The embed's iframe is added here by the effects above. YouTube prints the title and links along the
+                    top and bottom of its frame, so that frame is made taller than the box and those edges are cut off */}
+                <div ref={embedHostRef} className={youtubeVideoId ? 'absolute inset-x-0 -top-full h-[300%]' : 'absolute inset-0'} />
                 {/* Covers the embed so it cannot be clicked or right-clicked directly; a click plays / pauses */}
                 <div
                   className="absolute inset-0 z-10 cursor-pointer"
@@ -644,23 +786,43 @@ export default function SecureVideoPlayerPage({ params }: SecurePlayerPageProps)
                   aria-hidden="true"
                 />
               </>
-            ) : rec.file_url ? (
+            ) : isFile && fileUrl && !videoError ? (
               <video
                 ref={videoRef}
-                src={rec.file_url}
-                poster={rec.thumbnail_url || ''}
+                src={fileUrl}
+                poster={rec.thumbnail_url || undefined}
+                playsInline
+                onClick={() => (settingsOpen ? closeSettings() : togglePlay())}
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
+                onError={handleVideoError}
                 onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={handleLoadedMetadata}
                 onEnded={handleEnded}
                 onContextMenu={(e) => e.preventDefault()}
                 controlsList="nodownload noremoteplayback noplaybackrate"
                 disablePictureInPicture
-                className="w-full h-full object-contain pointer-events-auto"
+                className="w-full h-full object-contain"
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-slate-400 p-8">
+              <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-slate-400 p-8 text-center">
                 <Video className="w-12 h-12 text-slate-600" />
-                <p className="text-sm font-medium">Video file is currently not uploaded or is processing.</p>
+                {rec.source === 'ZOOM' ? (
+                  <>
+                    <p className="text-sm font-medium text-slate-200">This recording opens on Zoom.</p>
+                    <button
+                      type="button"
+                      onClick={openFile}
+                      disabled={openingFile}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
+                    >
+                      <ExternalLink className="w-4 h-4" /> Watch on Zoom
+                    </button>
+                    {videoError && <p className="text-xs text-rose-300">{videoError}</p>}
+                  </>
+                ) : (
+                  <p className="text-sm font-medium">{videoError ?? (isFile ? 'Loading the video...' : 'This recording has no video yet.')}</p>
+                )}
               </div>
             )}
 
