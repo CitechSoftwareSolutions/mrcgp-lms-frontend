@@ -21,6 +21,9 @@ export function getLmsEarnings(startDate: string, endDate: string) {
   return call<LmsEarnings>(`/lms-earnings${query ? `?${query}` : ""}`);
 }
 
+/** Cancel the charge for a student staff added by mistake */
+export const cancelStaffCharge = (chargeId: number) => call<{ chargeId: number }>(`/lms-earnings/staff/${chargeId}`, "DELETE");
+
 export const getStaffAccounts = () => call<StaffAccountList>("/accounts");
 export const createStaffAccount = (input: StaffAccountInput) => call<StaffAccount & { emailSent: boolean }>("/accounts", "POST", input);
 /** Email them a one-time password */

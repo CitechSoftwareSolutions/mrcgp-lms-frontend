@@ -4,8 +4,8 @@ import React, { useEffect, useState } from "react";
 import { AdminPageHeader, LoadError, PANEL } from "@/components/admin/AdminPageHeader";
 import { BarChartIcon } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
-import { getLmsEarnings } from "@/services/superAdmin.service";
-import type { EarningKind, LmsEarnings } from "@/types/lmsCharge.types";
+import { cancelStaffCharge, getLmsEarnings } from "@/services/superAdmin.service";
+import type { Earning, EarningKind, LmsEarnings } from "@/types/lmsCharge.types";
 
 const KINDS: { kind: EarningKind; label: string; plural: string }[] = [
   { kind: "COURSE", label: "Course", plural: "Courses" },
@@ -24,7 +24,10 @@ export default function LmsEarningsPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [state, setState] = useState<{ key: string; data: LmsEarnings | null; error: string | null } | null>(null);
-  const key = `${startDate}|${endDate}`;
+  const [version, setVersion] = useState(0);
+  const [cancelling, setCancelling] = useState<number | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const key = `${startDate}|${endDate}|${version}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -38,6 +41,21 @@ export default function LmsEarningsPage() {
     };
   }, [key, startDate, endDate]);
 
+  async function cancelCharge(r: Earning) {
+    if (!r.chargeId) return;
+    if (!window.confirm(`Cancel the ${usd(r.chargeUsd)} LMS charge for ${r.name} (${r.title})? The student stays in the course.`)) return;
+    setCancelling(r.chargeId);
+    setCancelError(null);
+    try {
+      await cancelStaffCharge(r.chargeId);
+      setVersion((v) => v + 1);
+    } catch (err) {
+      setCancelError(err instanceof Error ? err.message : "Unable to cancel this charge");
+    } finally {
+      setCancelling(null);
+    }
+  }
+
   const data = state?.data ?? null;
   const loading = state?.key !== key;
 
@@ -46,15 +64,16 @@ export default function LmsEarningsPage() {
       <AdminPageHeader
         icon={BarChartIcon}
         title="LMS Earnings"
-        description="The LMS charge collected on each paid registration. Only super admins can see this page; admins and managers see the institute's fee without the charge."
+        description="The LMS charge on each registration paid online, and on each student added to a course by staff. Only super admins can see this page; admins and managers see the institute's fee without the charge."
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
-        <Input label="Paid from" type="date" value={startDate} max={endDate || undefined} onChange={(e) => setStartDate(e.target.value)} />
-        <Input label="Paid until" type="date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} />
+        <Input label="From" type="date" value={startDate} max={endDate || undefined} onChange={(e) => setStartDate(e.target.value)} />
+        <Input label="Until" type="date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} />
       </div>
 
       {state?.error && !loading && <LoadError message={state.error} />}
+      {cancelError && <LoadError message={cancelError} />}
       {!data && loading && <p className="text-sm text-slate-500">Loading earnings…</p>}
 
       {data && (
@@ -73,11 +92,21 @@ export default function LmsEarningsPage() {
             )}
           </div>
 
+          {data.addedByStaff.count > 0 && (
+            <p className={`${PANEL} p-4 text-sm text-slate-700 dark:text-slate-200`}>
+              <span className="font-bold">
+                {usd(data.addedByStaff.usd)} ({money(data.addedByStaff.lkr)})
+              </span>{" "}
+              of this is for {data.addedByStaff.count} {data.addedByStaff.count === 1 ? "student" : "students"} added by staff. They did not pay it
+              online, so collect it from the institute.
+            </p>
+          )}
+
           <div className={`${PANEL} overflow-x-auto`}>
             <table className="w-full text-xs text-left">
               <thead className="text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Paid</th>
+                  <th className="px-4 py-3 font-semibold">Date</th>
                   <th className="px-4 py-3 font-semibold">Candidate</th>
                   <th className="px-4 py-3 font-semibold">Registered for</th>
                   <th className="px-4 py-3 font-semibold text-right">Institute fee</th>
@@ -87,7 +116,7 @@ export default function LmsEarningsPage() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-200">
                 {data.registrations.map((r) => (
-                  <tr key={`${r.kind}-${r.reference}`}>
+                  <tr key={`${r.kind}-${r.reference}`} className={cancelling !== null && cancelling === r.chargeId ? "opacity-50" : undefined}>
                     <td className="px-4 py-3 whitespace-nowrap">{day(r.paidAt)}</td>
                     <td className="px-4 py-3">
                       <span className="font-semibold block">{r.name}</span>
@@ -107,7 +136,24 @@ export default function LmsEarningsPage() {
                         {money(r.chargeAmount, r.currencyCode)} at {r.rate}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">{money(r.totalPaid, r.currencyCode)}</td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      {r.totalPaid !== null ? (
+                        money(r.totalPaid, r.currencyCode)
+                      ) : (
+                        <>
+                          <span className="font-semibold block">Added by {r.addedBy ?? "staff"}</span>
+                          {!r.stillEnrolled && <span className="text-amber-700 dark:text-amber-400 block">No longer in the course</span>}
+                          <button
+                            type="button"
+                            onClick={() => cancelCharge(r)}
+                            disabled={cancelling !== null}
+                            className="text-rose-600 dark:text-rose-400 font-semibold underline underline-offset-2 cursor-pointer disabled:cursor-not-allowed"
+                          >
+                            Cancel charge
+                          </button>
+                        </>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -115,8 +161,8 @@ export default function LmsEarningsPage() {
             {data.registrations.length === 0 && (
               <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                 {startDate || endDate
-                  ? "No paid registrations with an LMS charge in these dates."
-                  : "No paid registrations with an LMS charge yet. They appear here as soon as a candidate pays online."}
+                  ? "No LMS charges in these dates."
+                  : "No LMS charges yet. They appear here as soon as a candidate pays online or staff add a student to a course."}
               </p>
             )}
           </div>
