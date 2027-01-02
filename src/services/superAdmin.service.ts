@@ -21,6 +21,10 @@ export function getLmsEarnings(startDate: string, endDate: string) {
   return call<LmsEarnings>(`/lms-earnings${query ? `?${query}` : ""}`);
 }
 
+/** Mark charges for students added by staff as received from the institute, or not */
+export const setStaffChargesReceived = (chargeIds: number[], received: boolean) =>
+  call<{ updated: number }>("/lms-earnings/staff/received", "PUT", { chargeIds, received });
+
 /** Cancel the charge for a student staff added by mistake */
 export const cancelStaffCharge = (chargeId: number) => call<{ chargeId: number }>(`/lms-earnings/staff/${chargeId}`, "DELETE");
 

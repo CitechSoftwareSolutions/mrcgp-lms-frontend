@@ -245,6 +245,50 @@ export async function extendStudentOverdue(studentId: number, input: ExtensionIn
   return response.data;
 }
 
+export const MANUAL_PAYMENT_METHODS = ["Cash", "Bank Transfer", "Card", "Cheque"] as const;
+export type ManualPaymentMethod = (typeof MANUAL_PAYMENT_METHODS)[number];
+
+export interface CourseBalance {
+  enrollmentId: number;
+  courseName: string;
+  batchName: string;
+  currencyCode: string;
+  /** What the student still owes the institute for this course */
+  balance: number;
+  /** Why it cannot be marked as paid right now, e.g. a bank slip waiting for approval */
+  blockedReason: string | null;
+  unpaidInstallments: { installmentId: number; installmentNo: number; amountDue: number; dueDate: string }[];
+}
+
+export interface StudentBalances {
+  enrollments: CourseBalance[];
+  /** Payments staff marked as paid; only these can be undone */
+  recordedPayments: { paymentId: number; recordedBy: string | null }[];
+}
+
+export interface MarkPaidInput {
+  /** Left out: everything still owed for the course */
+  installmentId?: number;
+  /** The amount shown to the staff member; refused if it has changed since */
+  expectedAmount: number;
+  paymentMethod: ManualPaymentMethod;
+  paidOn: string;
+  reference?: string;
+}
+
+export async function getStudentBalances(studentId: number): Promise<StudentBalances> {
+  return (await apiRequest<PaymentApiResponse<StudentBalances>>(`/api/payments/students/${studentId}/balances`)).data;
+}
+
+/** Record a fee the student paid to the institute directly */
+export async function markFeePaid(enrollmentId: number, input: MarkPaidInput): Promise<void> {
+  await apiRequest(`/api/payments/enrollments/${enrollmentId}/mark-paid`, { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function undoRecordedPayment(paymentId: number): Promise<void> {
+  await apiRequest(`/api/payments/${paymentId}/undo`, { method: "POST" });
+}
+
 export interface EventRevenueTotal {
   amount: number;
   count: number;
