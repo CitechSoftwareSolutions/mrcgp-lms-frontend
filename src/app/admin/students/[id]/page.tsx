@@ -15,6 +15,8 @@ import {
   resetFinalMockAccessApi,
   FinalMockStatus,
 } from "@/lib/mockExams/api";
+import { MarkPaidModal, type MarkPaidTarget } from "@/components/students/MarkPaidModal";
+import { getStudentBalances, undoRecordedPayment, type StudentBalances } from "@/services/payment.service";
 import { ResetPasswordModal } from "@/components/admin/ResetPasswordModal";
 import { resetStudentPassword } from "@/services/registration.service";
 import { useSystemDateFormat } from "@/lib/date-utils";
@@ -83,6 +85,10 @@ export default function AdminViewStudentDetailPage({
   const [deleting, setDeleting] = useState(false);
 
   const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
+  // Stays null for staff without the Payments area, which hides the payment buttons
+  const [balances, setBalances] = useState<StudentBalances | null>(null);
+  const [paying, setPaying] = useState<MarkPaidTarget | null>(null);
+  const [undoingId, setUndoingId] = useState<number | null>(null);
 
   // Toast notification
   const [toast, setToast] = useState<{
@@ -107,6 +113,7 @@ export default function AdminViewStudentDetailPage({
       setError(null);
       const data = await fetchStudentById(studentId);
       setStudent(data);
+      getStudentBalances(studentId).then(setBalances, () => setBalances(null));
 
       // If student has an enrolled course, load real-time final mock assessment status
       const primaryCourseId = data.enrollments?.[0]?.batch?.courseId || 1;
@@ -116,6 +123,20 @@ export default function AdminViewStudentDetailPage({
       setError(err.message || "Failed to retrieve student profile from database");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const undoPayment = async (paymentId: number, amount: string) => {
+    if (!window.confirm(`Undo this ${amount} payment? The student will owe it again.`)) return;
+    setUndoingId(paymentId);
+    try {
+      await undoRecordedPayment(paymentId);
+      showToast("success", "Payment undone. The student owes this amount again.");
+      await loadStudentData();
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "The payment could not be undone");
+    } finally {
+      setUndoingId(null);
     }
   };
 
@@ -757,6 +778,59 @@ export default function AdminViewStudentDetailPage({
         </div>
 
         <div className="p-6 space-y-5">
+          {/* What is still owed, for staff who may record payments */}
+          {balances?.enrollments
+            .filter((e) => e.balance > 0)
+            .map((e) => {
+              const pay = (label: string, amount: number, installmentId?: number) =>
+                setPaying({
+                  enrollmentId: e.enrollmentId,
+                  installmentId,
+                  label,
+                  studentName: student.user?.fullName ?? "Student",
+                  courseName: e.courseName,
+                  amount,
+                  currencyCode: e.currencyCode,
+                });
+              const button =
+                "px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-400 font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer whitespace-nowrap";
+              const plan = e.unpaidInstallments;
+              return (
+                <div key={e.enrollmentId} className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/20 p-4 text-xs space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-bold text-slate-900 dark:text-white">
+                        {formatCurrency(e.balance, e.currencyCode)} still to pay
+                      </p>
+                      <p className="text-slate-600 dark:text-slate-400">
+                        {e.courseName} · {e.batchName}
+                      </p>
+                    </div>
+                    {!e.blockedReason && (
+                      <button type="button" className={button} onClick={() => pay(plan.length > 0 ? "All remaining installments" : "Course fee", e.balance)}>
+                        {plan.length > 1 ? "Mark all as paid" : "Mark as paid"}
+                      </button>
+                    )}
+                  </div>
+                  {e.blockedReason && <p className="text-amber-800 dark:text-amber-300">{e.blockedReason}</p>}
+                  {!e.blockedReason && plan.length > 1 && (
+                    <ul className="divide-y divide-amber-200/70 dark:divide-amber-900/50 border-t border-amber-200/70 dark:border-amber-900/50">
+                      {plan.map((i) => (
+                        <li key={i.installmentId} className="flex items-center justify-between gap-3 py-2">
+                          <span className="text-slate-700 dark:text-slate-300">
+                            Installment {i.installmentNo}, due {formatDate(i.dueDate)}: {formatCurrency(i.amountDue, e.currencyCode)}
+                          </span>
+                          <button type="button" className={button} onClick={() => pay(`Installment ${i.installmentNo}`, i.amountDue, i.installmentId)}>
+                            Mark as paid
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
+
           {/* Installment Milestones (if any) */}
           {allInstallments.length > 0 ? (
             <div className="space-y-2.5">
@@ -848,6 +922,21 @@ export default function AdminViewStudentDetailPage({
                         </td>
                         <td className="p-3">
                           <span className="capitalize">{p.paymentMethod?.replace(/_/g, " ").toLowerCase() || "Bank Transfer"}</span>
+                          {balances?.recordedPayments
+                            .filter((r) => r.paymentId === p.paymentId)
+                            .map((r) => (
+                              <span key={r.paymentId} className="block text-[11px] text-slate-500 dark:text-slate-400">
+                                Marked as paid by {r.recordedBy ?? "staff"}{" "}
+                                <button
+                                  type="button"
+                                  disabled={undoingId !== null}
+                                  onClick={() => undoPayment(p.paymentId, formatCurrency(p.amount, primaryCurrency))}
+                                  className="text-rose-600 dark:text-rose-400 font-semibold underline underline-offset-2 cursor-pointer disabled:opacity-50"
+                                >
+                                  Undo
+                                </button>
+                              </span>
+                            ))}
                         </td>
                         <td className="p-3 font-semibold text-primary">
                           {formatCurrency(p.amount, primaryCurrency)}
@@ -1055,6 +1144,16 @@ export default function AdminViewStudentDetailPage({
           </div>
         </div>
       )}
+
+      <MarkPaidModal
+        target={paying}
+        onClose={() => setPaying(null)}
+        onDone={(text) => {
+          setPaying(null);
+          showToast("success", text);
+          loadStudentData();
+        }}
+      />
 
       {resetPasswordOpen && student.user && (
         <ResetPasswordModal
