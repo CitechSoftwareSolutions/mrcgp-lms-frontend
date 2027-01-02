@@ -16,6 +16,8 @@ interface OverdueListProps {
   symbol: string;
   /** Shows an "Extend deadline" button on each row */
   onExtend?: (row: OverdueInstallmentRow) => void;
+  /** Shows a "Mark as paid" button on each row */
+  onMarkPaid?: (row: OverdueInstallmentRow) => void;
   /** Shows a "Send reminder" button on each row */
   onRemind?: (row: OverdueInstallmentRow) => void;
   /** The installment whose reminder is being sent */
@@ -45,6 +47,15 @@ function RemindButton({ row, onRemind, remindingId }: { row: OverdueInstallmentR
       className={`${EXTEND_BUTTON} disabled:opacity-50 disabled:cursor-not-allowed`}
     >
       {remindingId === row.installmentId ? "Sending…" : "Send reminder"}
+    </button>
+  );
+}
+
+function MarkPaidButton({ row, onMarkPaid }: { row: OverdueInstallmentRow } & Pick<OverdueListProps, "onMarkPaid">) {
+  if (!onMarkPaid) return null;
+  return (
+    <button type="button" onClick={() => onMarkPaid(row)} className={EXTEND_BUTTON}>
+      Mark as paid
     </button>
   );
 }
@@ -108,7 +119,7 @@ function LoadingRows() {
   );
 }
 
-export function OverdueInstallmentsTable({ rows, isLoading, isFiltering, error, symbol, onExtend, onRemind, remindingId }: OverdueListProps) {
+export function OverdueInstallmentsTable({ rows, isLoading, isFiltering, error, symbol, onExtend, onMarkPaid, onRemind, remindingId }: OverdueListProps) {
   const { formatDate } = useSystemDateFormat();
 
   if (isLoading) {
@@ -165,7 +176,8 @@ export function OverdueInstallmentsTable({ rows, isLoading, isFiltering, error, 
                   <div className="font-bold text-slate-900 dark:text-white tabular-nums">{formatMoney(r.amountDue, symbol)}</div>
                 </td>
                 <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-3">
-                  <RemindButton row={r} onRemind={onRemind} remindingId={remindingId} />
+                  <MarkPaidButton row={r} onMarkPaid={onMarkPaid} />
+<RemindButton row={r} onRemind={onRemind} remindingId={remindingId} />
                   {onExtend && (
                     <button type="button" onClick={() => onExtend(r)} className={EXTEND_BUTTON}>
                       Extend deadline
@@ -189,7 +201,7 @@ export function OverdueInstallmentsTable({ rows, isLoading, isFiltering, error, 
 }
 
 /** Card layout for screens below the lg breakpoint */
-export function OverdueCardsMobile({ rows, isLoading, isFiltering, error, symbol, onExtend, onRemind, remindingId }: OverdueListProps) {
+export function OverdueCardsMobile({ rows, isLoading, isFiltering, error, symbol, onExtend, onMarkPaid, onRemind, remindingId }: OverdueListProps) {
   const { formatDate } = useSystemDateFormat();
 
   if (isLoading) {
@@ -242,7 +254,8 @@ export function OverdueCardsMobile({ rows, isLoading, isFiltering, error, symbol
           </div>
           <RemindersSent row={r} />
           <div className="flex flex-wrap gap-2">
-            <RemindButton row={r} onRemind={onRemind} remindingId={remindingId} />
+            <MarkPaidButton row={r} onMarkPaid={onMarkPaid} />
+<RemindButton row={r} onRemind={onRemind} remindingId={remindingId} />
             {onExtend && (
               <button type="button" onClick={() => onExtend(r)} className={EXTEND_BUTTON}>
                 Extend deadline

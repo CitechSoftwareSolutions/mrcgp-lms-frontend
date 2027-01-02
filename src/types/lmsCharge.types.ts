@@ -65,12 +65,17 @@ export interface Earning {
   chargeId?: number;
   addedBy?: string | null;
   stillEnrolled?: boolean;
+  /** When the institute handed the charge over; null while it is owed */
+  receivedAt?: string | null;
 }
 
 export interface LmsEarnings {
   total: EarningTotal;
   /** The part of the total for students added by staff */
   addedByStaff: EarningTotal;
+  /** addedByStaff, split by whether the institute has handed it over */
+  staffReceived: EarningTotal;
+  staffOwed: EarningTotal;
   byKind: Record<EarningKind, EarningTotal>;
   registrations: Earning[];
 }

@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from "react";
 import { AdminPageHeader, LoadError, PANEL } from "@/components/admin/AdminPageHeader";
 import { BarChartIcon } from "@/components/ui/Icons";
+import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { cancelStaffCharge, getLmsEarnings } from "@/services/superAdmin.service";
+import { cancelStaffCharge, getLmsEarnings, setStaffChargesReceived } from "@/services/superAdmin.service";
 import type { Earning, EarningKind, LmsEarnings } from "@/types/lmsCharge.types";
 
 const KINDS: { kind: EarningKind; label: string; plural: string }[] = [
@@ -13,6 +14,8 @@ const KINDS: { kind: EarningKind; label: string; plural: string }[] = [
   { kind: "MOCK_EXAM", label: "Mock exam", plural: "Mock exams" },
 ];
 const KIND_LABEL = Object.fromEntries(KINDS.map((k) => [k.kind, k.label])) as Record<EarningKind, string>;
+
+const LINK = "font-semibold underline underline-offset-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const money = (n: number, currency = "LKR") =>
@@ -25,8 +28,8 @@ export default function LmsEarningsPage() {
   const [endDate, setEndDate] = useState("");
   const [state, setState] = useState<{ key: string; data: LmsEarnings | null; error: string | null } | null>(null);
   const [version, setVersion] = useState(0);
-  const [cancelling, setCancelling] = useState<number | null>(null);
-  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const key = `${startDate}|${endDate}|${version}`;
 
   useEffect(() => {
@@ -41,23 +44,42 @@ export default function LmsEarningsPage() {
     };
   }, [key, startDate, endDate]);
 
-  async function cancelCharge(r: Earning) {
-    if (!r.chargeId) return;
-    if (!window.confirm(`Cancel the ${usd(r.chargeUsd)} LMS charge for ${r.name} (${r.title})? The student stays in the course.`)) return;
-    setCancelling(r.chargeId);
-    setCancelError(null);
+  async function save(change: () => Promise<unknown>) {
+    setSaving(true);
+    setSaveError(null);
     try {
-      await cancelStaffCharge(r.chargeId);
+      await change();
       setVersion((v) => v + 1);
     } catch (err) {
-      setCancelError(err instanceof Error ? err.message : "Unable to cancel this charge");
+      setSaveError(err instanceof Error ? err.message : "Unable to save this change");
     } finally {
-      setCancelling(null);
+      setSaving(false);
     }
+  }
+
+  function cancelCharge(r: Earning) {
+    const { chargeId } = r;
+    if (!chargeId) return;
+    if (!window.confirm(`Cancel the ${usd(r.chargeUsd)} LMS charge for ${r.name} (${r.title})? The student stays in the course.`)) return;
+    void save(() => cancelStaffCharge(chargeId));
+  }
+
+  function setReceived(rows: Earning[], received: boolean) {
+    const ids = rows.flatMap((r) => r.chargeId ?? []);
+    if (ids.length > 0) void save(() => setStaffChargesReceived(ids, received));
   }
 
   const data = state?.data ?? null;
   const loading = state?.key !== key;
+  const busy = saving || loading;
+  const owedRows = data?.registrations.filter((r) => r.source === "STAFF" && !r.receivedAt) ?? [];
+
+  function receiveAll() {
+    if (!data) return;
+    const { usd: dollars, lkr, count } = data.staffOwed;
+    if (!window.confirm(`Mark ${usd(dollars)} (${money(lkr)}) for ${count} ${count === 1 ? "student" : "students"} as received from the institute?`)) return;
+    setReceived(owedRows, true);
+  }
 
   return (
     <div className="space-y-5">
@@ -73,7 +95,7 @@ export default function LmsEarningsPage() {
       </div>
 
       {state?.error && !loading && <LoadError message={state.error} />}
-      {cancelError && <LoadError message={cancelError} />}
+      {saveError && <LoadError message={saveError} />}
       {!data && loading && <p className="text-sm text-slate-500">Loading earnings…</p>}
 
       {data && (
@@ -93,13 +115,23 @@ export default function LmsEarningsPage() {
           </div>
 
           {data.addedByStaff.count > 0 && (
-            <p className={`${PANEL} p-4 text-sm text-slate-700 dark:text-slate-200`}>
-              <span className="font-bold">
-                {usd(data.addedByStaff.usd)} ({money(data.addedByStaff.lkr)})
-              </span>{" "}
-              of this is for {data.addedByStaff.count} {data.addedByStaff.count === 1 ? "student" : "students"} added by staff. They did not pay it
-              online, so collect it from the institute.
-            </p>
+            <div className={`${PANEL} p-4 flex flex-wrap items-center justify-between gap-4 text-sm text-slate-700 dark:text-slate-200`}>
+              <div className="space-y-1">
+                <p>
+                  {data.addedByStaff.count} {data.addedByStaff.count === 1 ? "student was" : "students were"} added by staff, so the institute pays you
+                  their LMS charge.
+                </p>
+                <p>
+                  Still owed: <span className="font-bold">{usd(data.staffOwed.usd)} ({money(data.staffOwed.lkr)})</span> · Received:{" "}
+                  <span className="font-bold">{usd(data.staffReceived.usd)} ({money(data.staffReceived.lkr)})</span>
+                </p>
+              </div>
+              {owedRows.length > 1 && (
+                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={receiveAll}>
+                  Mark all as received
+                </Button>
+              )}
+            </div>
           )}
 
           <div className={`${PANEL} overflow-x-auto`}>
@@ -116,7 +148,7 @@ export default function LmsEarningsPage() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-200">
                 {data.registrations.map((r) => (
-                  <tr key={`${r.kind}-${r.reference}`} className={cancelling !== null && cancelling === r.chargeId ? "opacity-50" : undefined}>
+                  <tr key={`${r.kind}-${r.reference}`}>
                     <td className="px-4 py-3 whitespace-nowrap">{day(r.paidAt)}</td>
                     <td className="px-4 py-3">
                       <span className="font-semibold block">{r.name}</span>
@@ -143,14 +175,19 @@ export default function LmsEarningsPage() {
                         <>
                           <span className="font-semibold block">Added by {r.addedBy ?? "staff"}</span>
                           {!r.stillEnrolled && <span className="text-amber-700 dark:text-amber-400 block">No longer in the course</span>}
-                          <button
-                            type="button"
-                            onClick={() => cancelCharge(r)}
-                            disabled={cancelling !== null}
-                            className="text-rose-600 dark:text-rose-400 font-semibold underline underline-offset-2 cursor-pointer disabled:cursor-not-allowed"
-                          >
-                            Cancel charge
-                          </button>
+                          <span className={`block ${r.receivedAt ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}>
+                            {r.receivedAt ? `Received ${day(r.receivedAt)}` : "Not received yet"}
+                          </span>
+                          <span className="inline-flex gap-3">
+                            <button type="button" onClick={() => setReceived([r], !r.receivedAt)} disabled={busy} className={`${LINK} text-primary`}>
+                              {r.receivedAt ? "Undo" : "Mark as received"}
+                            </button>
+                            {!r.receivedAt && (
+                              <button type="button" onClick={() => cancelCharge(r)} disabled={busy} className={`${LINK} text-rose-600 dark:text-rose-400`}>
+                                Cancel charge
+                              </button>
+                            )}
+                          </span>
                         </>
                       )}
                     </td>
