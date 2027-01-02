@@ -229,7 +229,7 @@ export interface DashboardOverview {
   unpaidRegistrations: number;
   overdue: { amount: number; installments: number; students: number };
   /** Sent to a super admin only */
-  systemCharges?: { total: ChargeTotal; period: ChargeTotal };
+  systemCharges?: { total: ChargeTotal; period: ChargeTotal; addedByStaff: ChargeTotal };
 }
 
 export interface AdminDashboardResponse {

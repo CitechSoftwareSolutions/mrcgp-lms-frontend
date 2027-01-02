@@ -45,6 +45,8 @@ export interface EarningTotal {
 
 export interface Earning {
   kind: EarningKind;
+  /** ONLINE: the candidate paid the charge. STAFF: staff added the student, so the institute owes it */
+  source: "ONLINE" | "STAFF";
   title: string;
   durationWeeks: number | null;
   reference: string;
@@ -55,12 +57,20 @@ export interface Earning {
   chargeUsd: number;
   rate: number;
   chargeAmount: number;
-  totalPaid: number;
+  /** Null when staff added the student: nothing was paid online */
+  totalPaid: number | null;
+  /** When it was paid, or when staff added the student */
   paidAt: string;
+  /** Staff additions only */
+  chargeId?: number;
+  addedBy?: string | null;
+  stillEnrolled?: boolean;
 }
 
 export interface LmsEarnings {
   total: EarningTotal;
+  /** The part of the total for students added by staff */
+  addedByStaff: EarningTotal;
   byKind: Record<EarningKind, EarningTotal>;
   registrations: Earning[];
 }
