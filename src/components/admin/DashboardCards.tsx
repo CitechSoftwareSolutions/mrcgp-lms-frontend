@@ -95,7 +95,7 @@ export function DashboardCards({ overview, periodLabel }: DashboardCardsProps) {
         <Card
           label="System charges"
           value={rupees(systemCharges.total.lkr)}
-          detail={`$${systemCharges.total.usd.toLocaleString("en-US")} from ${plural(systemCharges.total.count, "registration")}. ${rupees(systemCharges.period.lkr)} in ${periodLabel}`}
+          detail={`$${systemCharges.total.usd.toLocaleString("en-US")} from ${plural(systemCharges.total.count, "registration")}, ${systemCharges.addedByStaff.count.toLocaleString("en-US")} added by staff. ${rupees(systemCharges.period.lkr)} in ${periodLabel}`}
           icon={CreditCard}
           tone={TONE.emerald}
           href="/admin/lms-earnings"
